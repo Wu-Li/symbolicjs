@@ -8,7 +8,11 @@ import {
 import type {MathNode} from 'mathjs';
 import {MathAdapter} from './math-adapter.js';
 import type {OperationContext} from './operation-context.js';
-import type {ParenthesisPolicy, StructuralKeyOptions} from './structural-key.js';
+import type {
+  ParenthesisPolicy,
+  StructuralKeyMemo,
+  StructuralKeyOptions
+} from './structural-key.js';
 import {
   structuralFingerprintFromKey,
   structuralKey,
@@ -136,6 +140,18 @@ function compareNumbers(left: number, right: number): number {
 }
 
 /** Structural identity, deterministic ordering, and syntax-cost analysis. */
+const memos = new WeakMap<OperationContext, StructuralKeyMemo>();
+
+function operationMemo(context: OperationContext): StructuralKeyMemo {
+  let memo = memos.get(context);
+  if (!memo) {
+    memo = (node, policy, compute) =>
+      context.memoize(node, `structural-key:${policy}`, compute);
+    memos.set(context, memo);
+  }
+  return memo;
+}
+
 export class StructuralEngine {
   readonly #math: MathAdapter;
 
@@ -144,37 +160,52 @@ export class StructuralEngine {
     Object.freeze(this);
   }
 
-  key(node: MathNode, options: StructuralKeyOptions = {}): string {
+  /**
+   * Structural key. Passing the current operation context reuses subtree keys
+   * already computed during that operation; the result is identical either way.
+   */
+  key(
+    node: MathNode,
+    options: StructuralKeyOptions = {},
+    context?: OperationContext
+  ): string {
     this.#assertNode(node);
-    return structuralKey(node, options);
+    return structuralKey(node, options, context ? operationMemo(context) : undefined);
   }
 
-  fingerprint(node: MathNode, options: StructuralKeyOptions = {}): string {
-    return structuralFingerprintFromKey(this.key(node, options));
+  fingerprint(
+    node: MathNode,
+    options: StructuralKeyOptions = {},
+    context?: OperationContext
+  ): string {
+    return structuralFingerprintFromKey(this.key(node, options, context));
   }
 
   equals(
     left: MathNode,
     right: MathNode,
-    options: StructuralKeyOptions = {}
+    options: StructuralKeyOptions = {},
+    context?: OperationContext
   ): boolean {
     this.#assertNode(left);
     this.#assertNode(right);
-    return left === right || this.key(left, options) === this.key(right, options);
+    return left === right ||
+      this.key(left, options, context) === this.key(right, options, context);
   }
 
   compare(
     left: MathNode,
     right: MathNode,
-    options: StructuralKeyOptions = {}
+    options: StructuralKeyOptions = {},
+    context?: OperationContext
   ): number {
     this.#assertNode(left);
     this.#assertNode(right);
     if (left === right) {
       return 0;
     }
-    const leftKey = this.key(left, options);
-    const rightKey = this.key(right, options);
+    const leftKey = this.key(left, options, context);
+    const rightKey = this.key(right, options, context);
     if (leftKey === rightKey) {
       return 0;
     }

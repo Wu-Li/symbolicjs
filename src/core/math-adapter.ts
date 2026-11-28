@@ -7,9 +7,10 @@ export type MathJsonReviver = (
   value: unknown
 ) => unknown;
 
-export type MathNodeEvaluator = (
-  expression: string,
-  scope?: Record<string, unknown>
+export type MathJsonReplacer = (
+  this: unknown,
+  key: string,
+  value: unknown
 ) => unknown;
 
 export interface MathAdapterDependencies {
@@ -18,9 +19,9 @@ export interface MathAdapterDependencies {
   readonly FunctionNode: MathJsInstance['FunctionNode'];
   readonly OperatorNode: MathJsInstance['OperatorNode'];
   readonly SymbolNode: MathJsInstance['SymbolNode'];
-  readonly evaluate?: MathNodeEvaluator;
   readonly mathWithTransform: Readonly<Record<string, unknown>>;
   readonly parse: MathJsInstance['parse'];
+  readonly replacer: MathJsonReplacer;
   readonly reviver: MathJsonReviver;
 }
 
@@ -42,9 +43,9 @@ export class MathAdapter {
   readonly OperatorNode: MathAdapterDependencies['OperatorNode'];
   readonly SymbolNode: MathAdapterDependencies['SymbolNode'];
 
-  readonly #evaluate: MathNodeEvaluator | undefined;
   readonly #mathNamespace: MathAdapterDependencies['mathWithTransform'];
   readonly #parse: MathAdapterDependencies['parse'];
+  readonly #replacer: MathAdapterDependencies['replacer'];
   readonly #reviver: MathAdapterDependencies['reviver'];
 
   constructor(dependencies: MathAdapterDependencies) {
@@ -53,10 +54,8 @@ export class MathAdapter {
     requireFunction(dependencies.FunctionNode, 'FunctionNode');
     requireFunction(dependencies.OperatorNode, 'OperatorNode');
     requireFunction(dependencies.SymbolNode, 'SymbolNode');
-    if (dependencies.evaluate !== undefined) {
-      requireFunction(dependencies.evaluate, 'evaluate');
-    }
     requireFunction(dependencies.parse, 'parse');
+    requireFunction(dependencies.replacer, 'replacer');
     requireFunction(dependencies.reviver, 'reviver');
     if (
       !dependencies.mathWithTransform ||
@@ -70,24 +69,26 @@ export class MathAdapter {
     this.FunctionNode = dependencies.FunctionNode;
     this.OperatorNode = dependencies.OperatorNode;
     this.SymbolNode = dependencies.SymbolNode;
-    this.#evaluate = dependencies.evaluate;
     this.#mathNamespace = dependencies.mathWithTransform;
     this.#parse = dependencies.parse;
+    this.#replacer = dependencies.replacer;
     this.#reviver = dependencies.reviver;
     Object.freeze(this);
   }
 
+  /**
+   * Evaluates a node with this configured instance. The node is rebuilt through
+   * the instance's JSON replacer and reviver, which preserve typed constants
+   * (negative numbers, bigints, BigNumbers, Fractions, Complex values) exactly. Serializing to source text is
+   * not lossless: MathJS prints ConstantNode(-3) ^ 2 as "-3 ^ 2", which re-parses
+   * as -(3 ^ 2).
+   */
   evaluate(
     expression: MathNode,
     scope: Readonly<Record<string, unknown>> = {}
   ): unknown {
-    if (!this.#evaluate) {
-      throw new TypeError('MathJS dependency "evaluate" must be a function');
-    }
-    return this.#evaluate(
-      expression.toString({parenthesis: 'all'}),
-      {...scope}
-    );
+    const rebuilt = this.revive<MathNode>(JSON.stringify(expression, this.#replacer));
+    return rebuilt.compile().evaluate({...scope});
   }
 
   parse(source: string): MathNode {

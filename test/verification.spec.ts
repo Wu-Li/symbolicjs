@@ -168,6 +168,101 @@ describe('shared substitution verification', () => {
     expect(result.status).toBe('rejected');
   });
 
+  it('rejects contradictory caller requirements', () => {
+    const math = createMath();
+    const {predicates} = math.symbolic;
+    const result = math.symbolic.verifySubstitution(
+      math.parse('x'),
+      math.parse('1'),
+      'x',
+      math.parse('1'),
+      {
+        domain: 'real',
+        mode: 'conditional',
+        requirements: [predicates.negative(math.parse('1'))]
+      }
+    );
+
+    expect(result).toMatchObject({status: 'rejected', reason: 'contradictory-conditions'});
+  });
+
+  it('skips samples that violate caller requirements', () => {
+    const math = createMath();
+    const {predicates} = math.symbolic;
+    // log(x, b) = y with x = b^y needs b > 0 and b != 1; unrestricted samples
+    // (b = -3) would evaluate outside the real domain and look like a mismatch.
+    const verify = (requirements: readonly ReturnType<typeof predicates.positive>[]) =>
+      math.symbolic.verifySubstitution(
+        math.parse('log(x, b)'),
+        math.parse('y'),
+        'x',
+        math.parse('b ^ y'),
+        {domain: 'real', mode: 'conditional', requirements}
+      );
+
+    expect(verify([
+      predicates.positive(math.parse('b')),
+      predicates.nonzero(math.parse('b - 1'))
+    ]).status).not.toBe('rejected');
+  });
+
+  it('reports no valid samples when requirements exclude every sample', () => {
+    const math = createMath();
+    const result = math.symbolic.verifySubstitution(
+      math.parse('x'),
+      math.parse('abs(a)'),
+      'x',
+      math.parse('sqrt(a ^ 2)'),
+      {
+        domain: 'real',
+        mode: 'conditional',
+        requirements: [math.symbolic.predicates.positive(math.parse('a - 10'))]
+      }
+    );
+
+    expect(result).toMatchObject({status: 'inconclusive', reason: 'no-valid-samples'});
+  });
+
+  it('does not accept a proof whose requirements are disproven', () => {
+    const math = createMath();
+    const result = math.symbolic.verifySubstitution(
+      math.parse('x - log(0)'),
+      math.parse('0'),
+      'x',
+      math.parse('log(0)'),
+      {domain: 'real', mode: 'conditional', definedness: 'legacy-solver'}
+    );
+
+    expect(result.status).not.toBe('proven');
+  });
+
+  it('evaluates candidates whose printed form does not round-trip', () => {
+    const math = createMath();
+    // (--3 - sqrt(-3 ^ 2 - 4 * 2)) / (2 * 2) as built by the solver: the printed
+    // form re-parses with -(3 ^ 2) and would evaluate to a complex value.
+    const negativeThree = new math.ConstantNode(-3);
+    const discriminant = new math.OperatorNode('-', 'subtract', [
+      new math.OperatorNode('^', 'pow', [negativeThree, new math.ConstantNode(2)]),
+      new math.OperatorNode('*', 'multiply', [new math.ConstantNode(4), new math.ConstantNode(2)])
+    ]);
+    const root = new math.OperatorNode('/', 'divide', [
+      new math.OperatorNode('-', 'subtract', [
+        new math.OperatorNode('-', 'unaryMinus', [negativeThree]),
+        new math.FunctionNode('sqrt', [discriminant])
+      ]),
+      new math.OperatorNode('*', 'multiply', [new math.ConstantNode(2), new math.ConstantNode(2)])
+    ]);
+    const result = math.symbolic.verifySubstitution(
+      math.parse('2 * x^2 - 3 * x + 1'),
+      math.parse('0'),
+      'x',
+      root,
+      {domain: 'real', mode: 'conditional'}
+    );
+
+    expect(result.status).toBe('proven');
+  });
+
   it('rejects invalid tolerance', () => {
     const math = createMath();
     expect(() => math.symbolic.verifySubstitution(

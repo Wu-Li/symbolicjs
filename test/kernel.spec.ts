@@ -246,10 +246,9 @@ describe('candidate verification', () => {
     )).toEqual({status: 'rejected', reason: 'undefined-candidate'});
   });
 
-  it('classifies a simplified constant residual', () => {
+  it('proves a constant residual without relying on legacy simplification', () => {
     const math = createMath();
     const kernel = new (math.symbolicKernel.constructor as typeof import('../src/kernel.js').SymbolicKernel)({
-      OperatorNode: math.OperatorNode,
       symbolic: math.symbolic,
       simplifyCore: ((node) =>
         isOperatorNode(node) && node.op === '-'

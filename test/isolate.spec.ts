@@ -45,11 +45,30 @@ describe('single-occurrence arithmetic isolation', () => {
     const result = math.solveEquation('a*x =:= b', 'x');
     const solution = solutions(result).solutions[0]!;
 
+    // Dividing by a excludes the a = 0 case, where every x solves 0 = b when
+    // b = 0, so the result is partial even though the candidate is proven.
     expect(result.kind).toBe('partial');
+    expect((result as PartialResult).reason).toBe('verification-inconclusive');
     expect(solution.value.toString()).toBe('b / a');
     expect(solution.conditions.map((condition) => condition.kind + ':' + condition.expression))
       .toContain('nonzero:a');
-    expect(solution.verification.status).toBe('inconclusive');
+    expect(solution.verification.status).toBe('proven');
+  });
+
+  it('distinguishes excluded degenerate cases from definedness conditions', () => {
+    const math = createMath();
+    const kind = (equation: string) => math.solveEquation(equation, 'x').kind;
+
+    // a = 0 makes x / a undefined, so x = a*b is complete under a != 0.
+    expect(kind('x/a =:= b')).toBe('finite');
+    // b = 0 with a = 0 makes every nonzero x a solution of a / x = b.
+    expect(kind('a/x =:= b')).toBe('partial');
+    expect(kind('a*x + b*x =:= c')).toBe('partial');
+    // A proven-nonzero coefficient excludes nothing.
+    expect(kind('2*x =:= b')).toBe('finite');
+    // Conservative: the semantic engine cannot yet prove 1 + a^2 != 0 over the
+    // reals, so the exclusion stays and the result remains partial.
+    expect(kind('(1 + a^2)*x =:= b')).toBe('partial');
   });
 
   it('classifies constant identities and contradictions after simplification', () => {

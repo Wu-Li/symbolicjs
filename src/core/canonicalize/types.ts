@@ -29,6 +29,7 @@ export type CanonicalizationRule =
   | 'fold-multiplicative-constants'
   | 'remove-additive-zero'
   | 'remove-multiplicative-one'
+  | 'remove-division-by-one'
   | 'apply-zero-annihilator'
   | 'fold-constant-operator'
   | 'fold-constant-function'

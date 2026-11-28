@@ -207,9 +207,14 @@ describe('cubic degeneration and invariants', () => {
   it('keeps an already isolated symbolic cube compact', () => {
     const result = createMath().solveEquation('(x-a)^3 =:= 0', 'x');
 
-    expect(result.kind).toBe('partial');
-    expect((result as PartialResult).solutions).toHaveLength(1);
-    expect((result as PartialResult).solutions[0]?.value.toString()).not.toContain('acos');
+    // x = a is the complete, unconditional solution. Before shared verification
+    // (Chapter 9) the candidate could not be proven, so this was reported as partial.
+    expect(result.kind).toBe('finite');
+    const [solution] = (result as FiniteSolutions).solutions;
+    expect((result as FiniteSolutions).solutions).toHaveLength(1);
+    expect(solution?.value.toString()).not.toContain('acos');
+    expect(solution?.verification.status).toBe('proven');
+    expect(solution?.conditions).toEqual([]);
   });
 
   it('solves generated rational-root cubics independently of term order and scale', () => {

@@ -1,8 +1,15 @@
+import {
+  isConstantNode,
+  isOperatorNode,
+  isParenthesisNode,
+  isSymbolNode
+} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import type {CanonicalizationProfile} from './canonicalize/types.js';
 import type {OperationContext} from './operation-context.js';
-import type {SymbolicPredicate} from './predicate.js';
+import type {PredicateFactory, SymbolicPredicate} from './predicate.js';
 import {predicateKey} from './predicate.js';
+import {exactRationalValue} from './exact-rational.js';
 import {AlgebraEngine} from '../algebra/engine.js';
 import {CanonicalizationEngine} from './canonicalize/engine.js';
 import {StructuralEngine} from './structure.js';
@@ -11,6 +18,7 @@ export type EquivalenceTruth = 'proven' | 'disproven' | 'unknown';
 
 export type EquivalenceEvidenceKind =
   | 'structural-identity'
+  | 'polynomial-difference'
   | 'canonical-identity'
   | 'polynomial-coefficients'
   | 'rational-cross-product'
@@ -62,15 +70,18 @@ export class EquivalenceEngine {
   readonly #structure: StructuralEngine;
   readonly #canonicalization: CanonicalizationEngine;
   readonly #algebra: AlgebraEngine;
+  readonly #predicates: PredicateFactory;
 
   constructor(
     structure: StructuralEngine,
     canonicalization: CanonicalizationEngine,
-    algebra: AlgebraEngine
+    algebra: AlgebraEngine,
+    predicates: PredicateFactory
   ) {
     this.#structure = structure;
     this.#canonicalization = canonicalization;
     this.#algebra = algebra;
+    this.#predicates = predicates;
     Object.freeze(this);
   }
 
@@ -82,8 +93,15 @@ export class EquivalenceEngine {
   ): EquivalenceResult {
     const profile = options.profile ?? 'scalar';
 
-    if (this.#structure.equals(left, right, {parentheses: 'preserve'})) {
+    if (this.#structure.equals(left, right, {parentheses: 'preserve'}, context)) {
       return result('proven', profile, [], [{kind: 'structural-identity'}]);
+    }
+
+    if (options.generators === undefined) {
+      const difference = this.#difference(left, right, context, profile);
+      if (difference) {
+        return difference;
+      }
     }
 
     const leftCanonical = this.#canonicalization.canonicalize(left, context, {profile});
@@ -165,5 +183,91 @@ export class EquivalenceEngine {
     }
 
     return result('unknown', profile);
+  }
+
+  /**
+   * Normalized-difference stage. Every maximal non-polynomial subexpression (a
+   * function call, a namespace constant such as pi, or a power whose exponent is
+   * not a nonnegative integer literal) is treated as an independent indeterminate.
+   * If left - right is the zero polynomial over the free symbols and those atoms,
+   * the identity holds for every value of the atoms, so this is a proof rather than
+   * numeric evidence. Each atom must be finite (log(0) - log(0) is not 0), so the
+   * proof carries a finiteness requirement per atom. Polynomial coefficients use
+   * exact rational arithmetic, so floating-point rounding cannot create a proof.
+   */
+  #difference(
+    left: MathNode,
+    right: MathNode,
+    context: OperationContext,
+    profile: CanonicalizationProfile
+  ): EquivalenceResult | null {
+    const difference = context.nodes.operator('-', 'subtract', [left, right]);
+    const free = Array.from(new Set([
+      ...this.#algebra.freeSymbols(left),
+      ...this.#algebra.freeSymbols(right)
+    ])).sort();
+    const atoms = new Map<string, MathNode>();
+    const collect = (node: MathNode): void => {
+      if (isParenthesisNode(node)) {
+        collect(node.content);
+        return;
+      }
+      if (isConstantNode(node)) {
+        return;
+      }
+      if (isSymbolNode(node)) {
+        if (!free.includes(node.name)) {
+          atoms.set(this.#structure.key(node, {parentheses: 'transparent'}, context), node);
+        }
+        return;
+      }
+      if (isOperatorNode(node)) {
+        const polynomialOperator = ['add', 'subtract', 'multiply', 'divide', 'unaryMinus', 'unaryPlus']
+          .includes(node.fn);
+        const integerPower = node.fn === 'pow' && node.args[1] !== undefined && (() => {
+          const exponent = exactRationalValue(node.args[1]!);
+          return exponent !== null && exponent.denominator === 1n && exponent.numerator >= 0n;
+        })();
+        if (polynomialOperator) {
+          node.args.forEach(collect);
+          return;
+        }
+        if (integerPower) {
+          collect(node.args[0]!);
+          return;
+        }
+      }
+      atoms.set(this.#structure.key(node, {parentheses: 'transparent'}, context), node);
+    };
+    collect(left);
+    collect(right);
+
+    if (free.length === 0 && atoms.size === 0) {
+      const exact = exactRationalValue(difference);
+      return exact !== null && exact.numerator === 0n
+        ? result('proven', profile, [], [{kind: 'polynomial-difference', detail: 'exact-rational'}])
+        : null;
+    }
+
+    const generators = [...free, ...atoms.values()];
+    const polynomial = this.#algebra.polynomial(difference, {
+      generators,
+      domain: context.domain,
+      assumptions: context.assumptions,
+      scope: context.scope,
+      mode: context.mode
+    });
+    if (polynomial.kind !== 'view' || polynomial.view.terms.length !== 0) {
+      return null;
+    }
+    return result(
+      'proven',
+      profile,
+      [
+        ...polynomial.view.requirements,
+        ...[...atoms.values()].map((atom) => this.#predicates.finite(atom))
+      ],
+      [{kind: 'polynomial-difference', detail: `atoms:${atoms.size}`}]
+    );
   }
 }

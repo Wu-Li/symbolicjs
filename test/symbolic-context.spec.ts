@@ -118,9 +118,9 @@ describe('MathJS-native symbolic substrate', () => {
       'FunctionNode',
       'OperatorNode',
       'SymbolNode',
-      'evaluate',
       'mathWithTransform',
       'parse',
+      'replacer',
       'reviver'
     ]);
     expect(Object.isFrozen(SYMBOLIC_MATHJS_DEPENDENCIES)).toBe(true);

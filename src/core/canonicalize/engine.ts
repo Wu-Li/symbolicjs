@@ -1,3 +1,5 @@
+import {exactRationalValue} from '../exact-rational.js';
+import {exactlyEquals} from '../exact-value.js';
 import {
   isConstantNode,
   isFunctionNode,
@@ -158,7 +160,7 @@ export class CanonicalizationEngine {
     }
     const normalized = normalizeCanonicalizationOptions(options);
     const state: MutableCanonicalizationState = {
-      originalKey: this.#structure.key(node, {parentheses: 'preserve'}),
+      originalKey: this.#structure.key(node, {parentheses: 'preserve'}, context),
       requirements: new Map(),
       trace: [],
       active: new WeakSet(),
@@ -169,7 +171,7 @@ export class CanonicalizationEngine {
     let stable = false;
     for (let pass = 1; pass <= normalized.maximumPasses; pass += 1) {
       state.visited = 0;
-      const beforeKey = this.#structure.key(expression, {parentheses: 'preserve'});
+      const beforeKey = this.#structure.key(expression, {parentheses: 'preserve'}, context);
       const next = this.#visit(expression, context, normalized, state);
       expression = next;
       if (state.limit) {
@@ -193,7 +195,7 @@ export class CanonicalizationEngine {
         }
         throw error;
       }
-      const afterKey = this.#structure.key(expression, {parentheses: 'preserve'});
+      const afterKey = this.#structure.key(expression, {parentheses: 'preserve'}, context);
       if (beforeKey === afterKey) {
         stable = true;
         break;
@@ -213,7 +215,7 @@ export class CanonicalizationEngine {
       profile: normalized.profile,
       changed: state.originalKey !== this.#structure.key(expression, {
         parentheses: 'preserve'
-      }),
+      }, context),
       complete: stable && state.limit === undefined,
       requirements: freezeRequirements(state.requirements.values()),
       trace: Object.freeze([...state.trace])
@@ -351,6 +353,28 @@ export class CanonicalizationEngine {
     }
     if (node.fn === 'pow' && args[0] && args[1]) {
       return this.#normalizePower(node, args[0], args[1], context, options, state);
+    }
+    if (
+      node.fn === 'divide' &&
+      args[0] &&
+      args[1] &&
+      options.profile !== 'structural' &&
+      this.#constantEquals(args[1], 1)
+    ) {
+      const permission = this.#permission(
+        [this.#predicates.scalar(args[0])],
+        context
+      );
+      if (permission.allowed) {
+        return this.#apply(
+          'remove-division-by-one',
+          node,
+          args[0],
+          permission.requirements,
+          context,
+          state
+        );
+      }
     }
 
     const rebuilt = this.#nodes.operator(node.op, node.fn, args, node.implicit);
@@ -613,7 +637,7 @@ export class CanonicalizationEngine {
     }
 
     const sorted = [...terms].sort((left, right) =>
-      this.#structure.compare(left, right, {parentheses: 'transparent'})
+      this.#structure.compare(left, right, {parentheses: 'transparent'}, context)
     );
     if (sorted.some((term, index) => term !== terms[index])) {
       terms = sorted;
@@ -757,7 +781,7 @@ export class CanonicalizationEngine {
     }
 
     const sorted = [...factors].sort((left, right) =>
-      this.#structure.compare(left, right, {parentheses: 'transparent'})
+      this.#structure.compare(left, right, {parentheses: 'transparent'}, context)
     );
     if (sorted.some((factor, index) => factor !== factors[index])) {
       factors = sorted;
@@ -1263,10 +1287,19 @@ export class CanonicalizationEngine {
       return false;
     }
     const powered = this.#invoke('pow', [root, degree]);
-    return powered.succeeded && this.#strictValueEquals(
-      powered.value,
-      argument.value
-    );
+    if (!powered.succeeded || !this.#strictValueEquals(powered.value, argument.value)) {
+      return false;
+    }
+    // A rounded BigNumber root can square back to the radicand at the configured
+    // precision (sqrt(2) at 64 digits), so confirm in exact rational arithmetic.
+    const exactRoot = exactRationalValue(this.#nodes.constant(root));
+    const exactArgument = exactRationalValue(argument);
+    if (exactRoot && exactArgument) {
+      const exponent = BigInt(degree);
+      return exactRoot.numerator ** exponent * exactArgument.denominator ===
+        exactArgument.numerator * exactRoot.denominator ** exponent;
+    }
+    return true;
   }
 
   #definedPermission(
@@ -1316,8 +1349,8 @@ export class CanonicalizationEngine {
     if (state.limit) {
       return before;
     }
-    const beforeKey = this.#structure.key(before, {parentheses: 'preserve'});
-    const afterKey = this.#structure.key(after, {parentheses: 'preserve'});
+    const beforeKey = this.#structure.key(before, {parentheses: 'preserve'}, context);
+    const afterKey = this.#structure.key(after, {parentheses: 'preserve'}, context);
     if (beforeKey === afterKey) {
       return before;
     }
@@ -1331,8 +1364,8 @@ export class CanonicalizationEngine {
     }
     const step = Object.freeze({
       rule,
-      before: this.#structure.fingerprint(before, {parentheses: 'preserve'}),
-      after: this.#structure.fingerprint(after, {parentheses: 'preserve'}),
+      before: this.#structure.fingerprint(before, {parentheses: 'preserve'}, context),
+      after: this.#structure.fingerprint(after, {parentheses: 'preserve'}, context),
       requirements: freezeRequirements(requirements)
     });
     state.trace.push(step);
@@ -1387,32 +1420,7 @@ export class CanonicalizationEngine {
   }
 
   #valueEquals(value: unknown, expected: number): boolean {
-    const equal = this.#math.lookup('equal');
-    if (typeof equal === 'function') {
-      try {
-        return (equal as (left: unknown, right: unknown) => unknown)(
-          value,
-          expected
-        ) === true;
-      } catch {
-        // Fall through to primitive/valueOf comparisons.
-      }
-    }
-    if (typeof value === 'number') {
-      return Object.is(value, expected) || value === expected;
-    }
-    if (typeof value === 'bigint') {
-      return value === BigInt(expected);
-    }
-    if (
-      value &&
-      typeof value === 'object' &&
-      'valueOf' in value &&
-      typeof value.valueOf === 'function'
-    ) {
-      return Number(value.valueOf()) === expected;
-    }
-    return false;
+    return exactlyEquals(value, expected);
   }
 
   #strictValueEquals(left: unknown, right: unknown): boolean {

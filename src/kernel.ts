@@ -1,12 +1,9 @@
-import {
-  isConstantNode,
-  isFunctionNode,
-  isOperatorNode,
-  isSymbolNode
-} from 'mathjs';
+import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
+import {exactRationalValue} from './core/exact-rational.js';
 import {conditionToPredicate, predicateToCondition} from './core/legacy-condition.js';
+import {predicateKey} from './core/predicate.js';
 import type {SymbolicContext} from './core/symbolic-context.js';
 import {customFactory} from './custom-factory.js';
 import {DEFAULT_SOLVE_TOLERANCE} from './solve-types.js';
@@ -18,7 +15,6 @@ import type {
 import type {EqualityNode} from './types.js';
 
 interface KernelDependencies {
-  OperatorNode: MathJsInstance['OperatorNode'];
   simplifyCore: MathJsInstance['simplifyCore'];
   symbolic: SymbolicContext;
 }
@@ -55,65 +51,11 @@ function asFiniteNumber(value: unknown): number | null {
   return null;
 }
 
-interface FiniteScalar {
-  readonly re: number;
-  readonly im: number;
-}
-
-function asFiniteScalar(value: unknown): FiniteScalar | null {
-  const real = asFiniteNumber(value);
-  if (real !== null) {
-    return {re: real, im: 0};
-  }
-  if (
-    value &&
-    typeof value === 'object' &&
-    're' in value &&
-    'im' in value &&
-    typeof value.re === 'number' &&
-    typeof value.im === 'number' &&
-    Number.isFinite(value.re) &&
-    Number.isFinite(value.im)
-  ) {
-    return {re: value.re, im: value.im};
-  }
-  return null;
-}
-
-function constantNodeValue(node: MathNode): number | null {
-  if (nodeSymbols(node).length > 0) {
-    return null;
-  }
-  try {
-    return asFiniteNumber(node.compile().evaluate());
-  } catch {
-    return null;
-  }
-}
-
-function isClose(lhs: unknown, rhs: unknown, tolerance: number): boolean | null {
-  const left = asFiniteScalar(lhs);
-  const right = asFiniteScalar(rhs);
-  if (left === null || right === null) {
-    return typeof lhs === 'boolean' && typeof rhs === 'boolean'
-      ? lhs === rhs
-      : null;
-  }
-  const distance = Math.hypot(left.re - right.re, left.im - right.im);
-  return distance <= tolerance * Math.max(
-    1,
-    Math.hypot(left.re, left.im),
-    Math.hypot(right.re, right.im)
-  );
-}
-
 export class SymbolicKernel {
-  readonly #OperatorNode: KernelDependencies['OperatorNode'];
   readonly #simplifyCore: KernelDependencies['simplifyCore'];
   readonly #symbolic: SymbolicContext;
 
   constructor(dependencies: KernelDependencies) {
-    this.#OperatorNode = dependencies.OperatorNode;
     this.#simplifyCore = dependencies.simplifyCore;
     this.#symbolic = dependencies.symbolic;
   }
@@ -184,7 +126,9 @@ export class SymbolicKernel {
       } catch {
         return Object.freeze({conditions: Object.freeze([]), contradictory: true});
       }
-      unique.set(condition.kind + ':' + expression.toString(), normalized);
+      // Deduplicate by structural identity: distinct trees can print identically
+      // (MathJS prints ConstantNode(-3) ^ 2 and -(3 ^ 2) both as "-3 ^ 2").
+      unique.set(predicateKey(predicate), normalized);
     }
 
     return Object.freeze({
@@ -196,13 +140,6 @@ export class SymbolicKernel {
     });
   }
 
-  #conditionHolds(condition: Condition, scope: Record<string, number>): boolean {
-    return this.#symbolic.ask(
-      conditionToPredicate(this.#symbolic.predicates, condition),
-      {domain: 'real', scope}
-    ).truth === 'proven';
-  }
-
   canonicalKey(node: MathNode): string {
     const canonical = this.#symbolic.canonicalize(node, {
       profile: 'scalar',
@@ -210,9 +147,25 @@ export class SymbolicKernel {
       mode: 'conditional'
     }).expression;
     if (nodeSymbols(canonical).length === 0) {
+      const exact = exactRationalValue(canonical);
+      if (exact !== null) {
+        // Keep the legacy "number:" key whenever the exact value is exactly a
+        // float, so keys stay stable; values a float would round (1/3) get an
+        // exact key and are no longer merged with a nearby literal.
+        const approximate = Number(exact.numerator) / Number(exact.denominator);
+        const roundTrip = Number.isFinite(approximate)
+          ? exactRationalValue(this.#symbolic.nodes.constant(approximate))
+          : null;
+        return roundTrip &&
+          roundTrip.numerator === exact.numerator &&
+          roundTrip.denominator === exact.denominator
+          ? 'number:' + (approximate === 0 ? '0' : approximate.toString())
+          : `rational:${exact.numerator}/${exact.denominator}`;
+      }
       try {
         const value = asFiniteNumber(canonical.compile().evaluate());
         if (value !== null) {
+          // Irrational constants (sqrt(2), pi) are keyed by their value.
           return 'number:' + (value === 0 ? '0' : value.toString());
         }
       } catch {
@@ -228,6 +181,11 @@ export class SymbolicKernel {
       }) + ':' + key;
   }
 
+  /**
+   * Legacy candidate-verification contract over the shared verification service.
+   * Conditions become requirements; obligations use the solvers' long-standing
+   * legacy definedness policy, and verification runs in conditional real mode.
+   */
   verify(
     equation: EqualityNode,
     target: string,
@@ -238,84 +196,28 @@ export class SymbolicKernel {
     if (!Number.isFinite(tolerance) || tolerance <= 0) {
       throw new RangeError('Verification tolerance must be positive and finite');
     }
-    const lhs = this.simplify(this.substitute(equation.lhs, target, candidate));
-    const rhs = this.simplify(this.substitute(equation.rhs, target, candidate));
-    const normalized = this.normalizeConditions([
-      ...conditions,
-      ...this.conditionsForDefinedness(lhs),
-      ...this.conditionsForDefinedness(rhs)
-    ]);
-    if (normalized.contradictory) {
-      return frozenVerification('rejected', 'contradictory-conditions');
-    }
-    if (lhs.equals(rhs)) {
-      return frozenVerification('proven');
-    }
-
-    const residual = this.simplify(new this.#OperatorNode(
-      '-',
-      'subtract',
-      [lhs, rhs]
-    ));
-    if (isConstantNode(residual)) {
-      const value = asFiniteScalar(residual.value);
-      return value !== null && value.re === 0 && value.im === 0
-        ? frozenVerification('proven')
-        : frozenVerification('rejected', 'nonzero-residual');
-    }
-
-    const symbols = [...new Set([
-      ...nodeSymbols(lhs),
-      ...nodeSymbols(rhs),
-      ...normalized.conditions.flatMap((condition) => nodeSymbols(condition.expression))
-    ])].filter((symbol) => symbol !== target).sort();
-    if (symbols.length === 0) {
-      try {
-        const close = isClose(lhs.compile().evaluate(), rhs.compile().evaluate(), tolerance);
-        return close === true
-          ? frozenVerification('proven')
-          : frozenVerification('rejected', 'numeric-mismatch');
-      } catch {
-        return frozenVerification('rejected', 'undefined-candidate');
+    const verification = this.#symbolic.verifySubstitution(
+      equation.lhs,
+      equation.rhs,
+      target,
+      candidate,
+      {
+        domain: 'real',
+        mode: 'conditional',
+        tolerance,
+        definedness: 'legacy-solver',
+        requirements: conditions.map((condition) =>
+          conditionToPredicate(this.#symbolic.predicates, condition)
+        )
       }
-    }
-
-    const samples = [-3, -1, 0.5, 2, 5];
-    let validSamples = 0;
-    for (let index = 0; index < samples.length; index += 1) {
-      const scope = Object.fromEntries(symbols.map((symbol, symbolIndex) => [
-        symbol,
-        samples[(index + symbolIndex) % samples.length]!
-      ]));
-      if (!normalized.conditions.every((condition) => this.#conditionHolds(condition, scope))) {
-        continue;
-      }
-      try {
-        const close = isClose(
-          lhs.compile().evaluate(scope),
-          rhs.compile().evaluate(scope),
-          tolerance
-        );
-        if (close === false) {
-          return frozenVerification('rejected', 'sample-mismatch');
-        }
-        if (close === true) {
-          validSamples += 1;
-        }
-      } catch {
-        // An unusable sample is not evidence for or against the candidate.
-      }
-    }
-    return frozenVerification(
-      'inconclusive',
-      validSamples > 0 ? 'numeric-evidence-only' : 'no-valid-samples'
     );
+    return frozenVerification(verification.status, verification.reason);
   }
 }
 
 export const createSymbolicKernel = customFactory(
   'symbolicKernel',
-  ['OperatorNode', 'simplifyCore', 'symbolic'],
+  ['simplifyCore', 'symbolic'],
   (rawDependencies) => new SymbolicKernel(
     rawDependencies as unknown as KernelDependencies
   )

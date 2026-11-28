@@ -77,6 +77,14 @@ function isLimitResult(value: unknown): value is LimitResult {
 
 export class IsolationEngine {
   readonly #dependencies: IsolationDependencies;
+  /**
+   * Nonzero conditions created by an inverse step that excludes a degenerate case
+   * in which the original equation may still have solutions: dividing by a
+   * target-free coefficient (c*x = o, c = 0) or inverting a target denominator
+   * (l/x = o, o = 0). A solution that still depends on one of these after
+   * normalization cannot make the result complete, however strongly it verifies.
+   */
+  readonly #degenerateExclusions = new WeakSet<Condition>();
 
   constructor(dependencies: IsolationDependencies) {
     this.#dependencies = dependencies;
@@ -113,13 +121,31 @@ export class IsolationEngine {
     return this.#dependencies.symbolicKernel.condition(kind, expression);
   }
 
+  #exclusion(expression: MathNode): Condition {
+    const condition = this.#condition('nonzero', expression);
+    this.#degenerateExclusions.add(condition);
+    return condition;
+  }
+
+  /** Whether a degenerate-case exclusion on this path is not already proven. */
+  #excludesDegenerateCase(conditions: readonly Condition[]): boolean {
+    const exclusions = conditions.filter((condition) =>
+      this.#degenerateExclusions.has(condition)
+    );
+    if (exclusions.length === 0) {
+      return false;
+    }
+    const normalized = this.#dependencies.symbolicKernel.normalizeConditions(exclusions);
+    return normalized.contradictory || normalized.conditions.length > 0;
+  }
+
   #terminal(
     equation: EqualityNode,
     target: string,
     state: IsolationState,
     context: SolverContext,
     tolerance: number
-  ): Solution | LimitResult | null {
+  ): {readonly solution: Solution; readonly degenerate: boolean} | LimitResult | null {
     const candidateLimit = context.consume('candidates');
     if (candidateLimit) {
       return candidateLimit;
@@ -156,12 +182,15 @@ export class IsolationEngine {
     if (verification.status === 'rejected') {
       return null;
     }
-    return Object.freeze({
-      value: candidate,
-      conditions: normalized.conditions,
-      exact: true,
-      verification
-    });
+    return {
+      solution: Object.freeze({
+        value: candidate,
+        conditions: normalized.conditions,
+        exact: true,
+        verification
+      }),
+      degenerate: this.#excludesDegenerateCase(state.conditions)
+    };
   }
 
   #expandState(
@@ -224,7 +253,7 @@ export class IsolationEngine {
         return [{
           expression: targetPart,
           other: this.#operator('/', 'divide', [other, constantPart]),
-          conditions: [...conditions, this.#condition('nonzero', constantPart)]
+          conditions: [...conditions, this.#exclusion(constantPart)]
         }];
       }
       if (expression.op === '/') {
@@ -237,7 +266,7 @@ export class IsolationEngine {
           : [{
             expression: right,
             other: this.#operator('/', 'divide', [left, other]),
-            conditions: [...conditions, this.#condition('nonzero', other)]
+            conditions: [...conditions, this.#exclusion(other)]
           }];
       }
       if (expression.op === '^') {
@@ -428,6 +457,7 @@ export class IsolationEngine {
       : {expression: rhs, other: lhs, conditions: []}];
     const solutions: Solution[] = [];
     let unsupported = false;
+    let excludesDegenerateCase = false;
     const tolerance = options?.tolerance ?? DEFAULT_SOLVE_TOLERANCE;
 
     while (queue.length > 0) {
@@ -448,7 +478,8 @@ export class IsolationEngine {
           return terminal;
         }
         if (terminal) {
-          solutions.push(terminal);
+          solutions.push(terminal.solution);
+          excludesDegenerateCase ||= terminal.degenerate;
         }
         continue;
       }
@@ -476,7 +507,11 @@ export class IsolationEngine {
         ? unsupportedResult(target, 'unsupported-function')
         : contradiction(target);
     }
-    if (unsupported || ordered.some((solution) => solution.verification.status !== 'proven')) {
+    if (
+      unsupported ||
+      excludesDegenerateCase ||
+      ordered.some((solution) => solution.verification.status !== 'proven')
+    ) {
       const partial: PartialResult = Object.freeze({
         kind: 'partial',
         target,

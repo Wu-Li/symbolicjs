@@ -204,9 +204,19 @@ export class SymbolicContext {
     this.equivalence = new EquivalenceEngine(
       this.structure,
       this.canonicalization,
-      this.algebra
+      this.algebra,
+      this.predicates
     );
-    this.verification = new VerificationEngine(this.equivalence, this.#definedness);
+    this.verification = new VerificationEngine(
+      this.equivalence,
+      this.#definedness,
+      this.#semantics,
+      (options = {}) => new OperationContext(
+        this.math,
+        this.registry,
+        mergeOperationOptions(this.#operationDefaults, options)
+      )
+    );
     Object.freeze(this);
   }
 
@@ -381,9 +391,9 @@ export const SYMBOLIC_MATHJS_DEPENDENCIES = Object.freeze([
   'FunctionNode',
   'OperatorNode',
   'SymbolNode',
-  'evaluate',
   'mathWithTransform',
   'parse',
+  'replacer',
   'reviver'
 ]);
 

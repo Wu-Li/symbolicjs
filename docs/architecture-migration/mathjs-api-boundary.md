@@ -17,6 +17,7 @@ OperatorNode
 SymbolNode
 mathWithTransform
 parse
+replacer
 reviver
 ```
 
@@ -45,9 +46,12 @@ not mutate input trees.
 ## Instance extension APIs
 
 The package continues to use MathJS `factory()` definitions and `math.import()` for
-installation. `parse` and `reviver` remain owned by the configured instance, so
-custom numeric configuration, imported functions, custom constants, and node
-revival stay instance-local.
+installation. `parse`, `replacer`, and `reviver` remain owned by the configured
+instance, so custom numeric configuration, imported functions, custom constants,
+and node revival stay instance-local. Numeric evaluation rebuilds nodes through
+`replacer`/`reviver` rather than re-parsing their printed source, because MathJS
+source text does not round-trip every typed constant (for example, a negative
+constant base prints as `-3 ^ 2`).
 
 ## Isolated private-hook exception
 

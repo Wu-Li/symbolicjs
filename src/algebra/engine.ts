@@ -26,6 +26,10 @@ import {
 import type {SymbolicPredicate} from '../core/predicate.js';
 import {PredicateEngine} from '../core/semantic-engine.js';
 import {StructuralEngine} from '../core/structure.js';
+import {exactRationalEquals} from '../core/exact-rational.js';
+import {exactlyEquals} from '../core/exact-value.js';
+import {structuralKey} from '../core/structural-key.js';
+import type {StructuralKeyMemo} from '../core/structural-key.js';
 import {ExpressionAnalyzer} from './analysis.js';
 import {
   algebraLimit,
@@ -68,6 +72,22 @@ interface GeneratorSet {
   readonly nodes: readonly MathNode[];
   readonly keys: readonly string[];
   readonly supportSymbols: ReadonlySet<string>;
+  /** Generator names when every generator is a plain symbol (constant-time lookup). */
+  readonly symbolIndex: ReadonlyMap<string, number> | undefined;
+  /** Subtree key cache scoped to this generator set's single view operation. */
+  readonly keyMemo: StructuralKeyMemo;
+}
+
+function scopedKeyMemo(): StructuralKeyMemo {
+  const caches = {preserve: new WeakMap<MathNode, string>(), transparent: new WeakMap<MathNode, string>()};
+  return (node, policy, compute) => {
+    const cache = caches[policy];
+    const cached = cache.get(node);
+    if (cached !== undefined) return cached;
+    const key = compute();
+    cache.set(node, key);
+    return key;
+  };
 }
 
 interface WorkingState {
@@ -421,10 +441,15 @@ export class AlgebraEngine {
         supportSymbols.add(symbol);
       }
     }
+    const symbolIndex = nodes.every((node) => isSymbolNode(node))
+      ? new Map(nodes.map((node, index) => [(node as import('mathjs').SymbolNode).name, index]))
+      : undefined;
     return Object.freeze({
       nodes: Object.freeze(nodes),
       keys: Object.freeze(keys),
-      supportSymbols
+      supportSymbols,
+      symbolIndex,
+      keyMemo: scopedKeyMemo()
     });
   }
 
@@ -613,36 +638,12 @@ export class AlgebraEngine {
     expected: number,
     context: OperationContext
   ): boolean {
+    const exact = exactRationalEquals(node, expected);
+    if (exact !== null) {
+      return exact;
+    }
     const value = this.#safeValue(node, context);
-    if (value === null) {
-      return false;
-    }
-    const equal = this.#math.lookup('equal');
-    if (typeof equal === 'function') {
-      try {
-        return (equal as (left: unknown, right: unknown) => unknown)(
-          value,
-          expected
-        ) === true;
-      } catch {
-        // Fall through to primitive/valueOf comparison.
-      }
-    }
-    if (typeof value === 'number') {
-      return value === expected || Object.is(value, expected);
-    }
-    if (typeof value === 'bigint') {
-      return value === BigInt(expected);
-    }
-    if (
-      value &&
-      typeof value === 'object' &&
-      'valueOf' in value &&
-      typeof value.valueOf === 'function'
-    ) {
-      return Number(value.valueOf()) === expected;
-    }
-    return false;
+    return value !== null && exactlyEquals(value, expected);
   }
 
   #asSafeInteger(node: MathNode, context: OperationContext): number | null {
@@ -679,7 +680,14 @@ export class AlgebraEngine {
   }
 
   #generatorIndex(node: MathNode, generators: GeneratorSet): number {
-    const key = this.#structure.key(node, {parentheses: 'transparent'});
+    if (generators.symbolIndex) {
+      let unwrapped = node;
+      while (isParenthesisNode(unwrapped)) unwrapped = unwrapped.content;
+      return isSymbolNode(unwrapped)
+        ? generators.symbolIndex.get(unwrapped.name) ?? -1
+        : -1;
+    }
+    const key = structuralKey(node, {parentheses: 'transparent'}, generators.keyMemo);
     return generators.keys.indexOf(key);
   }
 

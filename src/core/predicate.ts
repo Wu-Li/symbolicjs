@@ -69,19 +69,37 @@ export function predicateExpressionKey(expression: MathNode): string {
   return structuralKey(expression, {parentheses: 'preserve'});
 }
 
+/**
+ * Predicates are frozen values that capture their expression when created, so the
+ * expression key is computed once per predicate object rather than on every
+ * requirement comparison. (Re-encoding the expression each time dominated the
+ * symbolic layer's runtime.)
+ */
+const expressionKeys = new WeakMap<SymbolicPredicate, string>();
+
+function cachedExpressionKey(predicate: SymbolicPredicate): string {
+  let key = expressionKeys.get(predicate);
+  if (key === undefined) {
+    key = predicateExpressionKey(predicate.expression);
+    if (Object.isFrozen(predicate)) {
+      expressionKeys.set(predicate, key);
+    }
+  }
+  return key;
+}
+
 export function predicateKey(predicate: SymbolicPredicate): string {
   const qualifier = predicate.kind === 'domain'
     ? predicate.domain
     : predicate.property;
-  return `${predicate.kind}:${qualifier}:${predicateExpressionKey(predicate.expression)}`;
+  return `${predicate.kind}:${qualifier}:${cachedExpressionKey(predicate)}`;
 }
 
 export function samePredicateExpression(
   left: SymbolicPredicate,
   right: SymbolicPredicate
 ): boolean {
-  return predicateExpressionKey(left.expression) ===
-    predicateExpressionKey(right.expression);
+  return cachedExpressionKey(left) === cachedExpressionKey(right);
 }
 
 export function oppositePredicate(

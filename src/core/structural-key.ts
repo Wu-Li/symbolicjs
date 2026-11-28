@@ -7,6 +7,24 @@ export interface StructuralKeyOptions {
   readonly parentheses?: ParenthesisPolicy;
 }
 
+/**
+ * Per-operation subtree key cache. Keys are a pure function of an immutable tree,
+ * so an operation may reuse a subtree's encoding instead of re-encoding it inside
+ * every enclosing tree. Callers must scope a memo to one operation: MathJS nodes
+ * are mutable, so a cache that outlives an operation could return stale keys.
+ */
+export type StructuralKeyMemo = (
+  node: MathNode,
+  policy: ParenthesisPolicy,
+  compute: () => string
+) => string;
+
+interface EncodingState {
+  readonly active: WeakSet<object>;
+  readonly options: Required<StructuralKeyOptions>;
+  readonly memo: StructuralKeyMemo | undefined;
+}
+
 const NODE_TYPE_ORDER: Readonly<Record<string, number>> = Object.freeze({
   ConstantNode: 10,
   SymbolNode: 20,
@@ -54,18 +72,22 @@ function encodeString(value: string): string {
   return JSON.stringify(value);
 }
 
-function encodeObject(
-  value: object,
-  active: WeakSet<object>,
-  options: Required<StructuralKeyOptions>
-): string {
+function encodeObject(value: object, state: EncodingState): string {
+  if (isMathNode(value) && state.memo) {
+    return state.memo(value, state.options.parentheses, () => encodeFresh(value, state));
+  }
+  return encodeFresh(value, state);
+}
+
+function encodeFresh(value: object, state: EncodingState): string {
+  const {active} = state;
   if (active.has(value)) {
     throw new TypeError('Cyclic value encountered while fingerprinting a MathJS node');
   }
   active.add(value);
   try {
     if (isMathNode(value)) {
-      return encodeNode(value, active, options);
+      return encodeNode(value, state);
     }
 
     const candidate = value as {toJSON?: () => unknown};
@@ -73,11 +95,7 @@ function encodeObject(
       const json = candidate.toJSON();
       if (json !== value) {
         const constructorName = value.constructor?.name ?? 'Object';
-        return `json:${encodeString(constructorName)}:${encodeValue(
-          json,
-          active,
-          options
-        )}`;
+        return `json:${encodeString(constructorName)}:${encodeValue(json, state)}`;
       }
     }
 
@@ -85,7 +103,7 @@ function encodeObject(
     const entries = Object.entries(value as Record<string, unknown>)
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([key, entry]) =>
-        `${encodeString(key)}:${encodeValue(entry, active, options)}`
+        `${encodeString(key)}:${encodeValue(entry, state)}`
       );
     return `object:${encodeString(constructorName)}:{${entries.join(',')}}`;
   } finally {
@@ -93,11 +111,7 @@ function encodeObject(
   }
 }
 
-function encodeValue(
-  value: unknown,
-  active: WeakSet<object>,
-  options: Required<StructuralKeyOptions>
-): string {
+function encodeValue(value: unknown, state: EncodingState): string {
   if (value === null) {
     return 'null';
   }
@@ -118,30 +132,25 @@ function encodeValue(
       return `function:${encodeString(value.name)}`;
     case 'object':
       if (Array.isArray(value)) {
+        const {active} = state;
         if (active.has(value)) {
           throw new TypeError('Cyclic array encountered while fingerprinting a MathJS node');
         }
         active.add(value);
         try {
-          return `array:[${value.map((entry) =>
-            encodeValue(entry, active, options)
-          ).join(',')}]`;
+          return `array:[${value.map((entry) => encodeValue(entry, state)).join(',')}]`;
         } finally {
           active.delete(value);
         }
       }
-      return encodeObject(value, active, options);
+      return encodeObject(value, state);
   }
   throw new TypeError('Unsupported value encountered while fingerprinting a MathJS node');
 }
 
-function encodeNode(
-  node: MathNode,
-  active: WeakSet<object>,
-  options: Required<StructuralKeyOptions>
-): string {
-  if (options.parentheses === 'transparent' && isParenthesisNode(node)) {
-    return encodeValue(node.content, active, options);
+function encodeNode(node: MathNode, state: EncodingState): string {
+  if (state.options.parentheses === 'transparent' && isParenthesisNode(node)) {
+    return encodeValue(node.content, state);
   }
 
   const candidate = node as MathNode & {toJSON?: () => unknown};
@@ -151,7 +160,7 @@ function encodeNode(
       Object.entries(node as unknown as Record<string, unknown>)
         .filter(([key]) => key !== 'isNode' && !key.startsWith('_'))
     );
-  return `node:${encodeString(node.type)}:${encodeValue(json, active, options)}`;
+  return `node:${encodeString(node.type)}:${encodeValue(json, state)}`;
 }
 
 function normalizeOptions(
@@ -174,13 +183,17 @@ export function structuralTypeRank(node: MathNode): number {
 /** Stable, lossless structural identity for a MathJS expression tree. */
 export function structuralKey(
   node: MathNode,
-  options: StructuralKeyOptions = {}
+  options: StructuralKeyOptions = {},
+  memo?: StructuralKeyMemo
 ): string {
   if (!isMathNode(node)) {
     throw new TypeError('MathJS node expected for structural identity');
   }
-  const normalized = normalizeOptions(options);
-  return encodeValue(node, new WeakSet(), normalized);
+  return encodeValue(node, {
+    active: new WeakSet(),
+    options: normalizeOptions(options),
+    memo
+  });
 }
 
 /**

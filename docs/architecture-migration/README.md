@@ -18,7 +18,8 @@ shared symbolic layer is built underneath it.
 | 6 — typed pattern matching with semantic predicates | Complete |
 | 7 — transformation rules and bounded strategies | Complete |
 | 8 — expression equivalence and general verification | Complete (released in 0.6.0) |
-| 9–14 | Not started |
+| 9 — kernel facade, shared verification, and parametric infrastructure | In progress (slice 1 complete) |
+| 10–14 | Not started |
 
 ## Scope freeze
 
@@ -115,6 +116,7 @@ Compatibility checks are divided deliberately:
 - `chapter-6.md`: Chapter 6 typed matcher contracts, branch limits, and focused verification scope.
 - `chapter-7.md`: Chapter 7 rewrite contracts, strategy limits, rule packs, and successful verification record.
 - `chapter-8.md`: Chapter 8 equivalence and verification contracts, risks, and full-gate verification record.
+- `chapter-9.md`: Chapter 9 shared verification migration, divergence inventory, findings, and remaining work.
 
 Regenerate measurements after a build with:
 

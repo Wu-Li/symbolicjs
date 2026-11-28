@@ -1,3 +1,4 @@
+import {exactRationalValue} from './exact-rational.js';
 import {
   isConstantNode,
   isFunctionNode,
@@ -103,6 +104,11 @@ export class PredicateEngine {
     const assumed = context.assumptions.ask(predicate);
     if (assumed.truth !== 'unknown') {
       return assumed;
+    }
+
+    const exact = this.#fromExactRational(predicate);
+    if (exact) {
+      return exact;
     }
 
     const evaluation = this.#evaluate(predicate.expression, context);
@@ -242,6 +248,46 @@ export class PredicateEngine {
       };
     }
     return null;
+  }
+
+  /**
+   * Exact judgment for constant arithmetic expressions. Floating-point evaluation
+   * would decide `1 + 1e-17 - 1` is zero; exact rationals decide it correctly.
+   */
+  #fromExactRational(predicate: SymbolicPredicate): Judgment | null {
+    const value = exactRationalValue(predicate.expression);
+    if (value === null) {
+      return null;
+    }
+    const {numerator: n, denominator: d} = value;
+    let holds: boolean | null;
+    if (predicate.kind === 'domain') {
+      holds = predicate.domain === 'integer' ? d === 1n : true;
+    } else {
+      switch (predicate.property) {
+        case 'defined':
+        case 'finite':
+        case 'scalar':
+        case 'commutative':
+          holds = true;
+          break;
+        case 'zero': holds = n === 0n; break;
+        case 'nonzero': holds = n !== 0n; break;
+        case 'positive': holds = n > 0n; break;
+        case 'nonnegative': holds = n >= 0n; break;
+        case 'negative': holds = n < 0n; break;
+        case 'nonpositive': holds = n <= 0n; break;
+        case 'even': holds = d === 1n && n % 2n === 0n; break;
+        case 'odd': holds = d === 1n && n % 2n !== 0n; break;
+        default: holds = null;
+      }
+    }
+    return holds === null
+      ? null
+      : createJudgment(holds ? 'proven' : 'disproven', [], [{
+        source: 'evaluation',
+        detail: `exact:${predicate.expression.toString()}`
+      }]);
   }
 
   #fromValue(

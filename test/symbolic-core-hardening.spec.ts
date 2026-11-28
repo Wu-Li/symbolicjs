@@ -43,6 +43,7 @@ function adapterDependencies(math: symbolicjsInstance): MathAdapterDependencies 
     SymbolNode: math.SymbolNode,
     mathWithTransform: math as unknown as Readonly<Record<string, unknown>>,
     parse: math.parse,
+    replacer: (math as unknown as {replacer: MathAdapterDependencies['replacer']}).replacer,
     reviver: math.reviver
   };
 }
@@ -171,6 +172,7 @@ describe('symbolic core validation and persistent metadata', () => {
       'OperatorNode',
       'SymbolNode',
       'parse',
+      'replacer',
       'reviver'
     ] as const;
 
