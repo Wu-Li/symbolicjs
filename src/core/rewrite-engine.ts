@@ -8,6 +8,9 @@ import type {
   RewriteLimit,
   RewriteOptions,
   RewriteRule,
+  RewriteSearchOptions,
+  RewriteSearchResult,
+  RewriteSearchState,
   RewriteStep,
   RewriteStrategy,
   TransformResult
@@ -182,12 +185,15 @@ export class RewriteEngine {
         kind: 'limit', limit: 'rewriteBranches', used: matched.used, maximum: matched.maximum
       }));
     }
-    const replacement = rule.replace({nodes: state.context.nodes, bindings: matched.bindings});
+    const build = {nodes: state.context.nodes, bindings: matched.bindings};
+    if (rule.condition && !rule.condition(build)) return result(node);
+    const replacement = rule.replace(build);
     if (!state.context.math.isNode(replacement)) {
       throw new TypeError(`Rewrite rule "${rule.id}" returned a non-node replacement`);
     }
     const same = this.#structure.equals(node, replacement, {parentheses: 'preserve'});
     if (same) return result(node, false, matched.requirements);
+    const requirements = mergeRequirements(matched.requirements, rule.requirements?.(build) ?? []);
     if (rule.costDirection !== 'any') {
       const compared = this.#structure.compareCost(replacement, node);
       if (compared > 0 || (rule.costDirection === 'decrease' && compared === 0)) return result(node);
@@ -197,9 +203,102 @@ export class RewriteEngine {
       rule: rule.id,
       before: this.#structure.fingerprint(node, {parentheses: 'preserve'}),
       after: this.#structure.fingerprint(replacement, {parentheses: 'preserve'}),
-      requirements: matched.requirements
+      requirements
     });
-    return result(replacement, true, matched.requirements, [trace], stateLimit ?? undefined);
+    return result(replacement, true, requirements, [trace], stateLimit ?? undefined);
+  }
+
+  /**
+   * Bounded breadth-first enumeration of every state reachable by applying the
+   * rules at the root. Unlike the strategy combinators, which keep one best
+   * candidate, search keeps every branch: it returns all terminal states and all
+   * states to which no rule applies. Visited states (node plus requirements) are
+   * not revisited, and the step, state, and frontier limits bound the work.
+   */
+  search<Stop = never>(
+    node: MathNode,
+    context: OperationContext,
+    options: RewriteSearchOptions<Stop>
+  ): RewriteSearchResult<Stop> {
+    if (!context.math.isNode(node)) throw new TypeError('MathJS node expected for rewrite search');
+    if (!Array.isArray(options.rules) || typeof options.terminal !== 'function') {
+      throw new TypeError('Rewrite search requires rules and a terminal predicate');
+    }
+    const state: WorkState = {
+      context,
+      limits: limits(options),
+      initialNodes: this.#structure.cost(node).metrics.nodeCount,
+      visited: new Set(),
+      steps: 0,
+      branches: 0,
+      states: 0
+    };
+    const terminals: RewriteSearchState[] = [];
+    const stuck: RewriteSearchState[] = [];
+    const finish = (extra: {stopped?: Stop; limit?: RewriteLimit} = {}): RewriteSearchResult<Stop> =>
+      Object.freeze({
+        terminals: Object.freeze(terminals),
+        stuck: Object.freeze(stuck),
+        ...(extra.stopped === undefined ? {} : {stopped: extra.stopped}),
+        ...(extra.limit ? {limit: extra.limit} : {})
+      });
+    const queue: RewriteSearchState[] = [Object.freeze({node, requirements: Object.freeze([]), trace: Object.freeze([])})];
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      const dequeued = options.charge?.('state', 1);
+      if (dequeued !== undefined) return finish({stopped: dequeued});
+      if (options.terminal(current.node)) {
+        terminals.push(current);
+        continue;
+      }
+      const expanding = options.charge?.('expand', 1);
+      if (expanding !== undefined) return finish({stopped: expanding});
+      const successors: RewriteSearchState[] = [];
+      let applicable = 0;
+      for (const rule of options.rules) {
+        const applied = this.#rule(current.node, rule, state);
+        if (applied.limit) return finish({limit: applied.limit});
+        if (!applied.changed) continue;
+        applicable += 1;
+        const requirements = mergeRequirements(current.requirements, applied.requirements);
+        // Prefixed: #rule registers bare fingerprints in the same visited set for
+        // the state limit, and a search state is a node *with* its requirements.
+        const key = [
+          'search',
+          this.#structure.fingerprint(applied.node, {parentheses: 'preserve'}, context),
+          ...requirements.map(predicateKey).sort()
+        ].join('|');
+        if (state.visited.has(key)) continue;
+        state.visited.add(key);
+        successors.push(Object.freeze({
+          node: applied.node,
+          requirements,
+          trace: Object.freeze([...current.trace, ...applied.trace])
+        }));
+      }
+      if (applicable === 0) {
+        stuck.push(current);
+        continue;
+      }
+      // Branching is charged by the rules that applied, including branches that
+      // converge on an already visited state.
+      if (applicable > 1) {
+        const branching = options.charge?.('branch', applicable);
+        if (branching !== undefined) return finish({stopped: branching});
+        const branchLimit = this.#chargeBranch(state);
+        if (branchLimit) return finish({limit: branchLimit});
+      }
+      if (queue.length + successors.length > state.limits.frontier) {
+        return finish({limit: Object.freeze({
+          kind: 'limit',
+          limit: 'rewriteFrontier',
+          used: queue.length + successors.length,
+          maximum: state.limits.frontier
+        })});
+      }
+      queue.push(...successors);
+    }
+    return finish();
   }
 
   #sequence(node: MathNode, strategies: readonly RewriteStrategy[], state: WorkState): InternalResult {

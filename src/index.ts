@@ -77,6 +77,10 @@ export type {
   RewriteOptions,
   RewriteRule,
   RewriteStep,
+  RewriteSearchEvent,
+  RewriteSearchOptions,
+  RewriteSearchResult,
+  RewriteSearchState,
   RewriteStrategy,
   TransformResult
 } from './core/rewrite.js';

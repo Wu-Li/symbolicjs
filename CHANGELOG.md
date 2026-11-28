@@ -28,6 +28,12 @@ number conversion, and parametric families now run on the shared symbolic layer.
   `VerificationDefinednessPolicy`.
 - `math.symbolic.verifySubstitution()` accepts caller `requirements` and a
   `definedness` policy.
+- Rebuild single-occurrence isolation (architecture-migration Chapter 11) as a named
+  rule pack run by a bounded rewrite search; results are unchanged.
+- Rewrite rules accept a `condition` and a `requirements` builder, and
+  `math.symbolic.rewrite.search()` enumerates every branch of a bounded rule search.
+  New experimental types: `RewriteSearchEvent`, `RewriteSearchOptions`,
+  `RewriteSearchResult`, and `RewriteSearchState`.
 
 ## 0.6.1 - 2026-11-24
 

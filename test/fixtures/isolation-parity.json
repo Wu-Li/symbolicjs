@@ -1,0 +1,537 @@
+{
+ "description": "Single-occurrence isolation parity corpus: every equation the legacy queue-based engine and the Chapter 11 rule-based engine must solve identically (kind, solutions, printed values, and conditions). Collected from the permanent fixtures and every literal solveEquation/isolateEquation call in the test suite at the Chapter 11 migration.",
+ "cases": [
+  {
+   "equation": "(sin(x)-2)*(sin(x)-1/2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x - 1)*(x - 1.0001)*(x + 2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x*x - 1)/(x - 1) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x*x*x - 6*x*x + 11*x - 6)/(x - 1) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x*x*x - 6*x*x + 11*x - 6)/a =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x-1)*(x-1.0001)*(x+2)*(x+3) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x-1)^3*(x+2)^2*(x-3) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x-1)^4 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x-a)^3 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "(x^2 + 1)^2 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "-17*(x^3 - 6*x^2 + 11*x - 6) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "-cos(x) =:= -sin(x)",
+   "target": "x"
+  },
+  {
+   "equation": "0*x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "0*x =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "0*x*x + 2*x =:= 4",
+   "target": "x"
+  },
+  {
+   "equation": "0*x^3 + x^2 - 5*x + 6 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "0*x^4 + x^3 - 6*x^2 + 11*x - 6 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "0.000001*(x - 1)*(x - 2)*(x - 3) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "1 =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "1/(x - 1) =:= 1/(x + 1)",
+   "target": "x"
+  },
+  {
+   "equation": "1/sin(x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "1/sin(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "1/x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x) + 1 =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x) + 2*cos(x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x)^2 - 3*sin(x) + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*x + 1 =:= 7",
+   "target": "x"
+  },
+  {
+   "equation": "a*sin(x) + b*cos(x) =:= c",
+   "target": "x"
+  },
+  {
+   "equation": "a*x + b*x =:= c",
+   "target": "x"
+  },
+  {
+   "equation": "a*x =:= b",
+   "target": "x"
+  },
+  {
+   "equation": "a*x*x + b*x + c =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "a*x*x*x + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "a*x*x*x - x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "a*x^2 + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "a*x^2 + b*x + c =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "a*x^5 + x + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "abs(abs(abs(x))) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "abs(x - 2) =:= 3",
+   "target": "x"
+  },
+  {
+   "equation": "abs(x) =:= -1",
+   "target": "x"
+  },
+  {
+   "equation": "abs(x) =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "acos(x) =:= -0.01",
+   "target": "x"
+  },
+  {
+   "equation": "acos(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "asin(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "asin(x^2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "atan(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "cos(-x) - cos(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "cos(2*x + 1) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= -1",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= -2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x)*sin(x) =:= 1/4",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x)^2 + sin(x)^2 =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x)^2 =:= 1/4",
+   "target": "x"
+  },
+  {
+   "equation": "cot(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "csc(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "exp(x) =:= 3",
+   "target": "x"
+  },
+  {
+   "equation": "log(x) =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "log(x, b) =:= y",
+   "target": "x"
+  },
+  {
+   "equation": "sec(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(-x) + sin(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(a*x+b) =:= c",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) + cos(2*x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) + sin(sqrt(2)*x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= -1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 0.5",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 1.0001",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= __symbolicjs_trig_atom",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= _k0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= cos(x)",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= x/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)*cos(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)/x =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)^2 + cos(x)^2 =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)^2 =:= 1/4",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x^2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sqrt(-1)*x^2 + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sqrt(x) =:= -1",
+   "target": "x"
+  },
+  {
+   "equation": "tan(20*x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "tan(3 - x) =:= b",
+   "target": "x"
+  },
+  {
+   "equation": "tan(x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "theta_\u03b8 + 1 =:= 2",
+   "target": "theta_\u03b8"
+  },
+  {
+   "equation": "x + 1 =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "x + 1 =:= 3",
+   "target": "x"
+  },
+  {
+   "equation": "x + 1 =:= 4",
+   "target": "x"
+  },
+  {
+   "equation": "x + x =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "x + x =:= 2*x",
+   "target": "x"
+  },
+  {
+   "equation": "x + x =:= 2*x + 1",
+   "target": "x"
+  },
+  {
+   "equation": "x =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "x =:= 1",
+   "target": "y"
+  },
+  {
+   "equation": "x =:= tauConstant + triple(2)",
+   "target": "x"
+  },
+  {
+   "equation": "x =:= x",
+   "target": "x"
+  },
+  {
+   "equation": "x =:= x + 1",
+   "target": "x"
+  },
+  {
+   "equation": "x*x + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x + 2*x + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x + a*x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x - 2 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x - 5*x + 6 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x*x + x + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x*x - 3*x + 2 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x*x - 6*x*x + 11*x - 6 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x*x - x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x*x*x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x/(x - 1) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "x/x =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "x^(-2) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "x^0 =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "x^101 - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^12 - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^2 + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^2 - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^2 - 5*x + 6 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^2 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^2 =:= 9",
+   "target": "x"
+  },
+  {
+   "equation": "x^3 - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^3 - 3*x + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^3 - 6*x^2 + 11*x - 6 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^4 + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^4 + 2*x^2 + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^4 - 2*x^2 + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^4 - 5*x^2 + 4 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^4 - x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^5 - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^5 - x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x^6 + x^2 + 1 =:= 0",
+   "target": "x"
+  }
+ ]
+}

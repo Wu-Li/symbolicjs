@@ -1,12 +1,16 @@
-import {
-  isFunctionNode,
-  isOperatorNode,
-  isParenthesisNode,
-  isSymbolNode
-} from 'mathjs';
+import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
-import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
+import {predicateToCondition} from './core/legacy-condition.js';
+import type {SymbolicPredicate} from './core/predicate.js';
+import type {RewriteRule, RewriteSearchState, RewriteStep} from './core/rewrite.js';
+import {
+  DEGENERATE_EXCLUSION_RULES,
+  createIsolationRules,
+  isNumericZero,
+  isolationParts,
+  isolationState
+} from './solve/isolation/rules.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
 import {
@@ -34,12 +38,6 @@ interface IsolationDependencies {
   OperatorNode: MathJsInstance['OperatorNode'];
   SymbolNode: MathJsInstance['SymbolNode'];
   symbolicKernel: SymbolicKernel;
-}
-
-interface IsolationState {
-  readonly expression: MathNode;
-  readonly other: MathNode;
-  readonly conditions: readonly Condition[];
 }
 
 function targetOccurrences(node: MathNode, target: string): number {
@@ -77,61 +75,27 @@ function isLimitResult(value: unknown): value is LimitResult {
 
 export class IsolationEngine {
   readonly #dependencies: IsolationDependencies;
-  /**
-   * Nonzero conditions created by an inverse step that excludes a degenerate case
-   * in which the original equation may still have solutions: dividing by a
-   * target-free coefficient (c*x = o, c = 0) or inverting a target denominator
-   * (l/x = o, o = 0). A solution that still depends on one of these after
-   * normalization cannot make the result complete, however strongly it verifies.
-   */
-  readonly #degenerateExclusions = new WeakSet<Condition>();
 
   constructor(dependencies: IsolationDependencies) {
     this.#dependencies = dependencies;
   }
 
-  #operator(op: string, fn: string, args: MathNode[]): MathNode {
-    return new this.#dependencies.OperatorNode(op as never, fn as never, args);
+  /** Legacy conditions for one search step's requirements. */
+  #conditions(requirements: readonly SymbolicPredicate[]): readonly Condition[] {
+    return requirements
+      .map((requirement) => predicateToCondition(requirement))
+      .filter((condition): condition is Condition => condition !== null);
   }
 
-  #unaryMinus(node: MathNode): MathNode {
-    return this.#operator('-', 'unaryMinus', [node]);
-  }
-
-  #function(name: string, args: MathNode[]): MathNode {
-    return new this.#dependencies.FunctionNode(
-      new this.#dependencies.SymbolNode(name),
-      args
-    );
-  }
-
-  #numericValue(node: MathNode): number | null {
-    if (nodeSymbols(node).length > 0) {
-      return null;
-    }
-    try {
-      const value = node.compile().evaluate();
-      return typeof value === 'number' && Number.isFinite(value) ? value : null;
-    } catch {
-      return null;
-    }
-  }
-
-  #condition(kind: Condition['kind'], expression: MathNode): Condition {
-    return this.#dependencies.symbolicKernel.condition(kind, expression);
-  }
-
-  #exclusion(expression: MathNode): Condition {
-    const condition = this.#condition('nonzero', expression);
-    this.#degenerateExclusions.add(condition);
-    return condition;
-  }
-
-  /** Whether a degenerate-case exclusion on this path is not already proven. */
-  #excludesDegenerateCase(conditions: readonly Condition[]): boolean {
-    const exclusions = conditions.filter((condition) =>
-      this.#degenerateExclusions.has(condition)
-    );
+  /**
+   * Whether a degenerate-case exclusion on this path is not already proven: the
+   * c = 0 case of c*f = o, or the o = 0 case of l/f = o. A solution depending on
+   * one cannot make the result complete, however strongly it verifies.
+   */
+  #excludesDegenerateCase(trace: readonly RewriteStep[]): boolean {
+    const exclusions = trace
+      .filter((step) => DEGENERATE_EXCLUSION_RULES.has(step.rule))
+      .flatMap((step) => this.#conditions(step.requirements));
     if (exclusions.length === 0) {
       return false;
     }
@@ -142,7 +106,7 @@ export class IsolationEngine {
   #terminal(
     equation: EqualityNode,
     target: string,
-    state: IsolationState,
+    state: RewriteSearchState,
     context: SolverContext,
     tolerance: number
   ): {readonly solution: Solution; readonly degenerate: boolean} | LimitResult | null {
@@ -150,35 +114,20 @@ export class IsolationEngine {
     if (candidateLimit) {
       return candidateLimit;
     }
-    let candidate = this.#dependencies.symbolicKernel.simplify(state.other);
-    if (this.#numericValue(candidate) === 0) {
+    const kernel = this.#dependencies.symbolicKernel;
+    let candidate = kernel.simplify(isolationParts(state.node)!.other);
+    if (isNumericZero(candidate)) {
       candidate = new this.#dependencies.ConstantNode(0);
     }
-    const substitutedLhs = this.#dependencies.symbolicKernel.substitute(
-      equation.lhs,
-      target,
-      candidate
-    );
-    const substitutedRhs = this.#dependencies.symbolicKernel.substitute(
-      equation.rhs,
-      target,
-      candidate
-    );
-    const normalized = this.#dependencies.symbolicKernel.normalizeConditions([
-      ...state.conditions,
-      ...this.#dependencies.symbolicKernel.conditionsForDefinedness(substitutedLhs),
-      ...this.#dependencies.symbolicKernel.conditionsForDefinedness(substitutedRhs)
+    const normalized = kernel.normalizeConditions([
+      ...this.#conditions(state.requirements),
+      ...kernel.conditionsForDefinedness(kernel.substitute(equation.lhs, target, candidate)),
+      ...kernel.conditionsForDefinedness(kernel.substitute(equation.rhs, target, candidate))
     ]);
     if (normalized.contradictory) {
       return null;
     }
-    const verification = this.#dependencies.symbolicKernel.verify(
-      equation,
-      target,
-      candidate,
-      normalized.conditions,
-      tolerance
-    );
+    const verification = kernel.verify(equation, target, candidate, normalized.conditions, tolerance);
     if (verification.status === 'rejected') {
       return null;
     }
@@ -189,239 +138,8 @@ export class IsolationEngine {
         exact: true,
         verification
       }),
-      degenerate: this.#excludesDegenerateCase(state.conditions)
+      degenerate: this.#excludesDegenerateCase(state.trace)
     };
-  }
-
-  #expandState(
-    state: IsolationState,
-    target: string,
-    context: SolverContext
-  ): readonly IsolationState[] | LimitResult | null {
-    const {expression, other, conditions} = state;
-    const stepLimit = context.consume('rewrite-steps') ?? context.consume('total-work');
-    if (stepLimit) {
-      return stepLimit;
-    }
-
-    if (isParenthesisNode(expression)) {
-      return [{expression: expression.content, other, conditions}];
-    }
-
-    if (isOperatorNode(expression)) {
-      const args = expression.args;
-      if (expression.op === '+' && args.length === 1) {
-        return [{expression: args[0]!, other, conditions}];
-      }
-      if (expression.op === '-' && args.length === 1) {
-        return [{
-          expression: args[0]!,
-          other: this.#unaryMinus(other),
-          conditions
-        }];
-      }
-      if (args.length !== 2) {
-        return null;
-      }
-      const left = args[0]!;
-      const right = args[1]!;
-      const leftHasTarget = targetOccurrences(left, target) > 0;
-      const targetPart = leftHasTarget ? left : right;
-      const constantPart = leftHasTarget ? right : left;
-
-      if (expression.op === '+') {
-        return [{
-          expression: targetPart,
-          other: this.#operator('-', 'subtract', [other, constantPart]),
-          conditions
-        }];
-      }
-      if (expression.op === '-') {
-        return leftHasTarget
-          ? [{
-            expression: left,
-            other: this.#operator('+', 'add', [other, right]),
-            conditions
-          }]
-          : [{
-            expression: right,
-            other: this.#operator('-', 'subtract', [left, other]),
-            conditions
-          }];
-      }
-      if (expression.op === '*') {
-        return [{
-          expression: targetPart,
-          other: this.#operator('/', 'divide', [other, constantPart]),
-          conditions: [...conditions, this.#exclusion(constantPart)]
-        }];
-      }
-      if (expression.op === '/') {
-        return leftHasTarget
-          ? [{
-            expression: left,
-            other: this.#operator('*', 'multiply', [other, right]),
-            conditions: [...conditions, this.#condition('nonzero', right)]
-          }]
-          : [{
-            expression: right,
-            other: this.#operator('/', 'divide', [left, other]),
-            conditions: [...conditions, this.#exclusion(other)]
-          }];
-      }
-      if (expression.op === '^') {
-        if (leftHasTarget) {
-          const exponent = this.#numericValue(right);
-          if (exponent === null || exponent === 0) {
-            return null;
-          }
-          if (exponent === 0.5) {
-            return [{
-              expression: left,
-              other: this.#operator('^', 'pow', [
-                other,
-                new this.#dependencies.ConstantNode(2)
-              ]),
-              conditions: [...conditions, this.#condition('nonnegative', other)]
-            }];
-          }
-          const reciprocal = 1 / exponent;
-          const reciprocalDegree = Math.round(reciprocal);
-          if (
-            exponent > 0 &&
-            Math.abs(reciprocal - reciprocalDegree) < 1e-12 &&
-            reciprocalDegree > 1
-          ) {
-            return [{
-              expression: left,
-              other: this.#operator('^', 'pow', [
-                other,
-                new this.#dependencies.ConstantNode(reciprocalDegree)
-              ]),
-              conditions: reciprocalDegree % 2 === 0
-                ? [...conditions, this.#condition('nonnegative', other)]
-                : conditions
-            }];
-          }
-          if (!Number.isInteger(exponent)) {
-            return null;
-          }
-          const degree = Math.abs(exponent);
-          const source = exponent < 0
-            ? this.#operator('/', 'divide', [
-              new this.#dependencies.ConstantNode(1),
-              other
-            ])
-            : other;
-          const root = this.#function('nthRoot', [
-            source,
-            new this.#dependencies.ConstantNode(degree)
-          ]);
-          const nextConditions = exponent < 0
-            ? [...conditions, this.#condition('nonzero', other)]
-            : [...conditions];
-          if (degree % 2 === 0) {
-            const branchLimit = context.consume('branches', 2);
-            if (branchLimit) {
-              return branchLimit;
-            }
-            nextConditions.push(this.#condition('nonnegative', source));
-            return [
-              {expression: left, other: root, conditions: nextConditions},
-              {
-                expression: left,
-                other: this.#unaryMinus(root),
-                conditions: nextConditions
-              }
-            ];
-          }
-          return [{expression: left, other: root, conditions: nextConditions}];
-        }
-
-        if (targetOccurrences(right, target) > 0) {
-          const baseMinusOne = this.#operator('-', 'subtract', [
-            left,
-            new this.#dependencies.ConstantNode(1)
-          ]);
-          return [{
-            expression: right,
-            other: this.#operator('/', 'divide', [
-              this.#function('log', [other]),
-              this.#function('log', [left])
-            ]),
-            conditions: [
-              ...conditions,
-              this.#condition('positive', left),
-              this.#condition('nonzero', baseMinusOne),
-              this.#condition('positive', other)
-            ]
-          }];
-        }
-      }
-      return null;
-    }
-
-    if (isFunctionNode(expression) && isSymbolNode(expression.fn)) {
-      const argument = expression.args[0];
-      if (!argument || targetOccurrences(argument, target) === 0) {
-        return null;
-      }
-      if (expression.fn.name === 'sqrt') {
-        return [{
-          expression: argument,
-          other: this.#operator('^', 'pow', [
-            other,
-            new this.#dependencies.ConstantNode(2)
-          ]),
-          conditions: [...conditions, this.#condition('nonnegative', other)]
-        }];
-      }
-      if (expression.fn.name === 'exp') {
-        return [{
-          expression: argument,
-          other: this.#function('log', [other]),
-          conditions: [...conditions, this.#condition('positive', other)]
-        }];
-      }
-      if (expression.fn.name === 'log' || expression.fn.name === 'log10') {
-        const base = expression.args[1] ?? (
-          expression.fn.name === 'log10'
-            ? new this.#dependencies.ConstantNode(10)
-            : new this.#dependencies.SymbolNode('e')
-        );
-        return [{
-          expression: argument,
-          other: this.#operator('^', 'pow', [base, other]),
-          conditions: [
-            ...conditions,
-            this.#condition('positive', base),
-            this.#condition('nonzero', this.#operator('-', 'subtract', [
-              base,
-              new this.#dependencies.ConstantNode(1)
-            ]))
-          ]
-        }];
-      }
-      if (expression.fn.name === 'abs') {
-        const branchLimit = context.consume('branches', 2);
-        if (branchLimit) {
-          return branchLimit;
-        }
-        const nextConditions = [
-          ...conditions,
-          this.#condition('nonnegative', other)
-        ];
-        return [
-          {expression: argument, other, conditions: nextConditions},
-          {
-            expression: argument,
-            other: this.#unaryMinus(other),
-            conditions: nextConditions
-          }
-        ];
-      }
-    }
-    return null;
   }
 
   solve(
@@ -434,12 +152,13 @@ export class IsolationEngine {
     if (preflight) {
       return preflight;
     }
-    const lhs = this.#dependencies.symbolicKernel.simplify(equation.lhs);
-    const rhs = this.#dependencies.symbolicKernel.simplify(equation.rhs);
+    const kernel = this.#dependencies.symbolicKernel;
+    const lhs = kernel.simplify(equation.lhs);
+    const rhs = kernel.simplify(equation.rhs);
     const lhsOccurrences = targetOccurrences(lhs, target);
     const rhsOccurrences = targetOccurrences(rhs, target);
     if (lhsOccurrences + rhsOccurrences === 0) {
-      const verification = this.#dependencies.symbolicKernel.verify(
+      const verification = kernel.verify(
         equation,
         target,
         new this.#dependencies.ConstantNode(0)
@@ -448,59 +167,65 @@ export class IsolationEngine {
         ? identity(target)
         : contradiction(target);
     }
+    // Strategy applicability: single-occurrence isolation needs exactly one target.
     if (lhsOccurrences + rhsOccurrences !== 1) {
       return unsupportedResult(target, 'no-rule');
     }
 
-    const queue: IsolationState[] = [lhsOccurrences === 1
-      ? {expression: lhs, other: rhs, conditions: []}
-      : {expression: rhs, other: lhs, conditions: []}];
-    const solutions: Solution[] = [];
-    let unsupported = false;
-    let excludesDegenerateCase = false;
+    const symbolic = kernel.symbolic;
+    const start = lhsOccurrences === 1
+      ? isolationState(symbolic.nodes, lhs, rhs)
+      : isolationState(symbolic.nodes, rhs, lhs);
     const tolerance = options?.tolerance ?? DEFAULT_SOLVE_TOLERANCE;
-
-    while (queue.length > 0) {
-      const depthLimit = context.consume('recursion-depth');
-      if (depthLimit) {
-        return depthLimit;
-      }
-      const state = queue.shift()!;
-      if (isSymbolNode(state.expression) && state.expression.name === target) {
-        const terminal = this.#terminal(
-          equation,
-          target,
-          state,
-          context,
-          tolerance
-        );
-        if (isLimitResult(terminal)) {
-          return terminal;
+    // Legacy solver budgets are charged at the same points as the former
+    // queue-based engine: one recursion-depth unit per state, one rewrite-step
+    // (or total-work) unit per expansion, and two branch units per branching rule.
+    const search = symbolic.rewrite.search<LimitResult>(start, symbolic.operation({
+      domain: 'real',
+      mode: 'conditional'
+    }), {
+      rules: this.#rules(target),
+      terminal: (node) => {
+        const parts = isolationParts(node);
+        return Boolean(parts && isSymbolNode(parts.expression) && parts.expression.name === target);
+      },
+      charge: (event, amount) => {
+        if (event === 'state') return context.consume('recursion-depth') ?? undefined;
+        if (event === 'expand') {
+          return context.consume('rewrite-steps') ?? context.consume('total-work') ?? undefined;
         }
-        if (terminal) {
-          solutions.push(terminal.solution);
-          excludesDegenerateCase ||= terminal.degenerate;
-        }
-        continue;
+        return context.consume('branches', amount) ?? undefined;
       }
-      const expanded = this.#expandState(state, target, context);
-      if (isLimitResult(expanded)) {
-        return expanded;
-      }
-      if (!expanded) {
-        unsupported = true;
-        continue;
-      }
-      queue.push(...expanded);
+    });
+    if (search.stopped) {
+      return search.stopped;
     }
+    if (search.limit) {
+      // The engine's own step/state/frontier bounds sit above the solver budgets;
+      // reaching one is reported as the solver's rewrite budget.
+      return limitResult(target, 'rewrite-steps');
+    }
+
+    const solutions: Solution[] = [];
+    let excludesDegenerateCase = false;
+    for (const state of search.terminals) {
+      const terminal = this.#terminal(equation, target, state, context, tolerance);
+      if (isLimitResult(terminal)) {
+        return terminal;
+      }
+      if (terminal) {
+        solutions.push(terminal.solution);
+        excludesDegenerateCase ||= terminal.degenerate;
+      }
+    }
+    const unsupported = search.stuck.length > 0;
 
     const unique = new Map<string, Solution>();
     for (const solution of solutions) {
-      unique.set(this.#dependencies.symbolicKernel.canonicalKey(solution.value), solution);
+      unique.set(kernel.canonicalKey(solution.value), solution);
     }
     const ordered = Object.freeze([...unique.values()].sort((left, right) =>
-      this.#dependencies.symbolicKernel.canonicalKey(left.value)
-        .localeCompare(this.#dependencies.symbolicKernel.canonicalKey(right.value))
+      kernel.canonicalKey(left.value).localeCompare(kernel.canonicalKey(right.value))
     ));
     if (ordered.length === 0) {
       return unsupported
@@ -527,6 +252,18 @@ export class IsolationEngine {
       solutions: ordered
     });
     return finite;
+  }
+
+  readonly #ruleCache = new Map<string, readonly RewriteRule[]>();
+
+  #rules(target: string): readonly RewriteRule[] {
+    let rules = this.#ruleCache.get(target);
+    if (!rules) {
+      rules = createIsolationRules(target, this.#dependencies.symbolicKernel.symbolic.predicates);
+      if (this.#ruleCache.size > 64) this.#ruleCache.clear();
+      this.#ruleCache.set(target, rules);
+    }
+    return rules;
   }
 }
 

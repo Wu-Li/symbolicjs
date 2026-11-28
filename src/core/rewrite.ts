@@ -16,6 +16,14 @@ export interface RewriteRule {
   readonly description: string;
   readonly pattern: Pattern;
   readonly replace: (context: RewriteBuildContext) => MathNode;
+  /** Side condition beyond the pattern's guards; the rule declines when false. */
+  readonly condition?: (context: RewriteBuildContext) => boolean;
+  /**
+   * Obligations this transformation introduces (for example, dividing both sides
+   * by a captured coefficient requires it to be nonzero). They are returned with
+   * the result and recorded on the step, never discarded.
+   */
+  readonly requirements?: (context: RewriteBuildContext) => readonly SymbolicPredicate[];
   readonly domain?: string;
   readonly profile?: string;
   readonly costDirection: RewriteCostDirection;
@@ -57,6 +65,38 @@ export interface RewriteOptions extends OperationContextOptions {
   readonly maximumNodeGrowth?: number;
 }
 
+/** One state reached by a bounded rewrite search. */
+export interface RewriteSearchState {
+  readonly node: MathNode;
+  readonly requirements: readonly SymbolicPredicate[];
+  readonly trace: readonly RewriteStep[];
+}
+
+/** A budget event raised by search, in the order the search performs them. */
+export type RewriteSearchEvent = 'state' | 'expand' | 'branch';
+
+export interface RewriteSearchOptions<Stop> extends RewriteOptions {
+  /** Rules tried at the root of every state; every applicable rule yields a successor. */
+  readonly rules: readonly RewriteRule[];
+  /** States that are accepted as results and not expanded further. */
+  readonly terminal: (node: MathNode) => boolean;
+  /**
+   * Caller budget hook. Called with 'state' when a state is dequeued, 'expand'
+   * before rules are tried on a non-terminal state, and 'branch' with the number
+   * of successors when a state branches. Returning a value stops the search and
+   * reports that value as `stopped`.
+   */
+  readonly charge?: (event: RewriteSearchEvent, amount: number) => Stop | undefined;
+}
+
+export interface RewriteSearchResult<Stop> {
+  readonly terminals: readonly RewriteSearchState[];
+  /** Non-terminal states to which no rule applies. */
+  readonly stuck: readonly RewriteSearchState[];
+  readonly stopped?: Stop;
+  readonly limit?: RewriteLimit;
+}
+
 export type RewriteStrategy =
   | {readonly kind: 'rule'; readonly rule: RewriteRule}
   | {readonly kind: 'top-down'; readonly strategy: RewriteStrategy}
@@ -82,6 +122,12 @@ export function rewriteRule(rule: Omit<RewriteRule, 'costDirection'> & {
   nonempty(rule.description, 'Rewrite rule description');
   if (typeof rule.replace !== 'function') {
     throw new TypeError('Rewrite replacement builder must be a function');
+  }
+  if (rule.condition !== undefined && typeof rule.condition !== 'function') {
+    throw new TypeError('Rewrite rule condition must be a function');
+  }
+  if (rule.requirements !== undefined && typeof rule.requirements !== 'function') {
+    throw new TypeError('Rewrite rule requirements builder must be a function');
   }
   return Object.freeze({...rule, costDirection: rule.costDirection ?? 'any'});
 }
