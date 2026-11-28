@@ -1,3 +1,5 @@
+import {defaultSolverStrategies, dispatch} from './solve/strategies.js';
+import type {SolverStrategy} from './solve/strategies.js';
 import {customFactory} from './custom-factory.js';
 import {SolverContext} from './budget.js';
 import {unsupportedResult, validateSolveOptions} from './solve-types.js';
@@ -13,6 +15,9 @@ import type {
 import type {EqualityNode} from './types.js';
 
 interface SolveDependencies {
+  /** Registered solver strategies; defaults to the built-in strategies. */
+  strategies?: readonly SolverStrategy[];
+  symbolicKernel?: {canonicalKey(node: import('mathjs').MathNode): string};
   equationSymbols(equation: EqualityNode): readonly string[];
   parseEquation(source: string): EqualityNode;
   isolateEquation(
@@ -43,20 +48,29 @@ interface SolveDependencies {
   ): SolveResult;
 }
 
+/** Identity used to deduplicate merged values (printed source text by default). */
+export type MergeIdentity = (node: import('mathjs').MathNode) => string;
+
+const printedIdentity: MergeIdentity = (node) => node.toString({parenthesis: 'all'});
+
 function conditionKey(
-  conditions: readonly import('./solve-types.js').Condition[]
+  conditions: readonly import('./solve-types.js').Condition[],
+  identity: MergeIdentity
 ): string {
   return [...conditions].map((condition) =>
-    condition.kind + ':' + condition.expression.toString({parenthesis: 'all'})
+    condition.kind + ':' + identity(condition.expression)
   ).sort().join('|');
 }
 
-function uniqueSolutions(results: readonly PartialResult[]): readonly Solution[] {
+function uniqueSolutions(
+  results: readonly PartialResult[],
+  identity: MergeIdentity
+): readonly Solution[] {
   const values = new Map<string, Solution>();
   for (const result of results) {
     for (const solution of result.solutions) {
-      const key = solution.value.toString({parenthesis: 'all'}) + '|' +
-        conditionKey(solution.conditions);
+      const key = identity(solution.value) + '|' +
+        conditionKey(solution.conditions, identity);
       if (!values.has(key)) {
         values.set(key, solution);
       }
@@ -65,13 +79,16 @@ function uniqueSolutions(results: readonly PartialResult[]): readonly Solution[]
   return Object.freeze([...values.values()]);
 }
 
-function uniqueFamilies(results: readonly PartialResult[]): readonly ParametricFamily[] {
+function uniqueFamilies(
+  results: readonly PartialResult[],
+  identity: MergeIdentity
+): readonly ParametricFamily[] {
   const values = new Map<string, ParametricFamily>();
   for (const result of results) {
     for (const family of result.families ?? []) {
-      const key = family.value.toString({parenthesis: 'all'}) + '|' +
+      const key = identity(family.value) + '|' +
         family.parameters.map((parameter) => parameter.name).join(',') + '|' +
-        conditionKey(family.conditions);
+        conditionKey(family.conditions, identity);
       if (!values.has(key)) {
         values.set(key, family);
       }
@@ -80,10 +97,16 @@ function uniqueFamilies(results: readonly PartialResult[]): readonly ParametricF
   return Object.freeze([...values.values()]);
 }
 
+/**
+ * Merges partial results, deduplicating solutions and families. The dispatcher
+ * passes the canonical structural identity so equal values merge even when they
+ * print differently; the default identity is the printed source text.
+ */
 export function mergePartialSolveResults(
   equation: EqualityNode,
   target: string,
-  results: readonly PartialResult[]
+  results: readonly PartialResult[],
+  identity: MergeIdentity = printedIdentity
 ): PartialResult {
   if (results.length === 0) {
     throw new RangeError('At least one partial result is required');
@@ -91,12 +114,12 @@ export function mergePartialSolveResults(
   if (results.length === 1) {
     return results[0]!;
   }
-  const families = uniqueFamilies(results);
+  const families = uniqueFamilies(results, identity);
   const scope = results.find((result) => result.scope)?.scope;
   return Object.freeze({
     kind: 'partial',
     target,
-    solutions: uniqueSolutions(results),
+    solutions: uniqueSolutions(results, identity),
     ...(families.length === 0 ? {} : {families}),
     remainder: equation,
     reason: results.some((result) => result.reason === 'numeric-search-incomplete')
@@ -172,128 +195,23 @@ export function solveEquation(
   if (limit) {
     return finish(limit);
   }
-  if (options?.domain === 'complex') {
-    const polynomial = dependencies.polynomialSolve(equation, target, options);
-    trace({
-      stage: 'dispatch',
-      rule: 'complex-polynomial',
-      outcome: polynomial.kind
-    });
-    return finish(
-      polynomial.kind === 'unsupported' && polynomial.reason === 'no-rule'
-        ? unsupportedResult(target, 'unsupported-domain')
-        : polynomial
-    );
-  }
-  const partials: PartialResult[] = [];
-  const preservePartial = (result: SolveResult): SolveResult | null => {
-    if (result.kind === 'partial') {
-      partials.push(result);
-      return null;
-    }
-    if (result.kind === 'contradiction' && partials.length > 0) {
-      return null;
-    }
-    return result;
-  };
-  const isolated = dependencies.isolateEquation(equation, target, options);
-  trace({
-    stage: 'dispatch',
-    rule: 'single-occurrence-isolation',
-    outcome: isolated.kind
-  });
-  if (isolated.kind === 'unsupported' && (
-    isolated.reason === 'no-rule' ||
-    isolated.reason === 'unsupported-function' ||
-    options?.numericFallback
-  )) {
-    const trigonometric = dependencies.trigonometricSolve(equation, target, options);
-    trace({
-      stage: 'dispatch',
-      rule: 'trigonometric',
-      outcome: trigonometric.kind
-    });
-    if (trigonometric.kind !== 'unsupported' || (
-      trigonometric.reason !== 'no-rule' &&
-      trigonometric.reason !== 'unsupported-trig-form'
-    )) {
-      const terminal = preservePartial(trigonometric);
-      if (terminal) {
-        return finish(terminal);
-      }
-    }
-    const compound = dependencies.compoundTrigonometricSolve(equation, target, options);
-    trace({
-      stage: 'dispatch',
-      rule: 'compound-trigonometric',
-      outcome: compound.kind
-    });
-    if (compound.kind !== 'unsupported' || (
-      compound.reason !== 'no-rule' && compound.reason !== 'unsupported-trig-form'
-    )) {
-      const terminal = preservePartial(compound);
-      if (terminal) {
-        return finish(terminal);
-      }
-    }
-    const polynomial = dependencies.polynomialSolve(equation, target, options);
-    trace({
-      stage: 'dispatch',
-      rule: polynomial.kind === 'finite' && polynomial.solutions.some(
-        (solution) => !solution.exact
+  const strategies = dependencies.strategies ?? defaultSolverStrategies(dependencies);
+  return finish(dispatch(
+    strategies,
+    {equation, target, options},
+    options?.domain === 'complex' ? 'complex' : 'real',
+    {
+      trace: (rule, outcome) => trace({stage: 'dispatch', rule, outcome}),
+      merge: (partials) => mergePartialSolveResults(
+        equation,
+        target,
+        partials,
+        dependencies.symbolicKernel
+          ? (node) => dependencies.symbolicKernel!.canonicalKey(node)
+          : undefined
       )
-        ? polynomial.solutions.some((solution) =>
-          solution.verification.evidence?.method === 'residual'
-        )
-          ? 'numeric-polynomial'
-          : polynomial.solutions.some((solution) => solution.certificate?.kind === 'quartic')
-            ? 'numeric-quartic'
-            : 'numeric-cubic'
-        : 'rational-polynomial',
-      outcome: polynomial.kind
-    });
-    if (polynomial.kind === 'partial') {
-      partials.push(polynomial);
-      trace({
-        stage: 'dispatch',
-        rule: 'merge-partial-results',
-        outcome: String(partials.length)
-      });
-      return finish(mergePartialSolveResults(equation, target, partials));
     }
-    if (polynomial.kind === 'unsupported' && partials.length > 0) {
-      trace({
-        stage: 'dispatch',
-        rule: 'merge-partial-results',
-        outcome: String(partials.length)
-      });
-      return finish(mergePartialSolveResults(equation, target, partials));
-    }
-    if (polynomial.kind === 'unsupported' && options?.numericFallback) {
-      const numeric = dependencies.numericSolve(equation, target, options);
-      trace({stage: 'dispatch', rule: 'bounded-numeric-search', outcome: numeric.kind});
-      return finish(numeric);
-    }
-    const terminal = preservePartial(polynomial);
-    if (terminal === null) {
-      trace({
-        stage: 'dispatch',
-        rule: 'merge-partial-results',
-        outcome: String(partials.length)
-      });
-      return finish(mergePartialSolveResults(equation, target, partials));
-    }
-    return finish(
-      terminal.kind === 'unsupported' && terminal.reason === 'no-rule' &&
-      ((compound.kind === 'unsupported' &&
-        compound.reason === 'unsupported-trig-form') ||
-        (trigonometric.kind === 'unsupported' &&
-          trigonometric.reason === 'unsupported-trig-form'))
-        ? unsupportedResult(target, 'unsupported-trig-form')
-        : terminal
-    );
-  }
-  return finish(isolated);
+  ));
 }
 
 export const createSolveEquation = customFactory(
@@ -305,10 +223,13 @@ export const createSolveEquation = customFactory(
     'trigonometricSolve',
     'compoundTrigonometricSolve',
     'polynomialSolve',
-    'numericSolve'
+    'numericSolve',
+    'symbolicKernel'
   ],
   (rawDependencies) => {
-    const dependencies = rawDependencies as unknown as SolveDependencies;
+    const base = rawDependencies as unknown as SolveDependencies;
+    // Built once per instance: dispatch order is a registered, inspectable list.
+    const dependencies: SolveDependencies = {...base, strategies: defaultSolverStrategies(base)};
     return (
       equation: EqualityNode | string,
       target: string,

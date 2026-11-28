@@ -54,13 +54,14 @@
     {"path":"src/polynomial.ts","currentRole":"PolynomialEngine entry point: preflight, residual extraction over shared exact views, and degree dispatch to the solver modules","targetLayer":"algebra.polynomial-and-solver.polynomial","migrationChapter":10,"action":"adapted (10a, 10b)"},
     {"path":"src/solve-all.ts","currentRole":"solve-for-every-symbol orchestration","targetLayer":"solver.orchestration","migrationChapter":13,"action":"adapt"},
     {"path":"src/solve-types.ts","currentRole":"public solving contracts","targetLayer":"public-api.solve-contracts","migrationChapter":14,"action":"preserve"},
-    {"path":"src/solve.ts","currentRole":"hard-coded solver dispatch","targetLayer":"solver.orchestration","migrationChapter":13,"action":"rebuild"},
+    {"path":"src/solve.ts","currentRole":"public solveEquation over the registered solver strategies, diagnostics, and canonical partial merging","targetLayer":"solver.orchestration","migrationChapter":13,"action":"rebuilt"},
     {"path":"src/solve/isolation/rules.ts","currentRole":"single-occurrence inverse-operation rule pack over a transient isolation state","targetLayer":"solver.isolation","migrationChapter":11,"action":"new"},
     {"path":"src/solve/polynomial/core.ts","currentRole":"shared polynomial-solver core: node builders, numeric probing, budgets, residual extraction over shared views, and candidate verification","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/solve/polynomial/cubic.ts","currentRole":"cubic constructions with certificates and numeric cubic roots","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/solve/polynomial/numeric.ts","currentRole":"numeric polynomial roots through the numeric polynomial engine","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/solve/polynomial/quadratic.ts","currentRole":"affine and quadratic polynomial solving, real and complex symbolic","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/solve/polynomial/quartic.ts","currentRole":"biquadratic and Ferrari quartic constructions with certificates","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
+    {"path":"src/solve/strategies.ts","currentRole":"solver-strategy contract, default registered strategies, and policy-driven dispatch","targetLayer":"solver.orchestration","migrationChapter":13,"action":"new"},
     {"path":"src/trigonometric.ts","currentRole":"isolated trigonometric solving over shared affine views, hygienic atom binding, and registry circular semantics","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuilt"},
     {"path":"src/types.ts","currentRole":"MathJS extension, equality, and symbolic-context types","targetLayer":"integration.types","migrationChapter":14,"action":"extended"}
   ]
