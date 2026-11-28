@@ -36,6 +36,9 @@ number conversion, and parametric families now run on the shared symbolic layer.
   printed as `(--5 - sqrt(-5 ^ 2 - 4 * 6)) / 2` now print as
   `(5 - sqrt((-5) ^ 2 - 4 * 6)) / 2`. Some exact roots print more simply (for
   example `6 / 2` instead of `(7 - 1) / 2`).
+- Document the MathJS compatibility contract and the experimental
+  `math.symbolic` service's equivalence, verification, rewrite, search, and
+  registry features.
 - Replace the hard-coded solver dispatcher with a registry of solver strategies
   (architecture-migration Chapter 13); dispatch order, results, and diagnostics
   are unchanged. Merged partial results now deduplicate values by canonical

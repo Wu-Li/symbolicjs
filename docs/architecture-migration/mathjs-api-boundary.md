@@ -62,3 +62,46 @@ implementation necessarily calls the protected runtime hooks `_compile` and
 Those assertions must remain confined to that file. The generalized symbolic core
 must not add further private MathJS hook dependencies without an explicit design
 review and compatibility test.
+
+## MathJS compatibility contract
+
+### Supported versions
+
+The peer range is `mathjs >=15.2.0 <16`. The repository pins `mathjs@15.2.0` as a
+development dependency, so the local pre-commit gate tests the minimum supported
+version. GitHub runs only a packaging safety net, so the latest 15.x release is not
+exercised automatically; run the gate against it before widening support or
+releasing a minor version.
+
+### Public MathJS APIs relied upon
+
+| Area | APIs |
+|---|---|
+| Installation | `factory()`, `math.import()` of the exported factory arrays |
+| Nodes | `ConstantNode`, `FunctionNode`, `OperatorNode`, `ParenthesisNode`, `SymbolNode` constructors; node traversal, transformation, `equals`, `compile`, `toString`, `toTex`, `toHTML`, `toJSON` |
+| Parsing and serialization | `parse`, `replacer`, `reviver` |
+| Namespace | `mathWithTransform`, read by reference for instance-local function and constant lookup |
+| Simplification | `simplifyCore` (solver presentation, via `SymbolicKernel.simplify`) and `simplify` (polynomial presentation) |
+| Values | `complex`, `bignumber`, `fraction`, and their `isComplex`/`isBigNumber`/`isFraction` markers |
+
+Two MathJS behaviours are deliberately worked around:
+
+- **Tolerance-based equality.** `equal`, and therefore `simplifyCore`, treat
+  values within the configured `relTol`/`absTol` as equal: `simplifyCore(1e-17 * 1)`
+  is `0`. Symbolic decisions use exact rational arithmetic (`exact-rational.ts`,
+  `exact-value.ts`) instead. `SymbolicKernel.simplify` returns trees that contain
+  tiny constants unchanged.
+- **Lossy source text.** Printed source does not round-trip every typed constant
+  (a negative base prints as `-3 ^ 2`; Complex and Fraction operands print without
+  grouping). Evaluation uses the replacer/reviver, and solver output passes through
+  `printSafe`.
+
+### Custom functions and nodes
+
+Function semantics are instance-local: each `SymbolicContext` owns a
+`SymbolicRegistry`. A function the registry does not describe is opaque. It is
+never assumed to have an inverse, a period, parity, or a range, so solvers decline
+it rather than guess. Circular-function facts (`CircularSemantics`) are registry
+entries, so an instance that replaces `sin` with different behaviour must also
+provide matching semantics or none. Custom nodes other than `EqualityNode` are
+treated as opaque structure by matching, canonicalization, and algebra views.

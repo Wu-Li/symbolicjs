@@ -23,7 +23,7 @@ shared symbolic layer is built underneath it.
 | 11 — single-occurrence isolation as rewrite strategies | Complete (run before Chapter 10) |
 | 12 — trigonometric and compound normalization | Complete |
 | 13 — solver-strategy registry | Complete (ends the new-family freeze) |
-| 14 | Not started |
+| 14 — public API consolidation, packaging, documentation | In progress (awaiting maintainer decisions) |
 
 ## Scope freeze
 
@@ -125,6 +125,7 @@ Compatibility checks are divided deliberately:
 - `chapter-11.md`: Chapter 11 isolation rule pack, bounded search, and parity record.
 - `chapter-12.md`: Chapter 12 trigonometric migration, parity records, and deliberate limits.
 - `chapter-13.md`: Chapter 13 solver-strategy contract, registry, and dispatch parity record.
+- `chapter-14.md`: Chapter 14 completed consolidation work and the decisions it awaits.
 
 Regenerate measurements after a build with:
 

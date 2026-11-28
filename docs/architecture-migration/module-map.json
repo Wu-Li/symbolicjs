@@ -44,7 +44,7 @@
     {"path":"src/custom-factory.ts","currentRole":"MathJS factory typing boundary","targetLayer":"integration.factory","migrationChapter":1,"action":"preserve"},
     {"path":"src/equality-node.ts","currentRole":"MathJS-native equality node","targetLayer":"integration.equality","migrationChapter":1,"action":"preserve"},
     {"path":"src/index.ts","currentRole":"public package exports including pattern, rewrite, equivalence, verification, and rule-pack contracts","targetLayer":"public-api","migrationChapter":14,"action":"consolidate"},
-    {"path":"src/install.ts","currentRole":"all-in-one MathJS installation including symbolic context","targetLayer":"integration.install","migrationChapter":14,"action":"split-and-preserve"},
+    {"path":"src/install.ts","currentRole":"all-in-one MathJS installation composed of internal core and solver factory groups","targetLayer":"integration.install","migrationChapter":14,"action":"split (internal groups)"},
     {"path":"src/isolate.ts","currentRole":"single-occurrence isolation adapter over the isolation rule pack and bounded rewrite search","targetLayer":"solver.isolation","migrationChapter":11,"action":"rebuilt"},
     {"path":"src/kernel.ts","currentRole":"legacy symbolic utility facade over shared substitution, definedness, predicates, canonicalization, exact keys, and verification","targetLayer":"core.compatibility-facade","migrationChapter":9,"action":"adapted"},
     {"path":"src/numeric-polynomial.ts","currentRole":"numeric polynomial root backend","targetLayer":"numeric.polynomial","migrationChapter":10,"action":"preserve-and-adapt"},

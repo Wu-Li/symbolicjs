@@ -37,6 +37,24 @@ correct behavior. They are reviewed whenever the corresponding solver changes.
 - `scripts/verify-release.mjs` checks version metadata, the local hook setup, and
   the publish workflow's invariants.
 
+## Migration parity suites
+
+Each solver migrated onto the shared symbolic layer is dual-run against a frozen
+copy of its previous implementation (`test/support/legacy-*.ts`) over a
+checked-in corpus (`test/fixtures/*-parity.json`):
+
+| Suite | Compares |
+|---|---|
+| `verification-parity.spec.ts` | solver results under the legacy and shared verifiers; pins the documented divergence inventory |
+| `isolation-parity.spec.ts` | single-occurrence isolation, including printed values and conditions |
+| `polynomial-parity.spec.ts` | polynomial semantics and numeric values; printed values must re-parse correctly |
+| `trigonometric-parity.spec.ts` | isolated trig semantics, family values, and condition kinds |
+| `compound-trigonometric-parity.spec.ts` | compound trig normalization, with one documented improvement |
+| `dispatch-parity.spec.ts` | the solver-strategy registry against the hard-coded dispatcher, including dispatch traces |
+
+A new difference fails the suite. Accept one only by documenting it in the
+chapter record and in the suite's accepted list.
+
 ## When the suites run
 
 The full `npm run check` gate runs locally before every commit through the tracked

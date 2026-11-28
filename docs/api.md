@@ -224,3 +224,26 @@ bounded by operation limits:
 
 `with(options)` returns a context with different defaults, such as assumptions,
 domain, limits, mode, or diagnostics.
+
+More details of the experimental service:
+
+- **Equivalence stages.** `equivalent()` tries these in order: structural
+  identity; a normalized polynomial (or rational) difference over atoms, in which
+  function calls, constants such as `pi`, and non-integer powers become independent
+  indeterminates; canonical identity; polynomial coefficients; the rational cross
+  product; and any caller-supplied `certificates` (trusted proofs, reported as
+  `construction-certificate` evidence). With `diagnostics: true`, the result lists
+  each stage tried and its outcome in `trace`. Coefficient and constant decisions
+  use exact rational arithmetic: literals are exact decimals, so `0.1 + 0.2 = 0.3`
+  is proven and `x + 1e-17 = x` is not.
+- **Substitution verification.** `verifySubstitution()` accepts caller
+  `requirements`. Proven ones are dropped, a disproven or inconsistent set rejects
+  the candidate, and samples that violate a requirement are skipped. It also
+  accepts a `definedness` policy (`full` or `legacy-solver`).
+- **Rewrite rules** may declare a `condition` (the rule declines when it is
+  false) and a `requirements` builder for the obligations the transformation
+  introduces. `math.symbolic.rewrite.search(node, operation, {rules, terminal})`
+  enumerates every branch of a bounded rule search. Unlike the strategy
+  combinators, which keep one best candidate, it returns all terminal states.
+- **The function registry** (`math.symbolic.registry`) describes function
+  semantics per instance, including circular-function facts.

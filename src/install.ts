@@ -19,11 +19,19 @@ import {createCompoundTrigonometricSolve} from './compound-trigonometric.js';
 import {createNumericSolve} from './numeric-solve.js';
 import type {symbolicjsInstance} from './types.js';
 
-export const symbolicjsFactories = [
+/**
+ * Core symbolic infrastructure: equations and the instance-local `math.symbolic`
+ * service. It has no dependency on any solver.
+ */
+export const symbolicCoreFactories = [
   createEqualityNode,
   createSymbolicContext,
   createParseEquation,
-  createEquationSymbols,
+  createEquationSymbols
+] as const;
+
+/** Equation solvers, the solver kernel facade, and parametric-family tools. */
+export const symbolicSolverFactories = [
   createSymbolicKernel,
   createIsolateEquation,
   createPolynomialSolve,
@@ -36,6 +44,12 @@ export const symbolicjsFactories = [
   createTrigonometricSolve,
   createCompoundTrigonometricSolve,
   createNumericSolve
+] as const;
+
+/** The all-in-one factory list: core infrastructure followed by the solvers. */
+export const symbolicjsFactories = [
+  ...symbolicCoreFactories,
+  ...symbolicSolverFactories
 ] as const;
 
 export function importsymbolicjs(math: MathJsInstance): symbolicjsInstance {
