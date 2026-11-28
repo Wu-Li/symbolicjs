@@ -32,11 +32,44 @@ export interface OperatorSemantics {
   readonly semantic?: OperatorSemantic;
 }
 
+/** Solver-relevant facts about a circular function (sin, cos, tan, and reciprocals). */
+export interface CircularSemantics {
+  /** Principal inverse used to construct solution branches. */
+  readonly inverse: string;
+  /** Period as a multiple of pi. */
+  readonly periodMultiplier: number;
+  /** Whether the range is [-1, 1] (sin, cos); otherwise unbounded or reciprocal. */
+  readonly bounded: boolean;
+  readonly parity: 'odd' | 'even' | 'neither';
+}
+
 export interface FunctionSemantics {
   readonly name: string;
   readonly minimumArguments: number;
   readonly maximumArguments: number;
   readonly semantic?: FunctionSemantic;
+  readonly circular?: CircularSemantics;
+}
+
+/** Built-in circular-function facts, installed in every default registry. */
+export const DEFAULT_CIRCULAR_SEMANTICS: Readonly<Record<string, CircularSemantics>> = Object.freeze({
+  sin: Object.freeze({inverse: 'asin', periodMultiplier: 2, bounded: true, parity: 'odd'}),
+  cos: Object.freeze({inverse: 'acos', periodMultiplier: 2, bounded: true, parity: 'even'}),
+  tan: Object.freeze({inverse: 'atan', periodMultiplier: 1, bounded: false, parity: 'odd'}),
+  sec: Object.freeze({inverse: 'acos', periodMultiplier: 2, bounded: false, parity: 'even'}),
+  csc: Object.freeze({inverse: 'asin', periodMultiplier: 2, bounded: false, parity: 'odd'}),
+  cot: Object.freeze({inverse: 'atan', periodMultiplier: 1, bounded: false, parity: 'odd'})
+});
+
+function freezeCircular(value: CircularSemantics | undefined): CircularSemantics | undefined {
+  if (value === undefined) return undefined;
+  if (!value || typeof value.inverse !== 'string' || value.inverse === '' ||
+    !Number.isFinite(value.periodMultiplier) || value.periodMultiplier <= 0 ||
+    typeof value.bounded !== 'boolean' ||
+    !['odd', 'even', 'neither'].includes(value.parity)) {
+    throw new TypeError('Invalid circular function semantics');
+  }
+  return Object.freeze({...value});
 }
 
 const OPERATOR_SEMANTICS = new Set<OperatorSemantic>([
@@ -119,11 +152,13 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
   if (maximumArguments < minimumArguments) {
     throw new RangeError(`Function ${value.name} argument range is reversed`);
   }
+  const circular = freezeCircular(value.circular);
   return Object.freeze({
     name: name(value.name, 'Function name'),
     minimumArguments,
     maximumArguments,
-    semantic: functionSemantic(value.semantic)
+    semantic: functionSemantic(value.semantic),
+    ...(circular ? {circular} : {})
   });
 }
 
@@ -233,7 +268,8 @@ const DEFAULT_FUNCTIONS: readonly FunctionSemantics[] = Object.freeze([
       name: functionName,
       minimumArguments: 1,
       maximumArguments: 1,
-      semantic: 'circular'
+      semantic: 'circular',
+      circular: DEFAULT_CIRCULAR_SEMANTICS[functionName]!
     })
   ),
   Object.freeze({

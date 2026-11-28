@@ -43,3 +43,24 @@ export function substituteSymbol(
 ): MathNode {
   return substituteSymbols(node, new Map([[name, replacement]]));
 }
+
+/**
+ * A symbol name that occurs nowhere in `used`, derived from `base`. Used to bind
+ * an atom (for example a trig call) for analysis without capturing caller symbols.
+ */
+export function freshSymbolName(used: Iterable<string>, base = '__symbolicjs_atom'): string {
+  const taken = new Set(used);
+  let name = base;
+  for (let index = 0; taken.has(name); index += 1) {
+    name = `${base}_${index}`;
+  }
+  return name;
+}
+
+/** Replaces one specific subtree (by identity) with a replacement, immutably. */
+export function replaceSubtree(root: MathNode, atom: MathNode, replacement: MathNode): MathNode {
+  if (!root?.isNode || !atom?.isNode || !replacement?.isNode) {
+    throw new TypeError('MathJS nodes expected for subtree replacement');
+  }
+  return root.transform<MathNode>((candidate) => candidate === atom ? replacement : candidate);
+}

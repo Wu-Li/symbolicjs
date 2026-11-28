@@ -1,7 +1,12 @@
+import {createCompoundTrigRewriteRules} from './core/rule-packs.js';
+import {strategy} from './core/rewrite.js';
+import type {RewriteStrategy} from './core/rewrite.js';
+import {freshSymbolName} from './core/substitution.js';
 import {
   isConstantNode,
   isFunctionNode,
   isOperatorNode,
+  isParenthesisNode,
   isSymbolNode
 } from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
@@ -50,6 +55,43 @@ interface CompoundDependencies {
 interface NormalizedEquation {
   readonly equation: EqualityNode;
   readonly changed: boolean;
+}
+
+function unwrap(node: MathNode): MathNode {
+  return isParenthesisNode(node) ? unwrap(node.content) : node;
+}
+
+function trigCall(node: MathNode, names: readonly string[]): boolean {
+  const value = unwrap(node);
+  return isFunctionNode(value) && isSymbolNode(value.fn) && names.includes(value.fn.name);
+}
+
+/**
+ * Cheap structural pre-filter mirroring the shapes of the compound rule pack's
+ * patterns, so the rewrite engine is only invoked on nodes a rule could match.
+ * The rules themselves still decide every rewrite.
+ */
+function mayRewrite(node: MathNode): boolean {
+  const value = unwrap(node);
+  if (isFunctionNode(value)) {
+    const argument = value.args.length === 1 ? unwrap(value.args[0]!) : null;
+    return trigCall(value, ['sin', 'cos', 'tan']) &&
+      argument !== null && isOperatorNode(argument) && argument.fn === 'unaryMinus';
+  }
+  if (!isOperatorNode(value) || value.args.length !== 2) {
+    return false;
+  }
+  if (value.fn === 'subtract') {
+    return true;
+  }
+  if (value.fn === 'add') {
+    return value.args.some((argument) => {
+      const inner = unwrap(argument);
+      return (isOperatorNode(inner) && inner.fn === 'unaryMinus') ||
+        (isOperatorNode(inner) && inner.fn === 'pow' && trigCall(inner.args[0]!, ['sin', 'cos']));
+    });
+  }
+  return value.fn === 'multiply' && value.args.every((argument) => trigCall(argument, ['sin', 'cos']));
 }
 
 function isSolutions(value: readonly Solution[] | LimitResult | null): value is readonly Solution[] {
@@ -115,84 +157,15 @@ export class CompoundTrigonometricEngine {
     return {name: node.fn.name, argument: node.args[0]!};
   }
 
-  #squaredFunction(node: MathNode, name: string): MathNode | null {
-    if (!isOperatorNode(node) || node.op !== '^' || node.args.length !== 2) {
-      return null;
-    }
-    const exponent = node.args[1]!;
-    if (!isConstantNode(exponent) || Number(exponent.value) !== 2) {
-      return null;
-    }
-    return this.#functionParts(node.args[0]!, name)?.argument ?? null;
-  }
+  #rulesCache: RewriteStrategy | undefined;
 
-  #negatedValue(node: MathNode): MathNode | null {
-    return isOperatorNode(node) &&
-      node.op === '-' &&
-      node.args.length === 1
-      ? node.args[0]!
-      : null;
-  }
-
-  #rewriteNode(node: MathNode): MathNode {
-    if (isFunctionNode(node) && isSymbolNode(node.fn) && node.args.length === 1) {
-      const argument = node.args[0]!;
-      if (
-        (node.fn.name === 'sin' || node.fn.name === 'cos' || node.fn.name === 'tan') &&
-        isOperatorNode(argument) &&
-        argument.op === '-' &&
-        argument.args.length === 1
-      ) {
-        const positive = this.#function(node.fn.name, argument.args[0]!);
-        return node.fn.name === 'cos' ? positive : this.#negate(positive);
-      }
-    }
-    if (isOperatorNode(node) && node.op === '+' && node.args.length === 2) {
-      const leftNegated = this.#negatedValue(node.args[0]!);
-      const rightNegated = this.#negatedValue(node.args[1]!);
-      if (
-        (leftNegated && leftNegated.equals(node.args[1]!)) ||
-        (rightNegated && rightNegated.equals(node.args[0]!))
-      ) {
-        return this.#constant(0);
-      }
-      const leftSin = this.#squaredFunction(node.args[0]!, 'sin');
-      const rightCos = this.#squaredFunction(node.args[1]!, 'cos');
-      const leftCos = this.#squaredFunction(node.args[0]!, 'cos');
-      const rightSin = this.#squaredFunction(node.args[1]!, 'sin');
-      if (
-        (leftSin && rightCos && leftSin.equals(rightCos)) ||
-        (leftCos && rightSin && leftCos.equals(rightSin))
-      ) {
-        return this.#constant(1);
-      }
-    }
-    if (
-      isOperatorNode(node) &&
-      node.op === '-' &&
-      node.args.length === 2 &&
-      node.args[0]!.equals(node.args[1]!)
-    ) {
-      return this.#constant(0);
-    }
-    if (isOperatorNode(node) && node.op === '*' && node.args.length === 2) {
-      const leftSin = this.#functionParts(node.args[0]!, 'sin');
-      const rightCos = this.#functionParts(node.args[1]!, 'cos');
-      const leftCos = this.#functionParts(node.args[0]!, 'cos');
-      const rightSin = this.#functionParts(node.args[1]!, 'sin');
-      const argument = leftSin && rightCos && leftSin.argument.equals(rightCos.argument)
-        ? leftSin.argument
-        : leftCos && rightSin && leftCos.argument.equals(rightSin.argument)
-          ? leftCos.argument
-          : null;
-      if (argument) {
-        return this.#multiply(
-          this.#constant(0.5),
-          this.#function('sin', this.#multiply(this.#constant(2), argument))
-        );
-      }
-    }
-    return node;
+  /** The compound identities as one choice over the shared named rule pack. */
+  #rules(): RewriteStrategy {
+    this.#rulesCache ??= strategy.choice(
+      ...createCompoundTrigRewriteRules(this.#dependencies.symbolicKernel.symbolic.nodes)
+        .map((rule) => strategy.rule(rule))
+    );
+    return this.#rulesCache;
   }
 
   #normalize(
@@ -212,12 +185,21 @@ export class CompoundTrigonometricEngine {
       }
       visited.add(key);
       let rewrites = 0;
+      const symbolic = this.#dependencies.symbolicKernel.symbolic;
+      const operation = symbolic.operation();
+      const rules = this.#rules();
+      // One pass applies the first matching rule at each node, top-down, without
+      // revisiting a replacement (as the former private rewrite loop did).
       const transform = (root: MathNode) => root.transform<MathNode>((candidate) => {
-        const rewritten = this.#rewriteNode(candidate);
-        if (!rewritten.equals(candidate)) {
-          rewrites += 1;
+        if (!mayRewrite(candidate)) {
+          return candidate;
         }
-        return rewritten;
+        const rewritten = symbolic.rewrite.transform(candidate, rules, operation);
+        if (rewritten.changed) {
+          rewrites += 1;
+          return rewritten.node;
+        }
+        return candidate;
       });
       const lhs = transform(current.lhs);
       const rhs = transform(current.rhs);
@@ -332,11 +314,11 @@ export class CompoundTrigonometricEngine {
     if (!atom || !nodes.every((node) => node.equals(atom))) {
       return null;
     }
-    let temporaryName = '__symbolicjs_trig_polynomial';
-    const used = new Set([...nodeSymbols(equation.lhs), ...nodeSymbols(equation.rhs)]);
-    while (used.has(temporaryName)) {
-      temporaryName += '_';
-    }
+    // Hygienic atom binding: a fresh symbol that occurs nowhere in the equation.
+    const temporaryName = freshSymbolName(
+      [...nodeSymbols(equation.lhs), ...nodeSymbols(equation.rhs)],
+      '__symbolicjs_trig_polynomial'
+    );
     const temporary = this.#symbol(temporaryName);
     const reduced = new this.#dependencies.EqualityNode(
       this.#replaceEquivalent(equation.lhs, atom, temporary),

@@ -92,6 +92,17 @@ export function createCompoundTrigRewriteRules(nodes: NodeBuilder): readonly Rew
       provenance: {family: 'trigonometric-parity'}
     }),
     rewriteRule({
+      id: 'arithmetic.additive-inverse',
+      description: 'x + (-x) = 0',
+      pattern: pattern.operator('+', [
+        captureArgument(),
+        pattern.operator('-', [pattern.same('argument')])
+      ], {commutative: true}),
+      replace: () => nodes.constant(0),
+      costDirection: 'decrease',
+      provenance: {family: 'safe-cancellation'}
+    }),
+    rewriteRule({
       id: 'trig.pythagorean',
       description: 'sin(x)^2 + cos(x)^2 = 1',
       pattern: pattern.operator('+', [
@@ -101,6 +112,14 @@ export function createCompoundTrigRewriteRules(nodes: NodeBuilder): readonly Rew
       replace: () => nodes.constant(1),
       costDirection: 'decrease',
       provenance: {family: 'trigonometric-identity'}
+    }),
+    rewriteRule({
+      id: 'arithmetic.subtract-self',
+      description: 'x - x = 0',
+      pattern: pattern.operator('-', [captureArgument(), pattern.same('argument')]),
+      replace: () => nodes.constant(0),
+      costDirection: 'decrease',
+      provenance: {family: 'safe-cancellation'}
     }),
     rewriteRule({
       id: 'trig.sin-cos-product',

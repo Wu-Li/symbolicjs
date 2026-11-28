@@ -1,4 +1,5 @@
 import {
+  isConstantNode,
   isFunctionNode,
   isSymbolNode
 } from 'mathjs';
@@ -8,6 +9,11 @@ import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
 import {allocateIntegerParameter} from './parametric.js';
+import {printSafe} from './core/presentation.js';
+import {freshSymbolName, replaceSubtree} from './core/substitution.js';
+import {conditionToPredicate} from './core/legacy-condition.js';
+import {DEFAULT_CIRCULAR_SEMANTICS} from './core/registry.js';
+import type {CircularSemantics} from './core/registry.js';
 import {
   limitResult,
   parametricResult,
@@ -25,24 +31,12 @@ import type {
 } from './solve-types.js';
 import type {EqualityNode, EqualityNodeConstructor} from './types.js';
 
-export interface CircularFunctionDefinition {
-  readonly inverse: string;
-  readonly periodMultiplier: number;
-  readonly bounded: boolean;
-  readonly parity: 'odd' | 'even' | 'neither';
-}
+/** Compatibility alias: circular-function facts now live in the symbolic registry. */
+export type CircularFunctionDefinition = CircularSemantics;
 
+/** Compatibility export of the default registry's circular-function facts. */
 export const CIRCULAR_FUNCTIONS: Readonly<Record<string, CircularFunctionDefinition>> =
-  Object.freeze({
-    sin: Object.freeze({inverse: 'asin', periodMultiplier: 2, bounded: true, parity: 'odd'}),
-    cos: Object.freeze({inverse: 'acos', periodMultiplier: 2, bounded: true, parity: 'even'}),
-    tan: Object.freeze({inverse: 'atan', periodMultiplier: 1, bounded: false, parity: 'odd'}),
-    sec: Object.freeze({inverse: 'acos', periodMultiplier: 2, bounded: false, parity: 'even'}),
-    csc: Object.freeze({inverse: 'asin', periodMultiplier: 2, bounded: false, parity: 'odd'}),
-    cot: Object.freeze({inverse: 'atan', periodMultiplier: 1, bounded: false, parity: 'odd'})
-  });
-
-const INVERSE_FUNCTIONS = new Set(['asin', 'acos', 'atan']);
+  DEFAULT_CIRCULAR_SEMANTICS;
 
 interface TrigonometricDependencies {
   ConstantNode: MathJsInstance['ConstantNode'];
@@ -54,12 +48,6 @@ interface TrigonometricDependencies {
     families: readonly ParametricFamily[],
     usedSymbols?: readonly string[]
   ): readonly ParametricFamily[];
-  polynomialSolve(
-    equation: EqualityNode,
-    target: string,
-    options?: SolveOptions,
-    maximumDegree?: number
-  ): SolveResult;
   symbolicKernel: SymbolicKernel;
 }
 
@@ -92,6 +80,17 @@ export class TrigonometricEngine {
 
   constructor(dependencies: TrigonometricDependencies) {
     this.#dependencies = dependencies;
+  }
+
+  /** Circular-function facts from this instance's symbolic registry. */
+  #circular(name: string): CircularSemantics | undefined {
+    return this.#dependencies.symbolicKernel.symbolic.registry.getFunction(name)?.circular;
+  }
+
+  #isInverse(name: string): boolean {
+    return ['asin', 'acos', 'atan'].includes(name) &&
+      this.#dependencies.symbolicKernel.symbolic.registry.getFunction(name)?.semantic ===
+        'inverse-circular';
   }
 
   #constant(value: number): MathNode {
@@ -198,7 +197,7 @@ export class TrigonometricEngine {
   ): readonly PeriodicBranch[] {
     const numeric = this.#numericValue(value);
     const tolerance = 1e-12;
-    const period = this.#period(name === 'tan' ? 1 : 2);
+    const period = this.#period(this.#circular(name)?.periodMultiplier ?? (name === 'tan' ? 1 : 2));
     const conditions = name === 'tan'
       ? [...inheritedConditions]
       : [...inheritedConditions, this.#rangeCondition(value)];
@@ -411,18 +410,86 @@ export class TrigonometricEngine {
     ];
   }
 
-  #replaceNode(root: MathNode, oldNode: MathNode, replacement: MathNode): MathNode {
-    return root.transform<MathNode>((candidate) => candidate === oldNode ? replacement : candidate);
-  }
-
-  #candidateValues(result: SolveResult): readonly Solution[] | LimitResult | null {
-    if (result.kind === 'limit') {
-      return result;
+  /**
+   * Solves `lhs = rhs` for an affine generator symbol (the target, or a fresh
+   * symbol bound to a trig call) with the shared affine view: a*t + b = 0 gives
+   * t = -b/a. This is a
+   * construction, so the result is exact; it requires a != 0 unless proven and the
+   * definedness of both sides with the generator bound to the candidate. A zero or
+   * non-affine coefficient yields null, matching the former degree-1 polynomial
+   * solve this replaces.
+   */
+  #solveAffine(
+    lhs: MathNode,
+    rhs: MathNode,
+    generator: string,
+    target: string
+  ): readonly Solution[] | LimitResult | null {
+    const kernel = this.#dependencies.symbolicKernel;
+    const symbolic = kernel.symbolic;
+    const view = symbolic.algebra.affine(
+      symbolic.nodes.operator('-', 'subtract', [lhs, rhs]),
+      {generator, domain: 'real', mode: 'conditional'}
+    );
+    if (view.kind === 'limit') {
+      return limitResult(target, 'total-work');
     }
-    if (result.kind === 'finite' || result.kind === 'partial') {
-      return result.solutions;
+    if (view.kind !== 'view') {
+      return null;
     }
-    return null;
+    const {coefficient, constant} = view.view;
+    const coefficientValue = this.#numericValue(coefficient);
+    if (coefficientValue === 0) {
+      return null;
+    }
+    const constantValue: unknown = isConstantNode(constant) ? constant.value : undefined;
+    const negated = typeof constantValue === 'number' && Number.isFinite(constantValue)
+      ? this.#constant(constantValue === 0 ? 0 : -constantValue)
+      : this.#negate(constant);
+    let value = kernel.simplify(this.#divide(negated, coefficient));
+    if (this.#numericValue(value) === 0) {
+      value = this.#constant(0);
+    }
+    value = printSafe(value, symbolic.nodes);
+    const bind = (node: MathNode) => kernel.substitute(node, generator, value);
+    const definedness = [
+      ...kernel.conditionsForDefinedness(bind(lhs)),
+      ...kernel.conditionsForDefinedness(bind(rhs))
+    ];
+    // a != 0 is required unless the definedness conditions already imply it (for
+    // sin(x)/a = 1 the coefficient 1/a is nonzero wherever a != 0 holds).
+    let coefficientImplied = coefficientValue !== null;
+    if (!coefficientImplied) {
+      try {
+        const assumptions = definedness.reduce(
+          (set, condition) => set.with(conditionToPredicate(symbolic.predicates, condition)),
+          symbolic.assumptions()
+        );
+        coefficientImplied = symbolic.ask(symbolic.predicates.nonzero(coefficient), {
+          domain: 'real',
+          mode: 'conditional',
+          assumptions
+        }).truth === 'proven';
+      } catch {
+        // Inconsistent definedness: keep the explicit coefficient condition.
+      }
+    }
+    const normalized = kernel.normalizeConditions([
+      ...(coefficientImplied ? [] : [this.#condition('nonzero', coefficient)]),
+      ...definedness
+    ]);
+    if (normalized.contradictory) {
+      return null;
+    }
+    return Object.freeze([Object.freeze({
+      value,
+      conditions: normalized.conditions,
+      exact: true,
+      verification: Object.freeze({
+        status: 'proven',
+        evidence: Object.freeze({method: 'construction'})
+      })
+    })]);
   }
 
   #solveInverse(
@@ -442,13 +509,7 @@ export class TrigonometricEngine {
       name === 'asin' ? 'sin' : name === 'acos' ? 'cos' : 'tan',
       value
     );
-    const innerResult = this.#dependencies.polynomialSolve(
-      new this.#dependencies.EqualityNode(inner, direct),
-      target,
-      options,
-      1
-    );
-    const candidates = this.#candidateValues(innerResult);
+    const candidates = this.#solveAffine(inner, direct, target, target);
     if (candidates === null) {
       return unsupportedResult(target, 'unsupported-trig-form');
     }
@@ -504,7 +565,8 @@ export class TrigonometricEngine {
         if (
           isFunctionNode(candidate) &&
           isSymbolNode(candidate.fn) &&
-          (candidate.fn.name in CIRCULAR_FUNCTIONS || INVERSE_FUNCTIONS.has(candidate.fn.name)) &&
+          (this.#circular(candidate.fn.name) !== undefined ||
+            this.#isInverse(candidate.fn.name)) &&
           candidate.args.length === 1 &&
           targetOccurrences(candidate, target) > 0
         ) {
@@ -529,22 +591,22 @@ export class TrigonometricEngine {
       ...nodeSymbols(equation.rhs),
       target
     ]);
-    let placeholderName = '__symbolicjs_trig_atom';
-    while (used.has(placeholderName)) {
-      placeholderName += '_';
+    // Affine degree-1 solving is charged against the polynomial-degree budget, as
+    // the degree-1 polynomial solve it replaces was.
+    const degreeLimit = new SolverContext(target, options).checkPolynomialDegree(1);
+    if (degreeLimit) {
+      return degreeLimit;
     }
-    const placeholder = this.#symbol(placeholderName);
-    const reduced = new this.#dependencies.EqualityNode(
-      this.#replaceNode(equation.lhs, trigNode, placeholder),
-      this.#replaceNode(equation.rhs, trigNode, placeholder)
+    // Hygienic atom binding: the trig call is bound to a fresh symbol that occurs
+    // nowhere in the equation, and the equation is analysed as affine in it.
+    const atom = freshSymbolName(used, '__symbolicjs_trig_atom');
+    const atomNode = this.#symbol(atom);
+    const outerCandidates = this.#solveAffine(
+      replaceSubtree(equation.lhs, trigNode, atomNode),
+      replaceSubtree(equation.rhs, trigNode, atomNode),
+      atom,
+      target
     );
-    const outerResult = this.#dependencies.polynomialSolve(
-      reduced,
-      placeholderName,
-      options,
-      1
-    );
-    const outerCandidates = this.#candidateValues(outerResult);
     if (outerCandidates === null) {
       return unsupportedResult(target, 'unsupported-trig-form');
     }
@@ -558,7 +620,7 @@ export class TrigonometricEngine {
       if (nodeSymbols(outerCandidate.value).includes(target)) {
         return unsupportedResult(target, 'unsupported-trig-form');
       }
-      if (INVERSE_FUNCTIONS.has(name)) {
+      if (this.#isInverse(name)) {
         return this.#solveInverse(
           equation,
           target,
@@ -583,13 +645,7 @@ export class TrigonometricEngine {
         if (workLimit) {
           return workLimit;
         }
-        const innerResult = this.#dependencies.polynomialSolve(
-          new this.#dependencies.EqualityNode(inner, branch.value),
-          target,
-          options,
-          1
-        );
-        const innerCandidates = this.#candidateValues(innerResult);
+        const innerCandidates = this.#solveAffine(inner, branch.value, target, target);
         if (innerCandidates && !isSolutionArray(innerCandidates)) {
           return innerCandidates;
         }
@@ -650,7 +706,6 @@ export const createTrigonometricSolve = customFactory(
     'OperatorNode',
     'SymbolNode',
     'canonicalizeParametricFamilies',
-    'polynomialSolve',
     'symbolicKernel'
   ],
   (rawDependencies) => {

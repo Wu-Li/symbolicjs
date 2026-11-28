@@ -21,7 +21,8 @@ shared symbolic layer is built underneath it.
 | 9 — kernel facade, shared verification, and parametric infrastructure | Complete |
 | 10 — polynomial and rational handling (10a, 10b) | Complete |
 | 11 — single-occurrence isolation as rewrite strategies | Complete (run before Chapter 10) |
-| 12–14 | Not started |
+| 12 — trigonometric and compound normalization | Complete |
+| 13–14 | Not started |
 
 ## Scope freeze
 
@@ -121,6 +122,7 @@ Compatibility checks are divided deliberately:
 - `chapter-9.md`: Chapter 9 shared verification migration, divergence inventory, findings, and remaining work.
 - `chapter-10.md`: Chapter 10 polynomial migration: shared representation, parity record, and module separation.
 - `chapter-11.md`: Chapter 11 isolation rule pack, bounded search, and parity record.
+- `chapter-12.md`: Chapter 12 trigonometric migration, parity records, and deliberate limits.
 
 Regenerate measurements after a build with:
 

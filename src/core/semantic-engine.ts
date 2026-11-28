@@ -567,6 +567,16 @@ export class PredicateEngine {
       }
     }
 
+    // A defined quotient is nonzero exactly when its numerator is nonzero; the
+    // denominator must be nonzero for the quotient to be defined at all.
+    if (predicate.property === 'nonzero' && semantics === 'division' && args.length === 2) {
+      return this.#requirements(
+        args.map((argument) => this.#predicates.nonzero(argument)),
+        context,
+        'nonzero-quotient'
+      );
+    }
+
     if (
       predicate.property === 'finite' &&
       (semantics === 'addition' ||

@@ -10,7 +10,7 @@
     {"path":"src/algebra/types.ts","currentRole":"typed transient algebra views and analysis contracts","targetLayer":"algebra.contracts","migrationChapter":5,"action":"new"},
     {"path":"src/analysis.ts","currentRole":"legacy equation-symbol facade over shared configured free-symbol discovery","targetLayer":"core.analysis","migrationChapter":5,"action":"adapt"},
     {"path":"src/budget.ts","currentRole":"legacy solver adapter over operation-neutral budgets","targetLayer":"core.operation-context","migrationChapter":1,"action":"adapted"},
-    {"path":"src/compound-trigonometric.ts","currentRole":"compound trigonometric solver using shared arbitrary-basis linear analysis","targetLayer":"solver.trigonometric","migrationChapter":5,"action":"adapt"},
+    {"path":"src/compound-trigonometric.ts","currentRole":"compound trigonometric solving with the shared rule pack, shared linear forms, and hygienic atom binding","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuilt"},
     {"path":"src/constants.ts","currentRole":"equation syntax constants","targetLayer":"integration.equality","migrationChapter":1,"action":"preserve"},
     {"path":"src/core/assumptions.ts","currentRole":"immutable assumptions and implication closure","targetLayer":"core.assumptions","migrationChapter":2,"action":"new"},
     {"path":"src/core/canonicalize/engine.ts","currentRole":"assumption-aware deterministic MathJS canonicalization","targetLayer":"core.canonicalization","migrationChapter":4,"action":"new"},
@@ -30,10 +30,10 @@
     {"path":"src/core/pattern.ts","currentRole":"typed pattern combinators and immutable matcher contracts","targetLayer":"core.matcher","migrationChapter":6,"action":"new"},
     {"path":"src/core/predicate.ts","currentRole":"typed symbolic predicates and three-valued judgments","targetLayer":"core.predicates","migrationChapter":2,"action":"new"},
     {"path":"src/core/presentation.ts","currentRole":"print-safe presentation of solver output so printed values re-parse to the same value","targetLayer":"core.presentation","migrationChapter":10,"action":"new"},
-    {"path":"src/core/registry.ts","currentRole":"instance-local symbolic operator and function semantics","targetLayer":"core.registry","migrationChapter":1,"action":"new"},
+    {"path":"src/core/registry.ts","currentRole":"instance-local symbolic operator and function semantics, including circular-function facts","targetLayer":"core.registry","migrationChapter":1,"action":"new"},
     {"path":"src/core/rewrite-engine.ts","currentRole":"bounded deterministic rewrite traversal, fixed-point, choice, branching, cost-guided strategies, and all-branch bounded search","targetLayer":"core.rewrite","migrationChapter":7,"action":"new"},
     {"path":"src/core/rewrite.ts","currentRole":"typed rewrite rules with side conditions and requirement builders, strategies, search contracts, traces, and limits","targetLayer":"core.rewrite","migrationChapter":7,"action":"new"},
-    {"path":"src/core/rule-packs.ts","currentRole":"reusable foundational arithmetic and compound-trigonometric rewrite facts","targetLayer":"core.rewrite.rules","migrationChapter":7,"action":"new"},
+    {"path":"src/core/rule-packs.ts","currentRole":"reusable foundational arithmetic, safe cancellation, and compound-trigonometric rewrite facts","targetLayer":"core.rewrite.rules","migrationChapter":7,"action":"new"},
     {"path":"src/core/scalar.ts","currentRole":"explicit approximation boundary converting configured MathJS values to finite numbers for numeric evidence","targetLayer":"core.numeric-exactness","migrationChapter":9,"action":"new"},
     {"path":"src/core/semantic-engine.ts","currentRole":"three-valued semantic inference over MathJS nodes","targetLayer":"core.semantics","migrationChapter":2,"action":"new"},
     {"path":"src/core/structural-key.ts","currentRole":"stable lossless MathJS structural identity and fingerprints","targetLayer":"core.structure","migrationChapter":3,"action":"new"},
@@ -61,7 +61,7 @@
     {"path":"src/solve/polynomial/numeric.ts","currentRole":"numeric polynomial roots through the numeric polynomial engine","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/solve/polynomial/quadratic.ts","currentRole":"affine and quadratic polynomial solving, real and complex symbolic","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/solve/polynomial/quartic.ts","currentRole":"biquadratic and Ferrari quartic constructions with certificates","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
-    {"path":"src/trigonometric.ts","currentRole":"isolated trigonometric solving","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuild"},
+    {"path":"src/trigonometric.ts","currentRole":"isolated trigonometric solving over shared affine views, hygienic atom binding, and registry circular semantics","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuilt"},
     {"path":"src/types.ts","currentRole":"MathJS extension, equality, and symbolic-context types","targetLayer":"integration.types","migrationChapter":14,"action":"extended"}
   ]
 }

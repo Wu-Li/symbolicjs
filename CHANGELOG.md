@@ -36,6 +36,13 @@ number conversion, and parametric families now run on the shared symbolic layer.
   printed as `(--5 - sqrt(-5 ^ 2 - 4 * 6)) / 2` now print as
   `(5 - sqrt((-5) ^ 2 - 4 * 6)) / 2`. Some exact roots print more simply (for
   example `6 / 2` instead of `(7 - 1) / 2`).
+- Rebuild trigonometric solving (architecture-migration Chapter 12) over shared
+  affine views, hygienic atom binding, registry circular-function semantics, and
+  the shared compound rule pack; isolated trig solving is about 2.5x faster.
+  Compound cancellation now also applies through parentheses, so
+  `sin(x) + (-sin(x)) + tan(x) = 1` is solved.
+- The function registry carries circular-function facts (`CircularSemantics`);
+  `CIRCULAR_FUNCTIONS` remains as a compatibility export.
 - Rebuild single-occurrence isolation (architecture-migration Chapter 11) as a named
   rule pack run by a bounded rewrite search; results are unchanged.
 - Rewrite rules accept a `condition` and a `requirements` builder, and

@@ -1,0 +1,357 @@
+{
+ "description": "Isolated trigonometric parity corpus (Chapter 12): permanent fixtures, every literal trigonometric solve call in the suite, and generated affine sine/cosine/tangent, inverse, and reciprocal cases. The migrated engine must match the frozen legacy engine's semantics, family values, and condition kinds.",
+ "cases": [
+  {
+   "equation": "(sin(x)-2)*(sin(x)-1/2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "-cos(x) =:= -sin(x)",
+   "target": "x"
+  },
+  {
+   "equation": "1/sin(x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "1/sin(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*cos(x/-1) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*cos(x/-3) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*cos(x/2) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x) + 1 =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x) + 2*cos(x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x)^2 - 3*sin(x) + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x/-1) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x/-3) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*sin(x/2) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*tan(x/-1) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*tan(x/-3) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "2*tan(x/2) - 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "3*sin(x) + 1 =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "a*sin(x) + b*cos(x) =:= c",
+   "target": "x"
+  },
+  {
+   "equation": "acos(2*x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "acos(x) =:= -0.01",
+   "target": "x"
+  },
+  {
+   "equation": "acos(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "asin(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "asin(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "asin(x^2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "atan(x - 1) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "atan(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "cos(-1*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(-1*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(-3*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(-3*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(-x) - cos(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "cos(2*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(2*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(2*x + 1) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= -1",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= -2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x)*sin(x) =:= 1/4",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x)^2 + sin(x)^2 =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "cos(x)^2 =:= 1/4",
+   "target": "x"
+  },
+  {
+   "equation": "cot(2*x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "cot(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "csc(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "csc(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "sec(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sec(x) =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(-1*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(-1*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(-3*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(-3*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(-x) + sin(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(2*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(2*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(a*x+b) =:= c",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) + cos(2*x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) + sin(sqrt(2)*x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= -1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 0.5",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 1.0001",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= 2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= __symbolicjs_trig_atom",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= _k0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= a",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= cos(x)",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= x",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x) =:= x/2",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)*cos(x) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)/a =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)/x =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)^2 + cos(x)^2 =:= 1",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x)^2 =:= 1/4",
+   "target": "x"
+  },
+  {
+   "equation": "sin(x^2) =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "tan(-1*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "tan(-1*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "tan(-3*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "tan(-3*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "tan(2*x + -2) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "tan(2*x + 1) =:= 1/2",
+   "target": "x"
+  },
+  {
+   "equation": "tan(20*x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "tan(3 - x) =:= b",
+   "target": "x"
+  },
+  {
+   "equation": "tan(x) + x =:= 0",
+   "target": "x"
+  },
+  {
+   "equation": "x =:= tauConstant + triple(2)",
+   "target": "x"
+  }
+ ]
+}
