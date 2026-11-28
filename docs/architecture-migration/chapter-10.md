@@ -2,8 +2,8 @@
 
 ## Status
 
-10a (shared representation at parity) is complete on `roadmap`. 10b (module
-separation) is next.
+Complete on `roadmap`: 10a moved the representation onto shared exact views at
+parity; 10b separated the solver into focused modules.
 
 ## 10a: shared representation
 
@@ -56,4 +56,29 @@ not the shared representation.
 
 ## 10b: module separation
 
-Not started.
+`src/polynomial.ts` (1,900 lines) is split along its existing method boundaries:
+
+| Module | Contents |
+|---|---|
+| `src/solve/polynomial/core.ts` | node builders, numeric probing, budget charging, residual extraction over shared views, solution verification |
+| `src/solve/polynomial/quadratic.ts` | affine and quadratic solving, real and complex symbolic |
+| `src/solve/polynomial/cubic.ts` | cubic constructions with certificates, numeric cubic roots |
+| `src/solve/polynomial/quartic.ts` | biquadratic and Ferrari constructions with certificates |
+| `src/solve/polynomial/numeric.ts` | numeric polynomial roots (degree above 4, complex numeric) |
+| `src/polynomial.ts` | `PolynomialEngine`: preflight, residual, degree dispatch; `createPolynomialSolve` |
+
+The degree modules form a chain of abstract classes (core → quadratic → cubic →
+quartic → numeric → `PolynomialEngine`), because the quartic resolvent uses the
+cubic solver and all degrees share per-solve budget state. Former private members
+became `protected` members with unchanged bodies. `PolynomialEngine`,
+`createPolynomialSolve`, and `approximateConditionViolated` keep their exports.
+
+Verified by the polynomial parity test (253 cases), the polynomial, quadratic,
+cubic, symbolic-cubic, quartic, complex-polynomial, numeric-polynomial, and
+provenance suites, and the full gate.
+
+## Exit gate
+
+The polynomial solver consumes the shared algebra views and contains no private
+algebra extraction or coefficient arithmetic; its formulas live in separate
+modules by degree.

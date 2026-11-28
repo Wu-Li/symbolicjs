@@ -51,11 +51,16 @@
     {"path":"src/numeric-solve.ts","currentRole":"bounded numeric equation fallback using shared definedness and the shared numeric-evidence conversion boundary","targetLayer":"numeric.equation","migrationChapter":9,"action":"adapted"},
     {"path":"src/parametric.ts","currentRole":"parametric family operations over shared substitution, evaluation, hygienic renaming, and equivalence-based deduplication","targetLayer":"algebra.parametric","migrationChapter":9,"action":"adapted"},
     {"path":"src/parse-equation.ts","currentRole":"equation parser boundary","targetLayer":"integration.equality","migrationChapter":1,"action":"preserve"},
-    {"path":"src/polynomial.ts","currentRole":"polynomial solver whose residual and coefficients come from shared exact sparse-polynomial views","targetLayer":"algebra.polynomial-and-solver.polynomial","migrationChapter":10,"action":"adapted (10a)"},
+    {"path":"src/polynomial.ts","currentRole":"PolynomialEngine entry point: preflight, residual extraction over shared exact views, and degree dispatch to the solver modules","targetLayer":"algebra.polynomial-and-solver.polynomial","migrationChapter":10,"action":"adapted (10a, 10b)"},
     {"path":"src/solve-all.ts","currentRole":"solve-for-every-symbol orchestration","targetLayer":"solver.orchestration","migrationChapter":13,"action":"adapt"},
     {"path":"src/solve-types.ts","currentRole":"public solving contracts","targetLayer":"public-api.solve-contracts","migrationChapter":14,"action":"preserve"},
     {"path":"src/solve.ts","currentRole":"hard-coded solver dispatch","targetLayer":"solver.orchestration","migrationChapter":13,"action":"rebuild"},
     {"path":"src/solve/isolation/rules.ts","currentRole":"single-occurrence inverse-operation rule pack over a transient isolation state","targetLayer":"solver.isolation","migrationChapter":11,"action":"new"},
+    {"path":"src/solve/polynomial/core.ts","currentRole":"shared polynomial-solver core: node builders, numeric probing, budgets, residual extraction over shared views, and candidate verification","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
+    {"path":"src/solve/polynomial/cubic.ts","currentRole":"cubic constructions with certificates and numeric cubic roots","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
+    {"path":"src/solve/polynomial/numeric.ts","currentRole":"numeric polynomial roots through the numeric polynomial engine","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
+    {"path":"src/solve/polynomial/quadratic.ts","currentRole":"affine and quadratic polynomial solving, real and complex symbolic","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
+    {"path":"src/solve/polynomial/quartic.ts","currentRole":"biquadratic and Ferrari quartic constructions with certificates","targetLayer":"solver.polynomial","migrationChapter":10,"action":"new (10b)"},
     {"path":"src/trigonometric.ts","currentRole":"isolated trigonometric solving","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuild"},
     {"path":"src/types.ts","currentRole":"MathJS extension, equality, and symbolic-context types","targetLayer":"integration.types","migrationChapter":14,"action":"extended"}
   ]
