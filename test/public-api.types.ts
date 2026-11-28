@@ -35,7 +35,10 @@ import type {
   EqualityNodeConstructor,
   EqualityNodeJSON,
   CubicConstructionCertificate,
+  EquivalenceCertificate,
+  EquivalenceStageRecord,
   PolynomialConstructionCertificate,
+  VerificationDefinednessPolicy,
   QuarticConstructionCertificate,
   ParametricSolutions,
   RealInterval,
@@ -161,3 +164,19 @@ void math.numericSolve(equation, 'x', {
 });
 void splitEquation('x =:= 1');
 void symbolicjsFactories;
+
+const certificate: EquivalenceCertificate = {
+  name: 'fixture-certificate',
+  prove: () => null
+};
+const certified = math.symbolic.equivalent(math.parse('x'), math.parse('x'), {
+  certificates: [certificate],
+  diagnostics: true
+});
+const stageTrace: readonly EquivalenceStageRecord[] | undefined = certified.trace;
+const definedness: VerificationDefinednessPolicy = 'legacy-solver';
+void stageTrace;
+void math.symbolic.verifySubstitution(math.parse('x'), math.parse('1'), 'x', math.parse('1'), {
+  definedness,
+  requirements: [symbolicPredicate]
+});

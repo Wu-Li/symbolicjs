@@ -267,14 +267,15 @@ export class SymbolicContext {
     right: MathNode,
     options: EquivalenceOptions & OperationContextOptions = {}
   ): EquivalenceResult {
-    const {profile, generators, ...operationOptions} = options;
+    const {profile, generators, certificates, ...operationOptions} = options;
     return this.equivalence.equivalent(
       left,
       right,
       this.operation(operationOptions),
       {
         ...(profile === undefined ? {} : {profile}),
-        ...(generators === undefined ? {} : {generators})
+        ...(generators === undefined ? {} : {generators}),
+        ...(certificates === undefined ? {} : {certificates})
       }
     );
   }

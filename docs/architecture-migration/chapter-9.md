@@ -2,8 +2,10 @@
 
 ## Status
 
-In progress on `roadmap`. Slice 1 (shared candidate verification and the Chapter 8
-deferrals it depends on) is complete. Parametric-family migration is next.
+Complete on `roadmap`. Slice 1 moved candidate verification onto the shared service
+and completed the Chapter 8 equivalence deferrals it depended on; slice 2 moved
+substitution, number conversion, and parametric families onto shared services and
+added certificates and stage traces to equivalence.
 
 ## Slice 1: shared candidate verification
 
@@ -119,10 +121,66 @@ Known conservative gaps (sound, not complete):
 | Memoized keys go stale | Keys are scoped to one operation; mutation-across-operations test |
 | Verification is slower | Benchmarks and the full gate's property-test timeouts |
 
-## Remaining Chapter 9 work
+## Slice 2: shared substitution, parametric families, and equivalence completion
 
-- Equivalence: registered construction/proof certificates and proof/trace hooks.
-- Shared substitution and number conversion in the kernel facade.
-- Parametric families: hygienic alpha-renaming, substitution, canonicalization,
-  deduplication, and materialization over shared services; replace `toString()`
-  family keys with canonical fingerprints and explicit parameter binding identity.
+### Impact map
+
+- `src/core/substitution.ts`: immutable simultaneous substitution that never
+  rewrites function names. Used by the kernel facade, the verifier, and parametric
+  families.
+- `src/core/scalar.ts`: the explicit approximation boundary for numeric evidence.
+  Replaces the private finite-number helpers in the kernel, verifier, parametric
+  engine, and numeric search. Fraction values now convert through `valueOf()`.
+- `src/parametric.ts`:
+  - hygienic renaming: canonical parameter names avoid every free symbol of the
+    family, not only caller-supplied symbols;
+  - evaluation through the configured instance's lossless evaluator;
+  - family keys with explicit parameter binding identity (canonical names and
+    domains in order);
+  - deduplication of families proven equivalent under the same binding and
+    conditions.
+- `src/core/equivalence.ts`:
+  - an ordered stage list;
+  - a rational fallback in the difference stage (the plan's ratio check);
+  - caller-registered construction certificates as a final stage;
+  - a per-stage trace when diagnostics are enabled.
+- Public types: `EquivalenceCertificate`, `EquivalenceStage`,
+  `EquivalenceStageRecord`, and `VerificationDefinednessPolicy` are exported
+  (additive). The MathJS dependency boundary swaps `evaluate` for `replacer`.
+
+### Findings
+
+- **Capture in alpha-renaming.** `canonicalizeParametricFamilies([_k0 + pi*k])`
+  without `usedSymbols` renamed `k` to `_k0`, producing `_k0 + pi*_k0` and changing
+  the family. The solvers were unaffected because they pass their used symbols.
+- **Function names substituted.** `instantiateFamily` of `f(2) + f` with `f = 3`
+  produced `3(2) + 3`.
+- **Equivalent families not merged.** `(2k + 1)·pi` and `2·pi·n + pi` were kept as
+  two families.
+
+### Decisions
+
+- Numeric search keeps compiled evaluation for its per-sample condition checks.
+  They run on every sample of the hot loop and apply numeric-evidence tolerance
+  margins, which is a different contract from symbolic predicate judgments. Its
+  definedness already comes from the shared analyzer, and its value conversion now
+  uses the shared boundary.
+- `SymbolicKernel.simplify()` still delegates to MathJS `simplifyCore`. It is
+  presentation for solver output, not SymbolicJS reasoning. Replacing it would
+  change printed results and belongs with the solver migrations in Chapters 10–12.
+- Construction certificates are trusted by design. A certificate asserts a proof,
+  so only callers that construct the identity should supply one.
+
+## Exit gate
+
+- All shared symbolic operations used by existing code flow through the core:
+  substitution, definedness, condition normalization, canonical keys, number
+  conversion, evaluation, and candidate verification.
+- The kernel facade contains no independent reasoning. Its remaining logic is
+  input validation, adaptation between legacy `Condition` and predicates, and the
+  legacy key format.
+- The deferred Chapter 8 deliverables are complete: normalized difference (with the
+  rational/ratio form), registered certificates, and proof/trace hooks.
+- No export was removed; all public methods keep their signatures.
+
+Verified with the full `npm run check` gate through the pre-commit hook.

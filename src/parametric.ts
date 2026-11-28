@@ -1,6 +1,8 @@
-import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
+import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
+import {finiteNumber} from './core/scalar.js';
+import {substituteSymbols} from './core/substitution.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
 import {
@@ -33,22 +35,6 @@ interface ParametricDependencies {
 type ParametricInput = ParametricSolutions | (
   PartialResult & {readonly families: readonly ParametricFamily[]}
 );
-
-function asFiniteNumber(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (
-    value &&
-    typeof value === 'object' &&
-    'toNumber' in value &&
-    typeof value.toNumber === 'function'
-  ) {
-    const converted = value.toNumber();
-    return Number.isFinite(converted) ? converted : null;
-  }
-  return null;
-}
 
 function validateParameter(parameter: IntegerParameter): void {
   if (
@@ -91,11 +77,19 @@ export class ParametricEngine {
     node: MathNode,
     replacements: ReadonlyMap<string, MathNode>
   ): MathNode {
-    return node.transform<MathNode>((candidate) =>
-      isSymbolNode(candidate) && replacements.has(candidate.name)
-        ? replacements.get(candidate.name)!
-        : candidate
-    );
+    return substituteSymbols(node, replacements);
+  }
+
+  /** Every free symbol of a family other than its own integer parameters. */
+  #familySymbols(family: ParametricFamily): readonly string[] {
+    const parameters = new Set(family.parameters.map((parameter) => parameter.name));
+    const nodes = [
+      family.value,
+      ...family.conditions.map((condition) => condition.expression),
+      ...(family.certificate ? [family.certificate.period, family.certificate.inner] : [])
+    ];
+    return [...new Set(nodes.flatMap((node) => nodeSymbols(node)))]
+      .filter((name) => !parameters.has(name));
   }
 
   #renamedFamily(
@@ -114,8 +108,13 @@ export class ParametricEngine {
         throw new TypeError(`Duplicate integer parameter: ${parameter.name}`);
       }
       seen.add(parameter.name);
+    }
+    // Hygiene: a canonical name must not capture any other symbol of the family
+    // (or of the caller's equation), only replace the family's own parameters.
+    const reserved = [...usedSymbols, ...this.#familySymbols(family)];
+    for (const parameter of family.parameters) {
       const canonical = allocateIntegerParameter(
-        [...usedSymbols, ...parameters.map((value) => value.name)]
+        [...reserved, ...parameters.map((value) => value.name)]
       );
       parameters.push(canonical);
       replacements.set(
@@ -147,23 +146,77 @@ export class ParametricEngine {
     families: readonly ParametricFamily[],
     usedSymbols: readonly string[] = []
   ): readonly ParametricFamily[] {
-    const unique = new Map<string, ParametricFamily>();
+    const kernel = this.#dependencies.symbolicKernel;
+    const keyed = new Map<string, ParametricFamily>();
     for (const family of families) {
       const normalized = this.#renamedFamily(family, usedSymbols);
+      // The binding is explicit: canonical parameter names and domains in order,
+      // the canonical structural identity of the value, and of each condition.
       const key = [
-        this.#dependencies.symbolicKernel.canonicalKey(normalized.value),
-        normalized.parameters.map((parameter) => parameter.domain).join(','),
-        normalized.conditions.map((condition) =>
-          `${condition.kind}:${this.#dependencies.symbolicKernel.canonicalKey(
-            condition.expression
-          )}`
-        ).join(',')
+        kernel.canonicalKey(normalized.value),
+        normalized.parameters.map((parameter) => `${parameter.name}:${parameter.domain}`).join(','),
+        this.#conditionsKey(normalized)
       ].join('|');
-      unique.set(key, normalized);
+      keyed.set(key, normalized);
     }
-    return Object.freeze([...unique.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([, family]) => family));
+    const ordered = [...keyed.entries()].sort(([left], [right]) => left.localeCompare(right));
+    // Families whose values are proven equivalent under the same binding and
+    // conditions describe the same set even when they canonicalize differently.
+    const unique: ParametricFamily[] = [];
+    for (const [, family] of ordered) {
+      const duplicate = unique.some((kept) =>
+        this.#sameBinding(kept, family) &&
+        !this.#numericallyDistinct(kept, family) &&
+        kernel.symbolic.equivalent(kept.value, family.value, {
+          domain: 'real',
+          mode: 'conditional'
+        }).truth === 'proven'
+      );
+      if (!duplicate) unique.push(family);
+    }
+    return Object.freeze(unique);
+  }
+
+  /**
+   * A cheap counterexample: if two family values differ at a sampled binding,
+   * they are not equivalent, and the (much costlier) symbolic proof is skipped.
+   * Agreement or an unusable sample proves nothing and falls through to the proof.
+   */
+  #numericallyDistinct(left: ParametricFamily, right: ParametricFamily): boolean {
+    const symbols = [...new Set([
+      ...nodeSymbols(left.value),
+      ...nodeSymbols(right.value)
+    ])].sort();
+    for (const sample of [0.375, 1.625]) {
+      const scope = Object.fromEntries(symbols.map((name, index) => [
+        name,
+        left.parameters.some((parameter) => parameter.name === name)
+          ? Math.round(sample * 2) + index
+          : sample + index
+      ]));
+      const leftValue = this.#numericValue(left.value, scope);
+      const rightValue = this.#numericValue(right.value, scope);
+      if (leftValue !== null && rightValue !== null &&
+        Math.abs(leftValue - rightValue) > 1e-9 * Math.max(1, Math.abs(leftValue), Math.abs(rightValue))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  #conditionsKey(family: ParametricFamily): string {
+    return family.conditions.map((condition) =>
+      `${condition.kind}:${this.#dependencies.symbolicKernel.canonicalKey(condition.expression)}`
+    ).join(',');
+  }
+
+  #sameBinding(left: ParametricFamily, right: ParametricFamily): boolean {
+    return left.parameters.length === right.parameters.length &&
+      left.parameters.every((parameter, index) =>
+        parameter.name === right.parameters[index]!.name &&
+        parameter.domain === right.parameters[index]!.domain
+      ) &&
+      this.#conditionsKey(left) === this.#conditionsKey(right);
   }
 
   instantiateFamily(
@@ -257,7 +310,7 @@ export class ParametricEngine {
 
   #numericValue(node: MathNode, scope: Readonly<Record<string, unknown>>): number | null {
     try {
-      return asFiniteNumber(node.compile().evaluate(scope));
+      return finiteNumber(this.#dependencies.symbolicKernel.symbolic.math.evaluate(node, scope));
     } catch {
       return null;
     }

@@ -1,4 +1,3 @@
-import {isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {nodeSymbols} from '../analysis.js';
 import {AssumptionSet} from './assumptions.js';
@@ -8,6 +7,8 @@ import {predicateKey} from './predicate.js';
 import {DefinednessAnalyzer} from './definedness.js';
 import {EquivalenceEngine} from './equivalence.js';
 import {exactRationalValue} from './exact-rational.js';
+import {finiteScalar} from './scalar.js';
+import {substituteSymbol} from './substitution.js';
 import type {PredicateEngine} from './semantic-engine.js';
 
 export type VerificationTruth = 'proven' | 'rejected' | 'inconclusive';
@@ -71,31 +72,6 @@ function result(
   });
 }
 
-function substitute(node: MathNode, target: string, replacement: MathNode): MathNode {
-  return node.transform<MathNode>((candidate) =>
-    isSymbolNode(candidate) && candidate.name === target ? replacement : candidate
-  );
-}
-
-function finiteScalar(value: unknown): {re: number; im: number} | null {
-  if (typeof value === 'number') return Number.isFinite(value) ? {re: value, im: 0} : null;
-  if (typeof value === 'bigint') {
-    const converted = Number(value);
-    return Number.isFinite(converted) ? {re: converted, im: 0} : null;
-  }
-  if (value && typeof value === 'object' && 're' in value && 'im' in value &&
-    typeof value.re === 'number' && typeof value.im === 'number') {
-    return Number.isFinite(value.re) && Number.isFinite(value.im)
-      ? {re: value.re, im: value.im}
-      : null;
-  }
-  if (value && typeof value === 'object' && 'toNumber' in value && typeof value.toNumber === 'function') {
-    const converted = value.toNumber();
-    return Number.isFinite(converted) ? {re: converted, im: 0} : null;
-  }
-  return null;
-}
-
 /** `true`/`false` when comparable; `null` when either side is not a finite scalar. */
 function close(left: unknown, right: unknown, tolerance: number): boolean | null {
   const lhs = finiteScalar(left);
@@ -145,8 +121,8 @@ export class VerificationEngine {
       throw new RangeError('Verification tolerance must be positive and finite');
     }
 
-    const lhs = substitute(left, target, candidate);
-    const rhs = substitute(right, target, candidate);
+    const lhs = substituteSymbol(left, target, candidate);
+    const rhs = substituteSymbol(right, target, candidate);
     const legacy = options.definedness === 'legacy-solver';
     const definednessOptions = {
       domain: context.domain,

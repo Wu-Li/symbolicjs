@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+Architecture-migration Chapter 9: the solvers' candidate verification, substitution,
+number conversion, and parametric families now run on the shared symbolic layer.
+
+- Fix solver candidates being verified through printed source text, which does not
+  round-trip MathJS constants such as a negative base (`-3 ^ 2`). Evaluation now
+  rebuilds nodes losslessly through the configured instance.
+- Fix tolerance-based symbolic equality: `math.symbolic.equivalent('x + 1e-17', 'x')`
+  was proven in conditional mode. Coefficient, identity, and constant-predicate
+  decisions now use exact rational arithmetic, with literals read as exact decimals.
+- Fix BigNumber canonicalization folding irrational roots such as `sqrt(2)` into
+  finite decimals.
+- Fix `canonicalizeParametricFamilies` capturing a symbol already used by the
+  family when renaming parameters, and `instantiateFamily` substituting function
+  names (`f(2)` with `f = 3` became `3(2)`).
+- Fix `x/a = b` and `(x - a)^3 = 0` being reported as partial results; both are
+  complete. Results that exclude a degenerate case (`a*x = b` with `a = 0`) remain
+  partial.
+- Verify Fraction-valued and `bigint`-configured candidates.
+- Merge parametric families whose values are proven equivalent.
+- Add the normalized-difference equivalence stage over atoms (polynomial and
+  rational forms), caller-registered construction certificates, and a per-stage
+  trace when diagnostics are enabled. New experimental types:
+  `EquivalenceCertificate`, `EquivalenceStage`, `EquivalenceStageRecord`, and
+  `VerificationDefinednessPolicy`.
+- `math.symbolic.verifySubstitution()` accepts caller `requirements` and a
+  `definedness` policy.
+
 ## 0.6.1 - 2026-11-24
 
 No library changes.

@@ -18,7 +18,7 @@ shared symbolic layer is built underneath it.
 | 6 — typed pattern matching with semantic predicates | Complete |
 | 7 — transformation rules and bounded strategies | Complete |
 | 8 — expression equivalence and general verification | Complete (released in 0.6.0) |
-| 9 — kernel facade, shared verification, and parametric infrastructure | In progress (slice 1 complete) |
+| 9 — kernel facade, shared verification, and parametric infrastructure | Complete |
 | 10–14 | Not started |
 
 ## Scope freeze

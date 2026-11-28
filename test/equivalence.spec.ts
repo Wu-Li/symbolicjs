@@ -56,6 +56,34 @@ describe('expression equivalence', () => {
     expect(proven('x/3 + x/3 + x/3', 'x').truth).toBe('proven');
   });
 
+  it('proves rational differences over atoms while keeping denominator requirements', () => {
+    const math = createMath();
+    const result = math.symbolic.equivalent(
+      math.parse('2*sin(x)/sin(x)'),
+      math.parse('2'),
+      {domain: 'real', mode: 'conditional'}
+    );
+    const requirements = result.requirements.map((requirement) =>
+      requirement.kind === 'property' ? `${requirement.property}:${requirement.expression}` : '');
+
+    expect(result.truth).toBe('proven');
+    expect(result.evidence).toEqual([{kind: 'polynomial-difference', detail: 'rational:atoms:1'}]);
+    expect(requirements).toEqual(expect.arrayContaining(['nonzero:sin(x)', 'finite:sin(x)']));
+    expect(math.symbolic.equivalent(
+      math.parse('1/(x+1) + 1/(x-1)'),
+      math.parse('2*x/(x^2 - 1)'),
+      {domain: 'real', mode: 'conditional'}
+    ).truth).toBe('proven');
+    expect(math.symbolic.equivalent(math.parse('sin(x)/cos(x)'), math.parse('tan(x)'), {
+      domain: 'real',
+      mode: 'conditional'
+    }).truth).toBe('unknown');
+    expect(math.symbolic.equivalent(math.parse('1/x + 1e-17'), math.parse('1/x'), {
+      domain: 'real',
+      mode: 'conditional'
+    }).truth).toBe('unknown');
+  });
+
   it('never proves an identity from floating-point rounding', () => {
     const math = createMath();
     const truth = (left: string, right: string) => math.symbolic.equivalent(
@@ -70,6 +98,68 @@ describe('expression equivalence', () => {
     expect(truth('1e-13*x^2 + x', 'x')).toBe('unknown');
     expect(truth('1 + 1e-17', '1')).toBe('unknown');
     expect(truth('0.1 + 0.2', '0.3')).toBe('proven');
+  });
+
+  it('accepts a registered construction certificate as a final stage', () => {
+    const math = createMath();
+    const left = math.parse('cbrt(2)^3');
+    const right = math.parse('2');
+    const requirement = math.symbolic.predicates.real(math.parse('cbrt(2)'));
+    const certificate = {
+      name: 'cube-root-construction',
+      prove: (candidate: import('mathjs').MathNode, expected: import('mathjs').MathNode) =>
+        candidate.toString() === 'cbrt(2) ^ 3' && expected.toString() === '2'
+          ? {requirements: [requirement]}
+          : null
+    };
+
+    expect(math.symbolic.equivalent(left, right, {domain: 'real', mode: 'conditional'}).truth)
+      .toBe('unknown');
+    const certified = math.symbolic.equivalent(left, right, {
+      domain: 'real',
+      mode: 'conditional',
+      certificates: [{name: 'not-applicable', prove: () => null}, certificate]
+    });
+    expect(certified.truth).toBe('proven');
+    expect(certified.evidence).toEqual([
+      {kind: 'construction-certificate', detail: 'cube-root-construction'}
+    ]);
+    expect(certified.requirements).toContain(requirement);
+    expect(() => math.symbolic.equivalent(left, right, {
+      certificates: [{name: '', prove: () => null}]
+    })).toThrow(TypeError);
+  });
+
+  it('reports the attempted stages when diagnostics are enabled', () => {
+    const math = createMath();
+    const quiet = math.symbolic.equivalent(math.parse('sin(x + 0)'), math.parse('sin(x)'), {
+      mode: 'conditional'
+    });
+    expect(quiet.trace).toBeUndefined();
+
+    const traced = math.symbolic.equivalent(math.parse('sin(x + 0)'), math.parse('sin(x)'), {
+      mode: 'conditional',
+      diagnostics: true
+    });
+    expect(traced.trace?.map((entry) => `${entry.stage}:${entry.outcome}`)).toEqual([
+      'structural-identity:unknown',
+      'polynomial-difference:unknown',
+      'canonical-identity:proven'
+    ]);
+    const unknown = math.symbolic.equivalent(math.parse('sin(x)^2 + cos(x)^2'), math.parse('1'), {
+      mode: 'conditional',
+      generators: ['x'],
+      diagnostics: true
+    });
+    expect(unknown.truth).toBe('unknown');
+    expect(unknown.trace?.map((entry) => `${entry.stage}:${entry.outcome}`)).toEqual([
+      'structural-identity:unknown',
+      'polynomial-difference:skipped',
+      'canonical-identity:unknown',
+      'polynomial-coefficients:unknown',
+      'rational-cross-product:unknown',
+      'construction-certificate:skipped'
+    ]);
   });
 
   it('treats atoms as finite indeterminates and keeps their finiteness requirement', () => {

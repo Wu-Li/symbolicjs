@@ -81,15 +81,19 @@ export type {
   TransformResult
 } from './core/rewrite.js';
 export type {
+  EquivalenceCertificate,
   EquivalenceEvidence,
   EquivalenceEvidenceKind,
   EquivalenceOptions,
   EquivalenceResult,
+  EquivalenceStage,
+  EquivalenceStageRecord,
   EquivalenceTruth
 } from './core/equivalence.js';
 export type {
   ExpressionVerificationResult,
   VerificationEvidence as SymbolicVerificationEvidence,
+  VerificationDefinednessPolicy,
   VerificationTruth as SymbolicVerificationTruth,
   VerifyExpressionOptions
 } from './core/verify.js';

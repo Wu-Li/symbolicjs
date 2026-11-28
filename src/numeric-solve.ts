@@ -1,3 +1,4 @@
+import {finiteNumber} from './core/scalar.js';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
@@ -37,20 +38,14 @@ interface Candidate {
   readonly bracket?: readonly [number, number];
 }
 
+/**
+ * Numeric-search samples are numeric evidence, so values cross the shared
+ * approximation boundary. Sample-level condition checks below intentionally stay
+ * on compiled evaluation with tolerance margins: they run for every sample of the
+ * hot search loop and encode numeric-evidence policy, not symbolic judgments.
+ */
 export function numericSearchValue(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (
-    value &&
-    typeof value === 'object' &&
-    'toNumber' in value &&
-    typeof value.toNumber === 'function'
-  ) {
-    const converted = value.toNumber();
-    return Number.isFinite(converted) ? converted : null;
-  }
-  return null;
+  return finiteNumber(value);
 }
 
 export function numericSearchConditionHolds(

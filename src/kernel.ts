@@ -1,9 +1,10 @@
-import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
 import {exactRationalValue} from './core/exact-rational.js';
 import {conditionToPredicate, predicateToCondition} from './core/legacy-condition.js';
 import {predicateKey} from './core/predicate.js';
+import {finiteNumber} from './core/scalar.js';
+import {substituteSymbol} from './core/substitution.js';
 import type {SymbolicContext} from './core/symbolic-context.js';
 import {customFactory} from './custom-factory.js';
 import {DEFAULT_SOLVE_TOLERANCE} from './solve-types.js';
@@ -31,26 +32,6 @@ function frozenVerification(
   return Object.freeze(reason ? {status, reason} : {status});
 }
 
-function asFiniteNumber(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : null;
-  }
-  if (typeof value === 'bigint') {
-    const converted = Number(value);
-    return Number.isFinite(converted) ? converted : null;
-  }
-  if (
-    value &&
-    typeof value === 'object' &&
-    'toNumber' in value &&
-    typeof value.toNumber === 'function'
-  ) {
-    const converted = value.toNumber();
-    return Number.isFinite(converted) ? converted : null;
-  }
-  return null;
-}
-
 export class SymbolicKernel {
   readonly #simplifyCore: KernelDependencies['simplifyCore'];
   readonly #symbolic: SymbolicContext;
@@ -69,11 +50,7 @@ export class SymbolicKernel {
     if (!node?.isNode || !replacement?.isNode) {
       throw new TypeError('MathJS nodes expected for substitution');
     }
-    return node.transform<MathNode>((candidate) =>
-      isSymbolNode(candidate) && candidate.name === target
-        ? replacement
-        : candidate
-    );
+    return substituteSymbol(node, target, replacement);
   }
 
   simplify(node: MathNode): MathNode {
@@ -163,7 +140,7 @@ export class SymbolicKernel {
           : `rational:${exact.numerator}/${exact.denominator}`;
       }
       try {
-        const value = asFiniteNumber(canonical.compile().evaluate());
+        const value = finiteNumber(this.#symbolic.math.evaluate(canonical));
         if (value !== null) {
           // Irrational constants (sqrt(2), pi) are keyed by their value.
           return 'number:' + (value === 0 ? '0' : value.toString());

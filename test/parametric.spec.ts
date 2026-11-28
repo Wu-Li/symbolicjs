@@ -83,6 +83,39 @@ describe('integer parameter allocation and family canonicalization', () => {
     expect(normalized[0]?.value.toString()).toContain('_k0');
   });
 
+  it('never captures a symbol the family already uses', () => {
+    const math = createMath();
+    // No usedSymbols supplied: the family's own free symbol _k0 must still be
+    // avoided, otherwise _k0 + pi*k would become _k0 + pi*_k0.
+    const [normalized] = math.canonicalizeParametricFamilies([family(math, '_k0 + pi*k', 'k')]);
+
+    expect(normalized?.parameters[0]?.name).toBe('_k1');
+    expect(normalized?.value.toString()).toBe('_k0 + pi * _k1');
+    const instantiated = math.instantiateFamily(normalized!, {_k1: 2});
+    expect(instantiated.compile().evaluate({_k0: 10})).toBeCloseTo(10 + 2 * Math.PI);
+  });
+
+  it('substitutes parameters but never function names', () => {
+    const math = createMath();
+    const instantiated = math.instantiateFamily(family(math, 'f(2) + f', 'f'), {f: 3});
+
+    expect(instantiated.toString()).toBe('f(2) + 3');
+  });
+
+  it('deduplicates families proven equivalent despite different canonical forms', () => {
+    const math = createMath();
+    const normalized = math.canonicalizeParametricFamilies([
+      family(math, '(2*k + 1) * pi', 'k'),
+      family(math, '2*pi*n + pi', 'n')
+    ]);
+
+    expect(normalized).toHaveLength(1);
+    expect(math.canonicalizeParametricFamilies([
+      family(math, '(2*k + 1) * pi', 'k'),
+      family(math, '2*pi*n', 'n')
+    ])).toHaveLength(2);
+  });
+
   it('rejects duplicate and malformed parameters', () => {
     const math = createMath();
     const valid = family(math, 'k', 'k');
