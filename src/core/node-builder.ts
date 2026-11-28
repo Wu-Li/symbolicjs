@@ -43,6 +43,12 @@ export class NodeBuilder {
     );
   }
 
+  /** A parenthesis node of this configured instance (presentation only). */
+  parenthesis(content: MathNode): MathNode {
+    this.#assertNodes([content]);
+    return new this.#math.ParenthesisNode(content);
+  }
+
   call(name: string, args: readonly MathNode[]): MathNode {
     nonemptyName(name, 'Function name');
     this.#assertNodes(args);

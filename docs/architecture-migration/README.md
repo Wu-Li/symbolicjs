@@ -19,7 +19,7 @@ shared symbolic layer is built underneath it.
 | 7 — transformation rules and bounded strategies | Complete |
 | 8 — expression equivalence and general verification | Complete (released in 0.6.0) |
 | 9 — kernel facade, shared verification, and parametric infrastructure | Complete |
-| 10 — polynomial and rational handling (10a, 10b) | Not started |
+| 10 — polynomial and rational handling | 10a complete; 10b not started |
 | 11 — single-occurrence isolation as rewrite strategies | Complete (run before Chapter 10) |
 | 12–14 | Not started |
 
@@ -119,6 +119,7 @@ Compatibility checks are divided deliberately:
 - `chapter-7.md`: Chapter 7 rewrite contracts, strategy limits, rule packs, and successful verification record.
 - `chapter-8.md`: Chapter 8 equivalence and verification contracts, risks, and full-gate verification record.
 - `chapter-9.md`: Chapter 9 shared verification migration, divergence inventory, findings, and remaining work.
+- `chapter-10.md`: Chapter 10 polynomial migration (10a shared representation and parity record; 10b pending).
 - `chapter-11.md`: Chapter 11 isolation rule pack, bounded search, and parity record.
 
 Regenerate measurements after a build with:

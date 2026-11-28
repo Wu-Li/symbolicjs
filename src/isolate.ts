@@ -2,6 +2,7 @@ import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {predicateToCondition} from './core/legacy-condition.js';
+import {printSafe} from './core/presentation.js';
 import type {SymbolicPredicate} from './core/predicate.js';
 import type {RewriteRule, RewriteSearchState, RewriteStep} from './core/rewrite.js';
 import {
@@ -119,6 +120,7 @@ export class IsolationEngine {
     if (isNumericZero(candidate)) {
       candidate = new this.#dependencies.ConstantNode(0);
     }
+    candidate = printSafe(candidate, kernel.symbolic.nodes);
     const normalized = kernel.normalizeConditions([
       ...this.#conditions(state.requirements),
       ...kernel.conditionsForDefinedness(kernel.substitute(equation.lhs, target, candidate)),

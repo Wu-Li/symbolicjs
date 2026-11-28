@@ -28,6 +28,14 @@ number conversion, and parametric families now run on the shared symbolic layer.
   `VerificationDefinednessPolicy`.
 - `math.symbolic.verifySubstitution()` accepts caller `requirements` and a
   `definedness` policy.
+- Fix `x^2 + 1e-17*x = 0` returning only the root 0. MathJS `simplifyCore` treats
+  tiny constants as zero, so the kernel no longer simplifies trees containing them,
+  and the polynomial residual is built with exact shared polynomial views
+  (architecture-migration Chapter 10a).
+- Fix printed solutions that did not re-parse to their value: quadratic roots
+  printed as `(--5 - sqrt(-5 ^ 2 - 4 * 6)) / 2` now print as
+  `(5 - sqrt((-5) ^ 2 - 4 * 6)) / 2`. Some exact roots print more simply (for
+  example `6 / 2` instead of `(7 - 1) / 2`).
 - Rebuild single-occurrence isolation (architecture-migration Chapter 11) as a named
   rule pack run by a bounded rewrite search; results are unchanged.
 - Rewrite rules accept a `condition` and a `requirements` builder, and

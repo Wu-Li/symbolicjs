@@ -18,6 +18,7 @@ export interface MathAdapterDependencies {
   readonly EqualityNode: EqualityNodeConstructor;
   readonly FunctionNode: MathJsInstance['FunctionNode'];
   readonly OperatorNode: MathJsInstance['OperatorNode'];
+  readonly ParenthesisNode: MathJsInstance['ParenthesisNode'];
   readonly SymbolNode: MathJsInstance['SymbolNode'];
   readonly mathWithTransform: Readonly<Record<string, unknown>>;
   readonly parse: MathJsInstance['parse'];
@@ -41,6 +42,7 @@ export class MathAdapter {
   readonly EqualityNode: MathAdapterDependencies['EqualityNode'];
   readonly FunctionNode: MathAdapterDependencies['FunctionNode'];
   readonly OperatorNode: MathAdapterDependencies['OperatorNode'];
+  readonly ParenthesisNode: MathAdapterDependencies['ParenthesisNode'];
   readonly SymbolNode: MathAdapterDependencies['SymbolNode'];
 
   readonly #mathNamespace: MathAdapterDependencies['mathWithTransform'];
@@ -53,6 +55,7 @@ export class MathAdapter {
     requireFunction(dependencies.EqualityNode, 'EqualityNode');
     requireFunction(dependencies.FunctionNode, 'FunctionNode');
     requireFunction(dependencies.OperatorNode, 'OperatorNode');
+    requireFunction(dependencies.ParenthesisNode, 'ParenthesisNode');
     requireFunction(dependencies.SymbolNode, 'SymbolNode');
     requireFunction(dependencies.parse, 'parse');
     requireFunction(dependencies.replacer, 'replacer');
@@ -68,6 +71,7 @@ export class MathAdapter {
     this.EqualityNode = dependencies.EqualityNode;
     this.FunctionNode = dependencies.FunctionNode;
     this.OperatorNode = dependencies.OperatorNode;
+    this.ParenthesisNode = dependencies.ParenthesisNode;
     this.SymbolNode = dependencies.SymbolNode;
     this.#mathNamespace = dependencies.mathWithTransform;
     this.#parse = dependencies.parse;

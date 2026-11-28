@@ -14,6 +14,7 @@ ConstantNode
 EqualityNode
 FunctionNode
 OperatorNode
+ParenthesisNode
 SymbolNode
 mathWithTransform
 parse

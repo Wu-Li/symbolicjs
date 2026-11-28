@@ -117,6 +117,7 @@ describe('MathJS-native symbolic substrate', () => {
       'EqualityNode',
       'FunctionNode',
       'OperatorNode',
+      'ParenthesisNode',
       'SymbolNode',
       'mathWithTransform',
       'parse',

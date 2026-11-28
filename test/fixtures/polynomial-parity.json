@@ -1,0 +1,1510 @@
+{
+ "description": "Polynomial parity corpus (Chapter 10a): every permanent fixture and every literal solveEquation/polynomialSolve call in the suite, in the real and complex domains. The migrated engine must match the frozen legacy engine's semantics and numeric values; printed values may differ but must re-parse to the same value.",
+ "cases": [
+  {
+   "equation": "(sin(x)-2)*(sin(x)-1/2) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(sin(x)-2)*(sin(x)-1/2) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x - 1)*(x - 1.0001)*(x + 2) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x - 1)*(x - 1.0001)*(x + 2) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x*x - 1)/(x - 1) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x*x - 1)/(x - 1) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x*x*x - 6*x*x + 11*x - 6)/(x - 1) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x*x*x - 6*x*x + 11*x - 6)/(x - 1) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x*x*x - 6*x*x + 11*x - 6)/a =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x*x*x - 6*x*x + 11*x - 6)/a =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x-1)*(x-1.0001)*(x+2)*(x+3) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x-1)*(x-1.0001)*(x+2)*(x+3) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x-1)^3*(x+2)^2*(x-3) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x-1)^3*(x+2)^2*(x-3) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x-1)^4 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x-1)^4 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x-a)^3 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x-a)^3 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "(x^2 + 1)^2 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "(x^2 + 1)^2 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "-17*(x^3 - 6*x^2 + 11*x - 6) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "-17*(x^3 - 6*x^2 + 11*x - 6) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "-cos(x) =:= -sin(x)",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "-cos(x) =:= -sin(x)",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "0*x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "0*x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "0*x =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "0*x =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "0*x*x + 2*x =:= 4",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "0*x*x + 2*x =:= 4",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "0*x^3 + x^2 - 5*x + 6 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "0*x^3 + x^2 - 5*x + 6 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "0*x^4 + x^3 - 6*x^2 + 11*x - 6 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "0*x^4 + x^3 - 6*x^2 + 11*x - 6 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "0.000001*(x - 1)*(x - 2)*(x - 3) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "0.000001*(x - 1)*(x - 2)*(x - 3) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "1 =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "1/(x - 1) =:= 1/(x + 1)",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "1/(x - 1) =:= 1/(x + 1)",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "1/sin(x) + x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "1/sin(x) + x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "1/sin(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "1/sin(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "1/x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "1/x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "2*sin(x) + 1 =:= 2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "2*sin(x) + 1 =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "2*sin(x) + 2*cos(x) =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "2*sin(x)^2 - 3*sin(x) + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "2*x + 1 =:= 7",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*sin(x) + b*cos(x) =:= c",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*sin(x) + b*cos(x) =:= c",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x + b*x =:= c",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*x + b*x =:= c",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x =:= b",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*x =:= b",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x*x + b*x + c =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*x*x + b*x + c =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x*x*x + x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*x*x*x + x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x*x*x - x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x^2 + b*x + c =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*x^2 + b*x + c =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "a*x^5 + x + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "a*x^5 + x + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "abs(abs(abs(x))) =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "abs(abs(abs(x))) =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "abs(x - 2) =:= 3",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "abs(x - 2) =:= 3",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "abs(x) =:= -1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "abs(x) =:= -1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "abs(x) =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "acos(x) =:= -0.01",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "acos(x) =:= -0.01",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "acos(x) =:= a",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "acos(x) =:= a",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "asin(x) =:= a",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "asin(x) =:= a",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "asin(x^2) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "asin(x^2) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "atan(x) =:= a",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "atan(x) =:= a",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(-x) - cos(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(-x) - cos(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(2*x + 1) =:= a",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(2*x + 1) =:= a",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x) =:= -1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x) =:= -1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x) =:= -2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x) =:= -2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x) =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x) =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x) =:= 1/2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x) =:= 1/2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x)*sin(x) =:= 1/4",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x)*sin(x) =:= 1/4",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x)^2 + sin(x)^2 =:= 2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x)^2 + sin(x)^2 =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cos(x)^2 =:= 1/4",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cos(x)^2 =:= 1/4",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "cot(x) =:= a",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "cot(x) =:= a",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "csc(x) =:= 1/2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "csc(x) =:= 1/2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "exp(x) =:= 3",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "exp(x) =:= 3",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "log(x) =:= 2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "log(x) =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "log(x, b) =:= y",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "log(x, b) =:= y",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sec(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sec(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(-x) + sin(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(-x) + sin(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(a*x+b) =:= c",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(a*x+b) =:= c",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) + cos(2*x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) + cos(2*x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) + sin(sqrt(2)*x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) + sin(sqrt(2)*x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) + x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) + x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= -1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= -1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= 0.5",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= 0.5",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= 1.0001",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= 1.0001",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= 1/2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= 1/2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= 2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= __symbolicjs_trig_atom",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= __symbolicjs_trig_atom",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= _k0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= _k0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= cos(x)",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= cos(x)",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x) =:= x/2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x) =:= x/2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x)*cos(x) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x)*cos(x) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x)/x =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x)/x =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x)^2 + cos(x)^2 =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x)^2 + cos(x)^2 =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x)^2 =:= 1/4",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x)^2 =:= 1/4",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sin(x^2) =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sin(x^2) =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sqrt(-1)*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sqrt(-1)*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "sqrt(x) =:= -1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "sqrt(x) =:= -1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "tan(20*x) + x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "tan(20*x) + x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "tan(3 - x) =:= b",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "tan(3 - x) =:= b",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "tan(x) + x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "theta_\u03b8 + 1 =:= 2",
+   "target": "theta_\u03b8",
+   "options": {}
+  },
+  {
+   "equation": "x + 1 =:= 2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x + 1 =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x + 1 =:= 3",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x + 1 =:= 3",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x + 1 =:= 4",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x + 1 =:= 4",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x + x =:= 2",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x + x =:= 2",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x + x =:= 2*x",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x + x =:= 2*x",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x + x =:= 2*x + 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x + x =:= 2*x + 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x =:= 1",
+   "target": "y",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x =:= 1",
+   "target": "y",
+   "options": {}
+  },
+  {
+   "equation": "x =:= tauConstant + triple(2)",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x =:= x",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x =:= x",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x =:= x + 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x =:= x + 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x + 2*x + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x + 2*x + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x + a*x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x + a*x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x + x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x + x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x - 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x - 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x - 2 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x - 2 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x - 5*x + 6 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x - 5*x + 6 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x*x + x + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x*x + x + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x*x - 3*x + 2 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x*x - 3*x + 2 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x*x - 6*x*x + 11*x - 6 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x*x - 6*x*x + 11*x - 6 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x*x - x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x*x - x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x*x*x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x*x*x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x/(x - 1) =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x/(x - 1) =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x/x =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x/x =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^(-2) =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^(-2) =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^0 =:= 1",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^0 =:= 1",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^101 - 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^101 - 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^12 - 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^12 - 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^2 - 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^2 - 5*x + 6 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^2 - 5*x + 6 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^2 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^2 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^2 =:= 9",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^2 =:= 9",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^3 - 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^3 - 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^3 - 3*x + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^3 - 6*x^2 + 11*x - 6 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^3 - 6*x^2 + 11*x - 6 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^4 + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^4 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^4 + 2*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^4 + 2*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^4 - 2*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^4 - 2*x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^4 - 5*x^2 + 4 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^4 - x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^4 - x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^5 - 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^5 - 1 =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^5 - x =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^5 - x =:= 0",
+   "target": "x",
+   "options": {}
+  },
+  {
+   "equation": "x^6 + x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {
+    "domain": "complex"
+   }
+  },
+  {
+   "equation": "x^6 + x^2 + 1 =:= 0",
+   "target": "x",
+   "options": {}
+  }
+ ]
+}

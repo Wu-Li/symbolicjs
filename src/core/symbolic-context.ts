@@ -391,6 +391,7 @@ export const SYMBOLIC_MATHJS_DEPENDENCIES = Object.freeze([
   'EqualityNode',
   'FunctionNode',
   'OperatorNode',
+  'ParenthesisNode',
   'SymbolNode',
   'mathWithTransform',
   'parse',

@@ -1,9 +1,10 @@
+import {isConstantNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
 import {exactRationalValue} from './core/exact-rational.js';
 import {conditionToPredicate, predicateToCondition} from './core/legacy-condition.js';
 import {predicateKey} from './core/predicate.js';
-import {finiteNumber} from './core/scalar.js';
+import {finiteNumber, finiteScalar} from './core/scalar.js';
 import {substituteSymbol} from './core/substitution.js';
 import type {SymbolicContext} from './core/symbolic-context.js';
 import {customFactory} from './custom-factory.js';
@@ -32,6 +33,22 @@ function frozenVerification(
   return Object.freeze(reason ? {status, reason} : {status});
 }
 
+/** Nonzero finite constants small enough for MathJS tolerances to treat as zero. */
+const TINY_CONSTANT = 1e-12;
+
+function containsTinyConstant(node: MathNode): boolean {
+  let found = false;
+  node.traverse((candidate) => {
+    if (found || !isConstantNode(candidate)) return;
+    const value = finiteScalar(candidate.value);
+    if (value && ((value.re !== 0 && Math.abs(value.re) <= TINY_CONSTANT) ||
+      (value.im !== 0 && Math.abs(value.im) <= TINY_CONSTANT))) {
+      found = true;
+    }
+  });
+  return found;
+}
+
 export class SymbolicKernel {
   readonly #simplifyCore: KernelDependencies['simplifyCore'];
   readonly #symbolic: SymbolicContext;
@@ -54,6 +71,12 @@ export class SymbolicKernel {
   }
 
   simplify(node: MathNode): MathNode {
+    // MathJS simplifyCore treats constants within its equality tolerance as zero
+    // (simplifyCore(1e-17 * 1) is 0), which silently changes values. Such trees are
+    // returned unsimplified rather than altered.
+    if (containsTinyConstant(node)) {
+      return node;
+    }
     try {
       return this.#simplifyCore(node) as MathNode;
     } catch {

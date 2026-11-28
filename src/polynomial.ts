@@ -1,9 +1,10 @@
-import {isOperatorNode} from 'mathjs';
+import {isConstantNode, isOperatorNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
+import {printSafe} from './core/presentation.js';
 import {NumericPolynomialEngine} from './numeric-polynomial.js';
 import {
   createSearchScope,
@@ -18,6 +19,7 @@ import type {
   CubicConstructionCertificate,
   FiniteSolutions,
   IdentityResult,
+  LimitKind,
   LimitResult,
   PartialResult,
   PolynomialConstructionCertificate,
@@ -26,11 +28,14 @@ import type {
   SolveOptions,
   SolveResult
 } from './solve-types.js';
+import type {SparsePolynomialView} from './algebra/types.js';
 import type {EqualityNode} from './types.js';
 
 type Polynomial = Map<number, MathNode>;
 
 interface RationalPolynomial {
+  readonly numeratorView: SparsePolynomialView;
+  readonly denominatorView: SparsePolynomialView;
   readonly numerator: Polynomial;
   readonly denominator: Polynomial;
 }
@@ -67,6 +72,21 @@ export function approximateConditionViolated(
     case 'nonpositive': return value > tolerance;
     case 'defined': return false;
   }
+}
+
+/** Degree -> coefficient map of a univariate shared polynomial view. */
+function univariate(view: SparsePolynomialView): Polynomial {
+  return new Map(view.terms.map((term) => [term.exponents[0] ?? 0, term.coefficient]));
+}
+
+function mapAlgebraLimit(limit: string): LimitKind {
+  return limit === 'algebraDepth'
+    ? 'recursion-depth'
+    : limit === 'algebraNodes'
+      ? 'input-nodes'
+      : limit === 'algebraRebuildNodes' || limit === 'canonicalNodes'
+        ? 'symbolic-expression-nodes'
+        : 'total-work';
 }
 
 function identity(target: string, conditions: readonly Condition[]): IdentityResult {
@@ -153,7 +173,11 @@ export class PolynomialEngine {
     return this.#operator('/', 'divide', [left, right]);
   }
 
+  /** Negation; a finite numeric constant is negated exactly instead of wrapped. */
   #negateNode(value: MathNode): MathNode {
+    if (isConstantNode(value) && typeof value.value === 'number' && Number.isFinite(value.value)) {
+      return this.#constant(value.value === 0 ? 0 : -value.value);
+    }
     return this.#operator('-', 'unaryMinus', [value]);
   }
 
@@ -180,58 +204,6 @@ export class PolynomialEngine {
     return this.#limit === null;
   }
 
-  #normalize(polynomial: Polynomial): Polynomial {
-    const result: Polynomial = new Map();
-    for (const [degree, coefficient] of polynomial) {
-      const simplified = this.#dependencies.symbolicKernel.simplify(coefficient);
-      if (this.#numericValue(simplified) !== 0) {
-        result.set(degree, simplified);
-      }
-    }
-    return result;
-  }
-
-  #add(left: Polynomial, right: Polynomial, subtract = false): Polynomial | null {
-    if (!this.#charge()) {
-      return null;
-    }
-    const result = new Map(left);
-    for (const [degree, coefficient] of right) {
-      const existing = result.get(degree) ?? this.#constant(0);
-      result.set(degree, this.#operator(
-        subtract ? '-' : '+',
-        subtract ? 'subtract' : 'add',
-        [existing, coefficient]
-      ));
-    }
-    return this.#normalize(result);
-  }
-
-  #multiply(left: Polynomial, right: Polynomial): Polynomial | null {
-    if (!this.#charge()) {
-      return null;
-    }
-    let result: Polynomial = new Map();
-    for (const [leftDegree, leftCoefficient] of left) {
-      for (const [rightDegree, rightCoefficient] of right) {
-        const degree = leftDegree + rightDegree;
-        const term = this.#operator('*', 'multiply', [
-          leftCoefficient,
-          rightCoefficient
-        ]);
-        const existing = result.get(degree);
-        result.set(
-          degree,
-          existing
-            ? this.#operator('+', 'add', [existing, term])
-            : term
-        );
-      }
-    }
-    result = this.#normalize(result);
-    return result;
-  }
-
   #rational(
     node: MathNode,
     target: string,
@@ -254,47 +226,67 @@ export class PolynomialEngine {
       generators: [target],
       domain,
       mode: 'conditional',
-      algebraLimits: {
-        maximumNodes: this.#context.limits.inputNodes,
-        maximumDepth: this.#context.limits.recursionDepth,
-        maximumDegree: 1_000_000,
-        maximumMonomials: Math.max(
-          1,
-          this.#context.limits.symbolicExpressionNodes
-        ),
-        maximumConvolutions: this.#context.limits.totalWork,
-        maximumRebuildNodes: Math.max(
-          1,
-          this.#context.limits.symbolicExpressionNodes
-        )
-      }
+      algebraLimits: this.#algebraLimits()
     });
     if (result.kind === 'limit') {
-      const mapped = result.limit === 'algebraDepth'
-        ? 'recursion-depth'
-        : result.limit === 'algebraNodes'
-          ? 'input-nodes'
-          : result.limit === 'algebraRebuildNodes' ||
-              result.limit === 'canonicalNodes'
-            ? 'symbolic-expression-nodes'
-            : 'total-work';
-      this.#limit ??= limitResult(target, mapped);
+      this.#limit ??= limitResult(target, mapAlgebraLimit(result.limit));
       return null;
     }
     if (result.kind === 'not-representable') {
       return null;
     }
 
-    const convert = (
-      view: typeof result.view.numerator
-    ): Polynomial => new Map(view.terms.map((term) => [
-      term.exponents[0] ?? 0,
-      term.coefficient
-    ]));
     return Object.freeze({
-      numerator: convert(result.view.numerator),
-      denominator: convert(result.view.denominator)
+      numeratorView: result.view.numerator,
+      denominatorView: result.view.denominator,
+      numerator: univariate(result.view.numerator),
+      denominator: univariate(result.view.denominator)
     });
+  }
+
+  /**
+   * The residual numerator N_l * D_r - N_r * D_l as a shared sparse-polynomial
+   * view. Coefficient arithmetic is exact (Chapter 9): the former private map
+   * arithmetic simplified products with MathJS simplifyCore, which turns
+   * 1e-17 * 1 into 0.
+   */
+  #residual(
+    left: RationalPolynomial,
+    right: RationalPolynomial,
+    target: string,
+    domain: 'real' | 'complex'
+  ): Polynomial | null {
+    // Legacy budget parity: two cross products and one subtraction.
+    if (!this.#charge() || !this.#charge() || !this.#charge()) {
+      return null;
+    }
+    const nodes = this.#dependencies.symbolicKernel.symbolic.nodes;
+    const cross = nodes.operator('-', 'subtract', [
+      nodes.operator('*', 'multiply', [left.numeratorView.rebuild(), right.denominatorView.rebuild()]),
+      nodes.operator('*', 'multiply', [right.numeratorView.rebuild(), left.denominatorView.rebuild()])
+    ]);
+    const view = this.#dependencies.symbolicKernel.symbolic.algebra.polynomial(cross, {
+      generators: [target],
+      domain,
+      mode: 'conditional',
+      algebraLimits: this.#algebraLimits()
+    });
+    if (view.kind === 'limit') {
+      this.#limit ??= limitResult(target, mapAlgebraLimit(view.limit));
+      return null;
+    }
+    return view.kind === 'view' ? univariate(view.view) : null;
+  }
+
+  #algebraLimits() {
+    return {
+      maximumNodes: this.#context.limits.inputNodes,
+      maximumDepth: this.#context.limits.recursionDepth,
+      maximumDegree: 1_000_000,
+      maximumMonomials: Math.max(1, this.#context.limits.symbolicExpressionNodes),
+      maximumConvolutions: this.#context.limits.totalWork,
+      maximumRebuildNodes: Math.max(1, this.#context.limits.symbolicExpressionNodes)
+    };
   }
 
   #polynomialNode(polynomial: Polynomial, target: string): MathNode {
@@ -372,6 +364,8 @@ export class PolynomialEngine {
     if (this.#numericValue(value) === 0) {
       value = this.#constant(0);
     }
+    // Solution values must print as source text that re-parses to the same value.
+    value = printSafe(value, this.#dependencies.symbolicKernel.symbolic.nodes);
     return verification.status === 'rejected' ? null : Object.freeze({
       value,
       conditions: normalized.conditions,
@@ -1582,7 +1576,7 @@ export class PolynomialEngine {
     const aValue = this.#numericValue(a);
     const discriminant = this.#dependencies.symbolicKernel.simplify(
       this.#operator('-', 'subtract', [
-        this.#operator('^', 'pow', [b, this.#constant(2)]),
+        this.#powerNode(b, 2),
         this.#operator('*', 'multiply', [
           this.#constant(4),
           this.#operator('*', 'multiply', [a, c])
@@ -1605,7 +1599,7 @@ export class PolynomialEngine {
       ));
     }
     const denominator = this.#operator('*', 'multiply', [this.#constant(2), a]);
-    const negativeB = this.#operator('-', 'unaryMinus', [b]);
+    const negativeB = this.#negateNode(b);
     const root = this.#function('sqrt', [discriminant]);
     const candidates = discriminantValue === 0
       ? [this.#operator('/', 'divide', [negativeB, denominator])]
@@ -1693,11 +1687,7 @@ export class PolynomialEngine {
     if (!left || !right) {
       return unsupportedResult(target, 'no-rule');
     }
-    const leftNumerator = this.#multiply(left.numerator, right.denominator);
-    const rightNumerator = this.#multiply(right.numerator, left.denominator);
-    const residual = leftNumerator && rightNumerator
-      ? this.#add(leftNumerator, rightNumerator, true)
-      : null;
+    const residual = this.#residual(left, right, target, algebraDomain);
     if (this.#limit) {
       return this.#limit;
     }
@@ -1823,7 +1813,7 @@ export class PolynomialEngine {
         : contradiction(target, domain.conditions);
     }
     const candidate = this.#operator('/', 'divide', [
-      this.#operator('-', 'unaryMinus', [constant]),
+      this.#negateNode(constant),
       coefficient
     ]);
     const conditions = coefficientValue === null
