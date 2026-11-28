@@ -162,6 +162,36 @@ try {
   assert.equal(restored.isEqualityNode, true);
   assert.equal(math.solveEquation(restored, 'x').kind, 'finite');
   assert.deepEqual([...math.solveEquationForAll('x + y =:= 1').keys()], ['x', 'y']);
+
+  // Subpath install groups, imported by package specifier through `exports`.
+  writeFileSync(join(consumer, 'subpaths.mjs'), `
+    import assert from 'node:assert/strict';
+    import {all, create} from 'mathjs';
+    import {coreDependencies, importDependencies} from 'symbolicjs/core';
+    import {solverBaseDependencies} from 'symbolicjs/solve';
+    import {isolateEquationDependencies} from 'symbolicjs/solvers/isolation';
+    import {polynomialSolveDependencies} from 'symbolicjs/solvers/polynomial';
+    import {trigonometricSolveDependencies} from 'symbolicjs/solvers/trigonometric';
+    import {compoundTrigonometricSolveDependencies} from 'symbolicjs/solvers/compound-trigonometric';
+    import {numericSolveDependencies} from 'symbolicjs/solvers/numeric';
+    import * as everything from 'symbolicjs';
+
+    const core = importDependencies(create(all), coreDependencies);
+    assert.equal(core.parseEquation('x =:= 1').isEqualityNode, true);
+    assert.equal('solveEquation' in core, false);
+
+    const math = importDependencies(create(all), solverBaseDependencies, polynomialSolveDependencies);
+    assert.equal(math.solveEquation('x^2 =:= 4', 'x').kind, 'finite');
+    assert.equal(math.solveEquation('sin(x) =:= 0', 'x').kind, 'unsupported');
+    importDependencies(math, trigonometricSolveDependencies);
+    assert.equal(math.solveEquation('sin(x) =:= 0', 'x').kind, 'parametric');
+    importDependencies(math, isolateEquationDependencies, compoundTrigonometricSolveDependencies,
+      numericSolveDependencies);
+    assert.equal(math.solveEquation('x + 1 =:= 3', 'x').kind, 'finite');
+    assert.equal(everything.importDependencies, importDependencies);
+    assert.equal(Object.keys(everything.all).length, everything.symbolicjsFactories.length);
+  `);
+  execFileSync('node', ['subpaths.mjs'], {cwd: consumer, stdio: 'pipe'});
 } finally {
   rmSync(temporary, {recursive: true, force: true});
 }

@@ -40,14 +40,37 @@ first-class equations.
     });
     // complex.kind === 'finite'; roots are -i and i
 
-The lower-level factory array can be imported directly when an application
-manages its own MathJS instance typing:
+### Smaller installs
+
+Like MathJS's own `*Dependencies` collections, symbolicjs ships its factories in
+install groups, each on its own package subpath, so bundlers load only what you
+install:
+
+| Subpath | Collection | Installs |
+|---|---|---|
+| `symbolicjs/core` | `coreDependencies` | equations, `=:=` parsing, `equationSymbols`, `math.symbolic` |
+| `symbolicjs/solve` | `solverBaseDependencies` | core plus the solver kernel, `solveEquation`, `solveEquationForAll`, parametric-family tools |
+| `symbolicjs/solvers/isolation` | `isolateEquationDependencies` | single-occurrence isolation |
+| `symbolicjs/solvers/polynomial` | `polynomialSolveDependencies` | polynomials through degree 4, real and complex |
+| `symbolicjs/solvers/trigonometric` | `trigonometricSolveDependencies` | isolated trigonometric equations |
+| `symbolicjs/solvers/compound-trigonometric` | `compoundTrigonometricSolveDependencies` | compound trigonometric equations (includes polynomial and trigonometric) |
+| `symbolicjs/solvers/numeric` | `numericSolveDependencies` | bounded numeric fallback |
+| `symbolicjs` | `all` | everything (what `importsymbolicjs` installs) |
 
     import {all, create} from 'mathjs';
-    import {symbolicjsFactories} from 'symbolicjs';
+    import {importDependencies} from 'symbolicjs/core';
+    import {solverBaseDependencies} from 'symbolicjs/solve';
+    import {polynomialSolveDependencies} from 'symbolicjs/solvers/polynomial';
 
-    const math = create(all);
-    math.import([...symbolicjsFactories]);
+    const math = importDependencies(create(all), solverBaseDependencies, polynomialSolveDependencies);
+    math.solveEquation('x^2 =:= 4', 'x'); // finite
+    math.solveEquation('sin(x) =:= 0', 'x'); // unsupported: no trigonometric solver
+
+`solveEquation` dispatches only to the solvers installed in the same instance.
+`importDependencies` may be called again later to add groups; it skips factories
+already present and re-creates the dispatchers so they use new solvers. A plain
+`math.import(collection)` or `create({...all, ...collection})` also works when
+every group is passed in one call.
 
 ## Equality syntax
 
@@ -74,7 +97,11 @@ Assignments and function assignments are rejected inside equation sides.
 
 - **importsymbolicjs(math)** imports the symbolicjs factories and returns the same
   instance with typed **EqualityNode** and **parseEquation** members.
-- **symbolicjsFactories** is the factory array for direct **math.import**.
+- **importDependencies(math, ...collections)** installs install groups (see
+  above), and can be called again to add more.
+- **all** and the per-function **\*Dependencies** collections follow MathJS's
+  dependency-collection convention; **symbolicjsFactories** is the same set of
+  factories as an array.
 - **EqualityNode** is a MathJS node with **lhs** and **rhs** children.
 - **splitEquation(expression)** validates and splits one top-level **=:=**.
 - **isEqualityNode(value)** is the runtime type guard.

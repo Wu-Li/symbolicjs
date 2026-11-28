@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+Install groups (architecture-migration Chapter 14):
+
+- Add package subpaths with MathJS-style dependency collections, so an application
+  can install, and bundle, only what it uses: `symbolicjs/core`
+  (`coreDependencies`: equations and `math.symbolic`), `symbolicjs/solve`
+  (`solverBaseDependencies`: the solver kernel, `solveEquation`,
+  `solveEquationForAll`, and parametric-family tools), and one subpath per solver
+  under `symbolicjs/solvers/` (`isolation`, `polynomial`, `trigonometric`,
+  `compound-trigonometric`, `numeric`). The main entry adds `all` and re-exports
+  every subpath. Per-function collections follow MathJS naming
+  (`polynomialSolveDependencies`, …).
+- Add `importDependencies(math, ...collections)`, which can be called repeatedly:
+  it skips factories already installed and re-creates `solveEquation` and
+  `solveEquationForAll` when a later call adds a solver. `importsymbolicjs` uses it
+  and no longer fails when called twice on one instance.
+- `solveEquation` dispatches only to the solvers installed in its instance, and
+  answers `unsupported` when none applies. Behaviour with every solver installed
+  is unchanged.
+- Declare `"sideEffects": false`; importing a single helper from the main entry
+  no longer bundles the solvers (190 KB down to under 1 KB minified).
+
 Architecture-migration Chapter 9: the solvers' candidate verification, substitution,
 number conversion, and parametric families now run on the shared symbolic layer.
 

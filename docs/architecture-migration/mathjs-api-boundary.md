@@ -54,6 +54,13 @@ and node revival stay instance-local. Numeric evaluation rebuilds nodes through
 source text does not round-trip every typed constant (for example, a negative
 constant base prints as `-3 ^ 2`).
 
+Factories are published as MathJS-style dependency collections, one per function
+plus install groups and `all` (see the API guide). Two MathJS import behaviours
+shape `importDependencies`: a factory is resolved once, when first used, so a
+dispatcher does not see an optional dependency imported later; and importing a
+factory name twice throws. `importDependencies` skips present factories and
+re-imports its dispatchers with `override` when solvers are added.
+
 ## Isolated private-hook exception
 
 `src/equality-node.ts` implements a genuine custom MathJS node. Its compile and map
@@ -77,7 +84,7 @@ releasing a minor version.
 
 | Area | APIs |
 |---|---|
-| Installation | `factory()`, `math.import()` of the exported factory arrays |
+| Installation | `factory()` with optional (`?name`) dependencies, `math.import()` of dependency collections (with `override` to re-create dispatchers), `create()` with factory collections |
 | Nodes | `ConstantNode`, `FunctionNode`, `OperatorNode`, `ParenthesisNode`, `SymbolNode` constructors; node traversal, transformation, `equals`, `compile`, `toString`, `toTex`, `toHTML`, `toJSON` |
 | Parsing and serialization | `parse`, `replacer`, `reviver` |
 | Namespace | `mathWithTransform`, read by reference for instance-local function and constant lookup |

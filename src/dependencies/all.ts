@@ -1,0 +1,18 @@
+import {combine} from './core.js';
+import type {SymbolicDependencies} from './core.js';
+import {solverBaseDependencies} from './solve.js';
+import {compoundTrigonometricSolveDependencies} from './compound-trigonometric.js';
+import {isolateEquationDependencies} from './isolation.js';
+import {numericSolveDependencies} from './numeric.js';
+import {polynomialSolveDependencies} from './polynomial.js';
+import {trigonometricSolveDependencies} from './trigonometric.js';
+
+/** Everything: the solver base install plus every individual solver. */
+export const all: SymbolicDependencies = /* @__PURE__ */ combine(
+  solverBaseDependencies,
+  isolateEquationDependencies,
+  polynomialSolveDependencies,
+  trigonometricSolveDependencies,
+  compoundTrigonometricSolveDependencies,
+  numericSolveDependencies
+);

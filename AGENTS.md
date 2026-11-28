@@ -19,6 +19,7 @@ Run the smallest test set that can credibly detect regressions from the mapped i
 - Run `npm run typecheck` when TypeScript contracts, exports, factories, or result types change.
 - Run `npm run build` when production compilation, generated declarations, or package exports may change.
 - Run `npm run test:benchmark` only for algorithmic or performance-sensitive changes.
+- Run `npm run test:bundle` for install groups, entry points, or anything that can change bundle size or tree-shaking.
 - Run `npm run test:pack` for package contents, exports, peer dependencies, or consumer-install changes.
 - Run `npm run test:release` for versions, release metadata, or GitHub workflow changes.
 
@@ -34,7 +35,7 @@ Every commit must pass the full `npm run check` gate. The tracked hooks in `.git
 
 1. Run `npm install` (or `npm ci`) once per clone. Its `prepare` script sets `git config core.hooksPath .githooks`. Confirm with `git config core.hooksPath`.
 2. Stage everything that belongs in the commit. The hook refuses to run while unstaged or untracked changes are present, so the gate tests exactly the committed files. Stash unrelated work first.
-3. Run `git commit` as usual. The `pre-commit` hook (and `pre-merge-commit` for merges) runs `npm run check`, which covers typecheck, coverage, build, benchmarks, packed-consumer verification, and release metadata. It blocks the commit on any failure.
+3. Run `git commit` as usual. The `pre-commit` hook (and `pre-merge-commit` for merges) runs `npm run check`, which covers typecheck, coverage, build, benchmarks, the bundle check, packed-consumer verification, and release metadata. It blocks the commit on any failure.
 4. On failure, fix the cause, re-stage, and commit again. Never bypass the gate with `--no-verify`, and never weaken tests or coverage thresholds to get a commit through.
 
 `git cherry-pick` and `git rebase` do not run `pre-commit` for replayed commits. Run `npm run check` manually before pushing their results.

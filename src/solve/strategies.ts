@@ -67,24 +67,39 @@ function declinedWith(
   return result.kind === 'unsupported' && reasons.includes(result.reason);
 }
 
+type Solver = (equation: EqualityNode, target: string, options?: SolveOptions) => SolveResult;
+
+/**
+ * The installed solvers. Each is optional: a solver that is not installed in the
+ * MathJS instance contributes no strategy, and dispatch runs the others unchanged.
+ */
 export interface DefaultStrategyDependencies {
-  isolateEquation(equation: EqualityNode, target: string, options?: SolveOptions): SolveResult;
-  trigonometricSolve(equation: EqualityNode, target: string, options?: SolveOptions): SolveResult;
-  compoundTrigonometricSolve(equation: EqualityNode, target: string, options?: SolveOptions): SolveResult;
-  polynomialSolve(equation: EqualityNode, target: string, options?: SolveOptions): SolveResult;
-  numericSolve(equation: EqualityNode, target: string, options?: SolveOptions): SolveResult;
+  readonly isolateEquation?: Solver | undefined;
+  readonly trigonometricSolve?: Solver | undefined;
+  readonly compoundTrigonometricSolve?: Solver | undefined;
+  readonly polynomialSolve?: Solver | undefined;
+  readonly numericSolve?: Solver | undefined;
 }
 
 /**
  * The current solvers as registered strategies, reproducing the former hard-coded
  * precedence exactly: exact before approximate, complete before partial, and the
- * numeric fallback only when explicitly requested.
+ * numeric fallback only when explicitly requested. Strategies whose solver is not
+ * installed are omitted.
  */
 export function defaultSolverStrategies(
   dependencies: DefaultStrategyDependencies
 ): readonly SolverStrategy[] {
   const run = (solver: keyof DefaultStrategyDependencies) =>
-    (input: SolverInput) => dependencies[solver](input.equation, input.target, input.options);
+    (input: SolverInput) => dependencies[solver]!(input.equation, input.target, input.options);
+  const solverOf: Readonly<Record<string, keyof DefaultStrategyDependencies>> = {
+    'complex-polynomial': 'polynomialSolve',
+    'single-occurrence-isolation': 'isolateEquation',
+    trigonometric: 'trigonometricSolve',
+    'compound-trigonometric': 'compoundTrigonometricSolve',
+    'rational-polynomial': 'polynomialSolve',
+    'bounded-numeric-search': 'numericSolve'
+  };
   const trigReasons: readonly UnsupportedReason[] = ['no-rule', 'unsupported-trig-form'];
 
   const strategies: SolverStrategy[] = [
@@ -184,14 +199,15 @@ export function defaultSolverStrategies(
       completeness: 'in-interval',
       partialPolicy: 'terminal',
       contradictionDefersToPartials: false,
+      // Reached only when every exact strategy declined, so an installed
+      // polynomial strategy has already reported unsupported.
       applies: (input, state) => Boolean(input.options?.numericFallback) &&
-        state.partials.length === 0 &&
-        state.results.get('rational-polynomial')?.kind === 'unsupported',
+        state.partials.length === 0,
       solve: run('numericSolve'),
       declines: () => false
     }
   ];
-  return Object.freeze(strategies.sort((left, right) =>
+  return Object.freeze(strategies.filter((entry) => dependencies[solverOf[entry.id]!] !== undefined).sort((left, right) =>
     Number(left.approximate) - Number(right.approximate) || left.priority - right.priority
   ));
 }

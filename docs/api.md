@@ -16,6 +16,62 @@ const math = importsymbolicjs(create(all));
 MathJS remains a peer dependency. The caller owns and configures the MathJS
 instance; symbolicjs installs factories into that instance and returns it.
 
+### Install groups
+
+Every factory is also published in MathJS-style dependency collections: plain
+objects of `create*` factories that hold one function's factory and every
+symbolicjs factory it needs. MathJS built-ins (`parse`, `simplify`, node classes)
+come from the instance, as with `create(all)`.
+
+| Subpath | Group collection | Per-function collections |
+|---|---|---|
+| `symbolicjs/core` | `coreDependencies` | `EqualityNodeDependencies`, `symbolicDependencies`, `parseEquationDependencies`, `equationSymbolsDependencies` |
+| `symbolicjs/solve` | `solverBaseDependencies` | `symbolicKernelDependencies`, `solveEquationDependencies`, `solveEquationForAllDependencies`, `canonicalizeParametricFamiliesDependencies`, `instantiateFamilyDependencies`, `materializeSolutionsDependencies`, `verifyParametricFamilyDependencies` |
+| `symbolicjs/solvers/isolation` | | `isolateEquationDependencies` |
+| `symbolicjs/solvers/polynomial` | | `polynomialSolveDependencies` |
+| `symbolicjs/solvers/trigonometric` | | `trigonometricSolveDependencies` |
+| `symbolicjs/solvers/compound-trigonometric` | | `compoundTrigonometricSolveDependencies` |
+| `symbolicjs/solvers/numeric` | | `numericSolveDependencies` |
+| `symbolicjs` | `all` | all of the above |
+
+Each subpath also exports the functions, engine classes, and types of its group.
+The main entry re-exports every subpath.
+
+Install collections in any of three ways:
+
+```ts
+import {all as mathjsAll, create} from 'mathjs';
+import {importDependencies} from 'symbolicjs/core';
+import {solverBaseDependencies} from 'symbolicjs/solve';
+import {polynomialSolveDependencies} from 'symbolicjs/solvers/polynomial';
+import {trigonometricSolveDependencies} from 'symbolicjs/solvers/trigonometric';
+
+// 1. importDependencies: may be called repeatedly.
+const math = importDependencies(create(mathjsAll), solverBaseDependencies, polynomialSolveDependencies);
+importDependencies(math, trigonometricSolveDependencies);
+
+// 2. One math.import call.
+const other = create(mathjsAll);
+other.import({...solverBaseDependencies, ...polynomialSolveDependencies});
+
+// 3. create() with the MathJS factories.
+const third = create({...mathjsAll, ...solverBaseDependencies, ...polynomialSolveDependencies});
+```
+
+`solveEquation` declares each solver as an optional MathJS dependency (`?name`)
+and registers dispatch strategies only for the solvers present. With no solver
+installed it answers `unsupported` (`unsupported-domain` for the complex domain).
+MathJS resolves a factory once, the first time it is used, so a solver imported
+after `solveEquation` has been used is not seen by a plain `math.import`, and
+MathJS refuses to import a factory twice. `importDependencies` handles both: it
+skips factories already present and re-imports the dispatchers it installed
+(`solveEquation`, `solveEquationForAll`) with `override` when a later call adds a
+solver. It throws rather than silently ignore a new solver when `solveEquation`
+was installed some other way.
+
+The package declares `"sideEffects": false`, so a bundler also drops unused
+exports of the main entry.
+
 ## Equations
 
 `math.parseEquation(source)` parses exactly one top-level `=:=`. Each side is

@@ -33,27 +33,39 @@ correct behavior. They are reviewed whenever the corresponding solver changes.
 - Adversarial tests cover deep trees, branch growth, huge parameter intervals,
   high degree, invalid domains, and discontinuity-heavy search.
 - `scripts/benchmark.mjs` names latency regression groups.
-- `scripts/verify-pack.mjs` installs the packed artifact in a temporary ESM consumer.
+- `scripts/verify-pack.mjs` installs the packed artifact in a temporary ESM consumer,
+  including every package subpath.
 - `scripts/verify-release.mjs` checks version metadata, the local hook setup, and
   the publish workflow's invariants.
 
-## Migration parity suites
+## Solver regression corpora
 
-Each solver migrated onto the shared symbolic layer is dual-run against a frozen
-copy of its previous implementation (`test/support/legacy-*.ts`) over a
-checked-in corpus (`test/fixtures/*-parity.json`):
+`solver-regression.spec.ts` records the output of each solver migrated in
+Chapters 9–13 over a checked-in corpus (`test/fixtures/*-parity.json` and the
+permanent fixtures). The recorded output lives in
+`test/__snapshots__/regression/`:
 
-| Suite | Compares |
+| Snapshot | Records |
 |---|---|
-| `verification-parity.spec.ts` | solver results under the legacy and shared verifiers; pins the documented divergence inventory |
-| `isolation-parity.spec.ts` | single-occurrence isolation, including printed values and conditions |
-| `polynomial-parity.spec.ts` | polynomial semantics and numeric values; printed values must re-parse correctly |
-| `trigonometric-parity.spec.ts` | isolated trig semantics, family values, and condition kinds |
-| `compound-trigonometric-parity.spec.ts` | compound trig normalization, with one documented improvement |
-| `dispatch-parity.spec.ts` | the solver-strategy registry against the hard-coded dispatcher, including dispatch traces |
+| `verification.txt` | solver results over the permanent fixtures |
+| `isolation.txt` | single-occurrence isolation, including printed values and conditions |
+| `polynomial.txt` | polynomial semantics and numeric values; printed values must also re-parse to the same value |
+| `trigonometric.txt` | isolated trig semantics, family values, and condition kinds |
+| `compound-trigonometric.txt` | compound trig semantics, family values, and condition kinds |
+| `dispatch.txt` | result semantics and dispatch traces under four option sets |
 
-A new difference fails the suite. Accept one only by documenting it in the
-chapter record and in the suite's accepted list.
+During the migration each corpus was dual-run against a frozen copy of the
+previous implementation; the frozen copies were retired once every chapter
+landed, and the snapshots hold the verified output. Any change fails the suite.
+For an intended change, run `npx vitest run test/solver-regression.spec.ts -u`
+and review the snapshot diff in the commit.
+
+## Bundle check
+
+`scripts/verify-bundle.mjs` (`npm run test:bundle`, part of `npm run check`)
+bundles each install group from `dist/` with esbuild, MathJS external, minified
+and tree-shaken. It fails when a group pulls in another group's modules or
+exceeds its size budget, and prints the sizes.
 
 ## When the suites run
 

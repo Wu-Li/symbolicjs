@@ -1,5 +1,5 @@
 import {readFileSync, readdirSync} from 'node:fs';
-import {relative, resolve} from 'node:path';
+import {dirname, relative, resolve} from 'node:path';
 import {all, create} from 'mathjs';
 import {describe, expect, it} from 'vitest';
 import * as publicApi from '../src/index.js';
@@ -44,12 +44,32 @@ interface BaselineMetrics {
   }[];
 }
 
-function parseIndexExports(source: string): {
+/** Named exports of a module, following `export * from` into re-exported modules. */
+function parseIndexExports(file: string): {
   valueExports: readonly string[];
   typeExports: readonly string[];
 } {
-  const valueExports: string[] = [];
-  const typeExports: string[] = [];
+  const valueExports = new Set<string>();
+  const typeExports = new Set<string>();
+  collectExports(file, valueExports, typeExports, new Set());
+  return {
+    valueExports: Object.freeze([...valueExports].sort()),
+    typeExports: Object.freeze([...typeExports].sort())
+  };
+}
+
+function collectExports(
+  file: string,
+  valueExports: Set<string>,
+  typeExports: Set<string>,
+  seen: Set<string>
+): void {
+  if (seen.has(file)) return;
+  seen.add(file);
+  const source = readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/export\s*\*\s*from\s*'(\.[^']+)\.js'/g)) {
+    collectExports(resolve(dirname(file), `${match[1]}.ts`), valueExports, typeExports, seen);
+  }
   const pattern = /export(\s+type)?\s*\{([\s\S]*?)\}\s*from/g;
   for (const match of source.matchAll(pattern)) {
     const body = match[2];
@@ -64,14 +84,10 @@ function parseIndexExports(source: string): {
       }
       const exported = item.split(/\s+as\s+/).at(-1);
       if (exported !== undefined) {
-        target.push(exported);
+        target.add(exported);
       }
     }
   }
-  return {
-    valueExports: Object.freeze(valueExports.sort()),
-    typeExports: Object.freeze(typeExports.sort())
-  };
 }
 
 function sourceFiles(directory: string): string[] {
@@ -90,13 +106,31 @@ describe('architecture migration inventory', () => {
     const inventory = readJson(
       'docs/architecture-migration/public-api.json'
     ) as PublicApiInventory;
-    const declarations = parseIndexExports(readFileSync(resolve(root, 'src/index.ts'), 'utf8'));
+    const declarations = parseIndexExports(resolve(root, 'src/index.ts'));
 
     expect(inventory.schemaVersion).toBe(1);
     expect(inventory.baselineCommit).toBe('f37f1636689c382cc514d29cc168d0aa010baee7');
     expect([...inventory.valueExports].sort()).toEqual(declarations.valueExports);
     expect([...inventory.typeExports].sort()).toEqual(declarations.typeExports);
     expect(Object.keys(publicApi).sort()).toEqual([...inventory.valueExports].sort());
+  });
+
+  it('freezes the value exports of every package subpath', async () => {
+    const inventory = readJson(
+      'docs/architecture-migration/public-api.json'
+    ) as PublicApiInventory & {subpathExports: Readonly<Record<string, readonly string[]>>};
+    const manifest = readJson('package.json') as {exports: Readonly<Record<string, {import: string}>>};
+    const subpaths = Object.keys(manifest.exports).filter((key) => key !== '.').sort();
+
+    expect(Object.keys(inventory.subpathExports).sort()).toEqual(subpaths);
+    for (const subpath of subpaths) {
+      const source = manifest.exports[subpath]!.import.replace('./dist/', '../src/').replace(/\.js$/, '.ts');
+      const module = await import(source) as Record<string, unknown>;
+      expect(Object.keys(module).sort(), subpath).toEqual([...inventory.subpathExports[subpath]!].sort());
+      for (const name of Object.keys(module)) {
+        expect((publicApi as Record<string, unknown>)[name], `${subpath} ${name}`).toBe(module[name]);
+      }
+    }
   });
 
   it('maps every production TypeScript module into the migration architecture', () => {

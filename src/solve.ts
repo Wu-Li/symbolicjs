@@ -1,5 +1,5 @@
 import {defaultSolverStrategies, dispatch} from './solve/strategies.js';
-import type {SolverStrategy} from './solve/strategies.js';
+import type {DefaultStrategyDependencies, SolverStrategy} from './solve/strategies.js';
 import {customFactory} from './custom-factory.js';
 import {SolverContext} from './budget.js';
 import {unsupportedResult, validateSolveOptions} from './solve-types.js';
@@ -14,38 +14,12 @@ import type {
 } from './solve-types.js';
 import type {EqualityNode} from './types.js';
 
-interface SolveDependencies {
+interface SolveDependencies extends DefaultStrategyDependencies {
   /** Registered solver strategies; defaults to the built-in strategies. */
   strategies?: readonly SolverStrategy[];
   symbolicKernel?: {canonicalKey(node: import('mathjs').MathNode): string};
   equationSymbols(equation: EqualityNode): readonly string[];
   parseEquation(source: string): EqualityNode;
-  isolateEquation(
-    equation: EqualityNode,
-    target: string,
-    options?: SolveOptions
-  ): SolveResult;
-  polynomialSolve(
-    equation: EqualityNode,
-    target: string,
-    options?: SolveOptions,
-    maximumDegree?: number
-  ): SolveResult;
-  trigonometricSolve(
-    equation: EqualityNode,
-    target: string,
-    options?: SolveOptions
-  ): SolveResult;
-  compoundTrigonometricSolve(
-    equation: EqualityNode,
-    target: string,
-    options?: SolveOptions
-  ): SolveResult;
-  numericSolve(
-    equation: EqualityNode,
-    target: string,
-    options?: SolveOptions
-  ): SolveResult;
 }
 
 /** Identity used to deduplicate merged values (printed source text by default). */
@@ -196,10 +170,15 @@ export function solveEquation(
     return finish(limit);
   }
   const strategies = dependencies.strategies ?? defaultSolverStrategies(dependencies);
+  const domain = options?.domain === 'complex' ? 'complex' : 'real';
+  if (domain === 'complex' && !strategies.some((entry) => entry.domains.includes('complex'))) {
+    // No installed solver handles the complex domain.
+    return finish(unsupportedResult(target, 'unsupported-domain'));
+  }
   return finish(dispatch(
     strategies,
     {equation, target, options},
-    options?.domain === 'complex' ? 'complex' : 'real',
+    domain,
     {
       trace: (rule, outcome) => trace({stage: 'dispatch', rule, outcome}),
       merge: (partials) => mergePartialSolveResults(
@@ -219,11 +198,11 @@ export const createSolveEquation = customFactory(
   [
     'equationSymbols',
     'parseEquation',
-    'isolateEquation',
-    'trigonometricSolve',
-    'compoundTrigonometricSolve',
-    'polynomialSolve',
-    'numericSolve',
+    '?isolateEquation',
+    '?trigonometricSolve',
+    '?compoundTrigonometricSolve',
+    '?polynomialSolve',
+    '?numericSolve',
     'symbolicKernel'
   ],
   (rawDependencies) => {
