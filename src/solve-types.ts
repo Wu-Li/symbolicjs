@@ -1,3 +1,4 @@
+import {validateAssumptionsShape} from './solve/assumptions.js';
 import type {MathNode} from 'mathjs';
 
 export type ConditionKind =
@@ -284,7 +285,19 @@ export interface SolveOptions {
   readonly diagnostics?: boolean;
   /** How solution conditions are reported; defaults to `generic`. */
   readonly conditions?: ConditionsMode;
+  /**
+   * Facts the caller asserts about the symbols, such as `'m > 0'` or
+   * `'0 < x < 1'`. An `AssumptionSet` is also accepted (experimental).
+   */
+  readonly assumptions?: readonly SolveAssumption[] | import('./core/assumptions.js').AssumptionSet;
 }
+
+/**
+ * One caller assumption: a MathJS relation as a string or node (`m > 0`,
+ * `x >= 1`, `a != 0`, `x < y`, `a == b`, chained `0 < x < 1`, joined with `and`),
+ * or a solver condition.
+ */
+export type SolveAssumption = string | MathNode | Condition;
 
 export const DEFAULT_SOLVER_LIMITS: SolverLimits = Object.freeze({
   inputNodes: 1000,
@@ -349,6 +362,9 @@ export function validateSolveOptions(options?: SolveOptions): void {
   }
   optionalBoolean(options.numericFallback, 'numericFallback');
   optionalBoolean(options.diagnostics, 'diagnostics');
+  if (options.assumptions !== undefined) {
+    validateAssumptionsShape(options.assumptions);
+  }
   if (options.conditions !== undefined && options.conditions !== 'generic' && options.conditions !== 'all') {
     throw new TypeError('Solve option "conditions" must be "generic" or "all"');
   }

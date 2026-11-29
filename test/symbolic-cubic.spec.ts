@@ -87,7 +87,9 @@ function expectResiduals(
 
 const generalSource = 'a*x^3 + b*x^2 + c*x + d =:= 0';
 
-describe('symbolic cubic construction', () => {
+// Each construction takes about 1 s alone; the timeout only guards against a hang
+// when the full suite runs in parallel workers.
+describe('symbolic cubic construction', {timeout: 30_000}, () => {
   it('emits all conditional discriminant branches with frozen certificates', () => {
     const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'});
 

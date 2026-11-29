@@ -45,6 +45,7 @@ export type {
   ConditionDisclosure,
   ConditionKind,
   ConditionsMode,
+  SolveAssumption,
   ContradictionResult,
   CubicConstructionBranch,
   CubicConstructionCertificate,

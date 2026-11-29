@@ -8,8 +8,11 @@ import {finiteNumber, finiteScalar} from './core/scalar.js';
 import {substituteSymbol} from './core/substitution.js';
 import type {SymbolicContext} from './core/symbolic-context.js';
 import {customFactory} from './custom-factory.js';
+import type {AssumptionSet} from './core/assumptions.js';
+import {isAssumptionSet, parseAssumptions} from './solve/assumptions.js';
 import {DEFAULT_SOLVE_TOLERANCE} from './solve-types.js';
 import type {
+  SolveOptions,
   Condition,
   ConditionKind,
   VerificationResult
@@ -106,15 +109,36 @@ export class SymbolicKernel {
       .filter((condition): condition is Condition => condition !== null));
   }
 
-  normalizeConditions(conditions: readonly Condition[]): NormalizedConditions {
+  /**
+   * Builds the caller's assumption set from `SolveOptions.assumptions`. Throws a
+   * RangeError when the assumptions contradict each other (as detected by the
+   * assumption set) and a TypeError for an unsupported form.
+   */
+  assumptionSet(input: SolveOptions['assumptions']): AssumptionSet | undefined {
+    if (input === undefined) return undefined;
+    if (isAssumptionSet(input)) return input;
+    const symbolic = this.#symbolic;
+    const predicates = parseAssumptions(input, {
+      parse: (source) => symbolic.nodes.parse(source),
+      predicates: symbolic.predicates,
+      nodes: symbolic.nodes,
+      conditionToPredicate: (condition) => conditionToPredicate(symbolic.predicates, condition)
+    });
+    return symbolic.assumptions(predicates.map((predicate) => ({predicate, truth: 'proven' as const})));
+  }
+
+  normalizeConditions(conditions: readonly Condition[], given?: AssumptionSet): NormalizedConditions {
     const unique = new Map<string, Condition>();
-    let assumptions = this.#symbolic.assumptions();
+    let assumptions = given ?? this.#symbolic.assumptions();
 
     for (const condition of conditions) {
       const expression = this.simplify(condition.expression);
       const normalized = this.condition(condition.kind, expression);
       const predicate = conditionToPredicate(this.#symbolic.predicates, normalized);
-      const judgment = this.#symbolic.ask(predicate, {domain: 'real'});
+      const judgment = this.#symbolic.ask(predicate, {
+        domain: 'real',
+        ...(given ? {assumptions: given} : {})
+      });
       if (judgment.truth === 'proven') {
         continue;
       }
@@ -191,7 +215,8 @@ export class SymbolicKernel {
     target: string,
     candidate: MathNode,
     conditions: readonly Condition[] = [],
-    tolerance = DEFAULT_SOLVE_TOLERANCE
+    tolerance = DEFAULT_SOLVE_TOLERANCE,
+    assumptions?: AssumptionSet
   ): VerificationResult {
     if (!Number.isFinite(tolerance) || tolerance <= 0) {
       throw new RangeError('Verification tolerance must be positive and finite');
@@ -206,6 +231,7 @@ export class SymbolicKernel {
         mode: 'conditional',
         tolerance,
         definedness: 'legacy-solver',
+        ...(assumptions ? {assumptions} : {}),
         requirements: conditions.map((condition) =>
           conditionToPredicate(this.#symbolic.predicates, condition)
         )

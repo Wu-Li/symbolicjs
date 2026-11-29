@@ -124,6 +124,7 @@
     "SearchCompleteness",
     "SearchScope",
     "Solution",
+    "SolveAssumption",
     "SolveDiagnostics",
     "SolveOptions",
     "SolveResult",

@@ -149,7 +149,8 @@ export class VerificationEngine {
     // not change their status and its polynomial expansion is the costliest stage.
     if (symbols.length > 0) {
       let equivalent = this.#equivalence.equivalent(lhs, rhs, context);
-      if (equivalent.truth !== 'proven' && context.domain === 'real' && requirements.length > 0) {
+      if (equivalent.truth !== 'proven' && context.domain === 'real' &&
+        (requirements.length > 0 || context.assumptions.size > 0)) {
         // The candidate is only claimed where its requirements hold, so they may be
         // assumed when proving it, for example sqrt(x^2) = x where x >= 0. The
         // real-algebraic profile applies such sign-dependent radical rewrites.
@@ -264,6 +265,13 @@ export class VerificationEngine {
     context: OperationContext,
     scope: Readonly<Record<string, unknown>>
   ): boolean {
+    // A sample outside the caller's assumptions is no evidence either way. The
+    // assumptions are evaluated at the sample directly: asking the engine would
+    // answer from the assumption set itself, whatever the sample.
+    for (const entry of context.assumptions.entries()) {
+      const holds = sampleSatisfies(entry.predicate, () => context.math.evaluate(entry.predicate.expression, scope));
+      if (holds !== (entry.truth === 'proven')) return false;
+    }
     if (requirements.length === 0) return true;
     const sampleContext = this.#context({
       domain: context.domain,

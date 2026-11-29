@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Fix `math.symbolic.verifySubstitution` counting samples outside the caller's
+  assumptions as counterexamples: with `x > 0` assumed, `y = abs(x)` at `y = x` was
+  rejected by the sample `x = -3`. Samples must now satisfy the assumptions, and
+  the real-algebraic proof retry also runs under assumptions.
+- Groundwork for a `SolveOptions.assumptions` option (applied to results in the
+  next change): relation strings or nodes (`'m > 0'`, `'0 < x < 1'`, joined with
+  `and`) and solver conditions are parsed and validated; contradictory
+  assumptions throw `RangeError`; `=`, `or` and `not` are rejected with a
+  `TypeError`. New exported type `SolveAssumption`.
 - The function registry records experimental behaviour facets for later
   operations: strict monotonicity on the domain of definition, the real range
   (infimum and supremum, and whether each is attained) and continuity
