@@ -84,6 +84,29 @@ with a safety margin, and the original equality must pass scaled verification.
 Adaptive sampling alone is not a root-count proof, so generic results remain
 `partial` even when every discovered candidate is proven.
 
+## Sign inference
+
+In the real domain, the predicate engine infers the possible signs of an
+expression (a subset of {negative, zero, positive}) compositionally.
+
+- **Exact rational constants** have their exact sign.
+- **Free symbols** take their sign from the assumptions.
+- **Function calls and names the namespace or scope resolve** are judged by the
+  engine's other rules.
+- **Operators:**
+  - sums follow the sign-addition table;
+  - products multiply signs;
+  - quotients require a nonzero divisor;
+  - integer powers follow parity;
+  - other powers are positive only for a positive base.
+
+A sign property is proven when the inferred set lies inside it, and disproven when
+the two are disjoint, in both cases only when every requirement is proven.
+Otherwise the engine keeps its finer rules. Constant subtrees are decided in exact
+rational arithmetic, so cancellation in floating point cannot flip a sign. A
+property test checks every proven sign against exact evaluation at rational samples
+that satisfy the assumptions.
+
 ## Verification status
 
 - `symbolic` means substitution and simplification proved the equality.

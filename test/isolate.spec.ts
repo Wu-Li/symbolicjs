@@ -76,9 +76,8 @@ describe('single-occurrence arithmetic isolation', () => {
     expect(kind('a*x + b*x =:= c')).toBe('partial');
     // A proven-nonzero coefficient excludes nothing.
     expect(kind('2*x =:= b')).toBe('finite');
-    // Conservative: the semantic engine cannot yet prove 1 + a^2 != 0 over the
-    // reals, so the exclusion stays and the result remains partial.
-    expect(kind('(1 + a^2)*x =:= b')).toBe('partial');
+    // Sign inference proves 1 + a^2 > 0 over the reals, so nothing is excluded.
+    expect(kind('(1 + a^2)*x =:= b')).toBe('finite');
 
     // Every one of these is a generic-solution set in the default mode.
     for (const equation of ['x/a =:= b', 'a/x =:= b', 'a*x + b*x =:= c', '2*x =:= b', '(1 + a^2)*x =:= b']) {

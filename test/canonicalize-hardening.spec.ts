@@ -76,9 +76,14 @@ describe('canonicalization hardening paths', () => {
     const strictNegation = math.symbolic.canonicalize(math.parse('-x'), {
       profile: 'scalar'
     });
-    const strictRoot = math.symbolic.canonicalize(math.parse('sqrt(x ^ 2)'), {
+    // A free symbol is real in the real domain, so strict mode rewrites
+    // sqrt(x^2); an opaque function value is not known to be real, so it stays.
+    const strictRoot = math.symbolic.canonicalize(math.parse('sqrt(f(x) ^ 2)'), {
       profile: 'real-algebraic'
     });
+    expect(math.symbolic.canonicalize(math.parse('sqrt(x ^ 2)'), {
+      profile: 'real-algebraic'
+    }).expression.toString()).toBe('abs(x)');
     const emptyRoot = new math.FunctionNode(new math.SymbolNode('sqrt'), []);
 
     expect(isConstantNode(negativeZero.expression)).toBe(true);
@@ -89,7 +94,7 @@ describe('canonicalization hardening paths', () => {
     expect(structuralSubtraction.expression.toString()).toBe('x - y');
     expect(structuralPower.expression.toString()).toBe('x ^ 2');
     expect(strictNegation.expression.toString()).toBe('-x');
-    expect(strictRoot.expression.toString()).toBe('sqrt(x ^ 2)');
+    expect(strictRoot.expression.toString()).toBe('sqrt(f(x) ^ 2)');
     expect(math.symbolic.canonicalize(emptyRoot, {
       profile: 'real-algebraic'
     }).expression.toString()).toBe('sqrt()');

@@ -26,6 +26,8 @@ import type {
   SymbolicProperty
 } from './predicate.js';
 import {SymbolicRegistry} from './registry.js';
+import {PROPERTY_SIGNS, signOf} from './sign.js';
+import type {SignHost} from './sign.js';
 
 interface Evaluation {
   readonly succeeded: boolean;
@@ -474,13 +476,68 @@ export class PredicateEngine {
       return defined;
     }
 
-    if (isOperatorNode(expression)) {
-      return this.#operatorJudgment(predicate, expression, context);
+    // A real-domain operation ranges its genuinely free symbols over the reals;
+    // names the namespace or scope resolve are judged by value instead.
+    if (
+      predicate.kind === 'domain' &&
+      isSymbolNode(expression) &&
+      context.domain === 'real' &&
+      (predicate.domain === 'real' || predicate.domain === 'complex') &&
+      !this.#isResolved(expression.name, context)
+    ) {
+      return createJudgment('proven', [], [{source: 'structure', detail: 'real-domain-symbol'}]);
     }
-    if (isFunctionNode(expression) && isSymbolNode(expression.fn)) {
-      return this.#functionJudgment(predicate, expression, context);
+
+    // Compositional sign inference decides a sign property outright only when
+    // its requirements are proven; otherwise the finer rules below are kept.
+    let signJudgment: Judgment | null = null;
+    const admitted = predicate.kind === 'property' ? PROPERTY_SIGNS[predicate.property] : undefined;
+    if (admitted !== undefined) {
+      const inference = signOf(expression, context, this.#signHost);
+      if (inference) {
+        const inside = (inference.set & ~admitted) === 0;
+        const disjoint = (inference.set & admitted) === 0;
+        if (inside || disjoint) {
+          const requirements = inference.requirements.length === 0
+            ? createJudgment('proven')
+            : this.#requirements(inference.requirements, context, 'sign-requirements');
+          if (requirements.truth === 'proven') {
+            return createJudgment(inside ? 'proven' : 'disproven', [], [
+              {source: 'structure', detail: 'sign-inference'}
+            ]);
+          }
+          if (inside && requirements.truth === 'unknown') {
+            signJudgment = requirements;
+          }
+        }
+      }
     }
-    return null;
+
+    const rule = isOperatorNode(expression)
+      ? this.#operatorJudgment(predicate, expression, context)
+      : isFunctionNode(expression) && isSymbolNode(expression.fn)
+        ? this.#functionJudgment(predicate, expression, context)
+        : null;
+    if (rule && rule.truth !== 'unknown') {
+      return rule;
+    }
+    if (signJudgment && (rule === null || rule.requirements.length === 0)) {
+      return signJudgment;
+    }
+    return rule;
+  }
+
+  #isResolved(name: string, context: OperationContext): boolean {
+    return Object.prototype.hasOwnProperty.call(context.scope, name) || this.#math.has(name);
+  }
+
+  get #signHost(): SignHost {
+    return {
+      ask: (predicate, context) => this.ask(predicate, context),
+      predicates: this.#predicates,
+      operatorSemantic: (fn) => this.#registry.getOperator(fn)?.semantic ?? 'opaque',
+      isResolved: (name, context) => this.#isResolved(name, context)
+    };
   }
 
   #operatorJudgment(

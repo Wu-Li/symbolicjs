@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- The experimental predicate engine infers signs compositionally in the real
+  domain: `positive(F/m)` under `F > 0` and `m > 0`, `nonnegative(a^2)`,
+  `positive(1 + a^2)` and `negative(x*y)` under `x > 0` and `y < 0` are proven.
+  Exact constant subtrees are decided exactly, never from floating-point values.
+  Free symbols are real in a real-domain operation; namespace names and scope
+  bindings are judged by value.
+  - Visible effects: `(1 + a^2)*x = b` is complete in every mode, and conditions
+    such as `nonnegative(a^2)` on quadratic roots are no longer reported.
+  - In the `real-algebraic` canonicalization profile, strict mode now rewrites
+    `sqrt(x^2)` to `abs(x)` for a free `x`.
 - `importDependencies` (and `importsymbolicjs`) now throw a `TypeError` when the
   MathJS instance already defines a function of the same name that symbolicjs did
   not create, instead of silently keeping the foreign function. Functions created

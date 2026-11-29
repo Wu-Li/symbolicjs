@@ -37,6 +37,7 @@
     {"path":"src/core/rule-packs.ts","currentRole":"reusable foundational arithmetic, safe cancellation, and compound-trigonometric rewrite facts","targetLayer":"core.rewrite.rules","migrationChapter":7,"action":"new"},
     {"path":"src/core/scalar.ts","currentRole":"explicit approximation boundary converting configured MathJS values to finite numbers for numeric evidence","targetLayer":"core.numeric-exactness","migrationChapter":9,"action":"new"},
     {"path":"src/core/semantic-engine.ts","currentRole":"three-valued semantic inference over MathJS nodes","targetLayer":"core.semantics","migrationChapter":2,"action":"new"},
+    {"path":"src/core/sign.ts","currentRole":"real-domain compositional sign inference over arithmetic with exact constant leaves","targetLayer":"core.semantics","migrationChapter":14,"action":"new"},
     {"path":"src/core/structural-key.ts","currentRole":"stable lossless MathJS structural identity and fingerprints","targetLayer":"core.structure","migrationChapter":3,"action":"new"},
     {"path":"src/core/structure.ts","currentRole":"deterministic structural ordering and expression cost analysis","targetLayer":"core.structure","migrationChapter":3,"action":"new"},
     {"path":"src/core/substitution.ts","currentRole":"immutable simultaneous symbol substitution that never rewrites function names","targetLayer":"core.substitution","migrationChapter":9,"action":"new"},
