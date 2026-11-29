@@ -1,3 +1,5 @@
+import {BEHAVIOUR_ONLY_FUNCTIONS, DEFAULT_FUNCTION_FACETS} from './function-facets.js';
+import type {Continuity, MonotonicityFacet, RangeFacetValue} from './function-facets.js';
 import {DEFAULT_SIGN_FACETS, SIGN_ONLY_FUNCTIONS} from './sign-facets.js';
 import type {SignFacet} from './sign.js';
 export type SymbolicOperatorProperty =
@@ -53,6 +55,12 @@ export interface FunctionSemantics {
   readonly circular?: CircularSemantics;
   /** Experimental: the possible real signs of a call (see `src/core/sign.ts`). */
   readonly sign?: SignFacet;
+  /** Experimental: strict monotonicity on the real domain of definition. */
+  readonly monotonicity?: MonotonicityFacet;
+  /** Experimental: the real interval of values, over the domain of definition. */
+  readonly range?: RangeFacetValue;
+  /** Experimental: continuity on the domain of definition. */
+  readonly continuity?: Continuity;
 }
 
 /** Built-in circular-function facts, installed in every default registry. */
@@ -160,13 +168,31 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
   if (value.sign !== undefined && typeof value.sign !== 'function') {
     throw new TypeError(`Function ${value.name} sign facet must be a function`);
   }
+  const monotonicity = value.monotonicity;
+  if (monotonicity !== undefined && typeof monotonicity !== 'function' &&
+    !['increasing', 'decreasing', 'none'].includes(monotonicity)) {
+    throw new TypeError(`Function ${value.name} monotonicity facet is invalid`);
+  }
+  const range = value.range;
+  if (range !== undefined && typeof range !== 'function' && (
+    typeof range.infimum !== 'string' || typeof range.supremum !== 'string' ||
+    typeof range.infimumAttained !== 'boolean' || typeof range.supremumAttained !== 'boolean'
+  )) {
+    throw new TypeError(`Function ${value.name} range facet is invalid`);
+  }
+  if (value.continuity !== undefined && !['on-domain', 'piecewise', 'unknown'].includes(value.continuity)) {
+    throw new TypeError(`Function ${value.name} continuity facet is invalid`);
+  }
   return Object.freeze({
     name: name(value.name, 'Function name'),
     minimumArguments,
     maximumArguments,
     semantic: functionSemantic(value.semantic),
     ...(circular ? {circular} : {}),
-    ...(value.sign ? {sign: value.sign} : {})
+    ...(value.sign ? {sign: value.sign} : {}),
+    ...(monotonicity === undefined ? {} : {monotonicity}),
+    ...(range === undefined ? {} : {range: typeof range === 'function' ? range : Object.freeze({...range})}),
+    ...(value.continuity === undefined ? {} : {continuity: value.continuity})
   });
 }
 
@@ -307,16 +333,19 @@ const DEFAULT_FUNCTIONS: readonly FunctionSemantics[] = Object.freeze([
 ]);
 
 /** The default functions with their sign facets, plus sign-only functions. */
+const withFacets = (entry: FunctionSemantics): FunctionSemantics => Object.freeze({
+  ...entry,
+  ...(DEFAULT_SIGN_FACETS[entry.name] ? {sign: DEFAULT_SIGN_FACETS[entry.name]!} : {}),
+  ...(DEFAULT_FUNCTION_FACETS[entry.name] ?? {})
+});
+
 const DEFAULT_FUNCTIONS_WITH_FACETS: readonly FunctionSemantics[] = Object.freeze([
-  ...DEFAULT_FUNCTIONS.map((entry) => DEFAULT_SIGN_FACETS[entry.name]
-    ? Object.freeze({...entry, sign: DEFAULT_SIGN_FACETS[entry.name]!})
-    : entry),
-  ...SIGN_ONLY_FUNCTIONS.map((entry) => Object.freeze({
+  ...DEFAULT_FUNCTIONS.map(withFacets),
+  ...[...SIGN_ONLY_FUNCTIONS, ...BEHAVIOUR_ONLY_FUNCTIONS].map((entry) => withFacets({
     name: entry.name,
     minimumArguments: 1,
     maximumArguments: entry.maximumArguments,
-    semantic: 'opaque' as const,
-    sign: DEFAULT_SIGN_FACETS[entry.name]!
+    semantic: 'opaque'
   }))
 ]);
 

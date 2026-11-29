@@ -67,6 +67,14 @@ bundles each install group from `dist/` with esbuild, MathJS external, minified
 and tree-shaken. It fails when a group pulls in another group's modules or
 exceeds its size budget, and prints the sizes.
 
+Budgets are set about 12% above a recorded measurement and re-baselined only
+explicitly, with the reason. Re-baselines so far:
+
+- Chapter 14 (0.7.0): the original budgets.
+- E1.2b: sign inference, the proof gate and the registry facets grew `core` by
+  12.3 KB (106.6 → 118.9 KB minified). Every group was re-baselined to its new
+  measurement plus about 12% (`core` 133 KB, `all` 236 KB).
+
 ## When the suites run
 
 The full `npm run check` gate runs locally before every commit through the tracked

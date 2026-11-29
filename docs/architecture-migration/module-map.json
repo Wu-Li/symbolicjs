@@ -37,6 +37,7 @@
     {"path":"src/core/rule-packs.ts","currentRole":"reusable foundational arithmetic, safe cancellation, and compound-trigonometric rewrite facts","targetLayer":"core.rewrite.rules","migrationChapter":7,"action":"new"},
     {"path":"src/core/scalar.ts","currentRole":"explicit approximation boundary converting configured MathJS values to finite numbers for numeric evidence","targetLayer":"core.numeric-exactness","migrationChapter":9,"action":"new"},
     {"path":"src/core/semantic-engine.ts","currentRole":"three-valued semantic inference over MathJS nodes","targetLayer":"core.semantics","migrationChapter":2,"action":"new"},
+    {"path":"src/core/function-facets.ts","currentRole":"default registry monotonicity, range and continuity facets","targetLayer":"core.registry","migrationChapter":14,"action":"new"},
     {"path":"src/core/sign-facets.ts","currentRole":"default registry sign facets for elementary functions","targetLayer":"core.registry","migrationChapter":14,"action":"new"},
     {"path":"src/core/sign.ts","currentRole":"real-domain compositional sign inference over arithmetic with exact constant leaves","targetLayer":"core.semantics","migrationChapter":14,"action":"new"},
     {"path":"src/core/structural-key.ts","currentRole":"stable lossless MathJS structural identity and fingerprints","targetLayer":"core.structure","migrationChapter":3,"action":"new"},

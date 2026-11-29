@@ -199,3 +199,66 @@ describe('sign inference agrees with exact evaluation', () => {
     expect(decided).toBeGreaterThan(60);
   }, 60_000);
 });
+
+describe('registry behaviour facets', () => {
+  const registry = math.symbolic.registry;
+  const facet = (value: unknown, args: readonly unknown[]): unknown =>
+    typeof value === 'function' ? (value as (args: readonly unknown[]) => unknown)(args) : value;
+
+  it('records strict monotonicity, ranges and continuity on the domain of definition', () => {
+    expect(registry.getFunction('exp')?.monotonicity).toBe('increasing');
+    expect(registry.getFunction('acos')?.monotonicity).toBe('decreasing');
+    expect(registry.getFunction('cosh')?.monotonicity).toBe('none');
+    expect(registry.getFunction('atan')?.range).toEqual({
+      infimum: '-pi/2', infimumAttained: false, supremum: 'pi/2', supremumAttained: false
+    });
+    expect(registry.getFunction('sqrt')?.range).toMatchObject({infimum: '0', infimumAttained: true});
+    expect(registry.getFunction('sign')?.continuity).toBe('piecewise');
+    expect(registry.getFunction('floor')?.continuity).toBe('piecewise');
+    expect(registry.getFunction('sin')?.continuity).toBe('on-domain');
+    // sec takes values outside (-1, 1): no single-interval range.
+    expect(registry.getFunction('sec')?.range).toBeUndefined();
+    // Every function with a monotonicity facet has a range, except where the
+    // range is not one interval.
+    for (const name of ['exp', 'log10', 'sqrt', 'cbrt', 'atan', 'asin', 'acos', 'sinh', 'tanh', 'cube']) {
+      expect(registry.getFunction(name)?.range, name).toBeDefined();
+    }
+  });
+
+  it('makes argument-dependent facets explicit', () => {
+    const log = registry.getFunction('log')!;
+    expect(facet(log.monotonicity, [math.parse('x')])).toBe('increasing');
+    expect(facet(log.monotonicity, [math.parse('x'), math.parse('2')])).toBeNull();
+    const root = registry.getFunction('nthRoot')!;
+    expect(facet(root.range, [math.parse('x'), math.parse('3')])).toMatchObject({infimum: '-Infinity'});
+    expect(facet(root.range, [math.parse('x'), math.parse('4')])).toMatchObject({infimum: '0'});
+    expect(facet(root.range, [math.parse('x')])).toMatchObject({infimum: '0'});
+    expect(facet(root.monotonicity, [math.parse('x'), math.parse('y')])).toBeNull();
+  });
+
+  it('validates caller facets', () => {
+    const base = {name: 'f', minimumArguments: 1, maximumArguments: 1};
+    expect(() => new SymbolicRegistry().withFunction({...base, monotonicity: 'up' as never})).toThrow(TypeError);
+    expect(() => new SymbolicRegistry().withFunction({...base, range: {infimum: 0} as never})).toThrow(TypeError);
+    expect(() => new SymbolicRegistry().withFunction({...base, continuity: 'smooth' as never})).toThrow(TypeError);
+    const valid = new SymbolicRegistry().withFunction({
+      ...base, monotonicity: 'increasing', continuity: 'on-domain',
+      range: {infimum: '0', infimumAttained: false, supremum: '1', supremumAttained: false}
+    });
+    expect(Object.isFrozen(valid.getFunction('f')?.range)).toBe(true);
+  });
+});
+
+describe('sign inference budget', () => {
+  it('returns an undecided sign, never a guess, once the node budget is spent', () => {
+    // A sum of squares far larger than the per-query budget.
+    // One flat n-ary sum (a parsed chain would nest 12000 levels deep).
+    const terms = Array.from({length: 12000}, (_, index) => math.parse(`a${index}^2`));
+    const expression = symbolic.nodes.operator('+', 'add', [math.parse('1'), ...terms]);
+    const judgment = symbolic.ask(predicates.positive(expression), {mode: 'conditional', domain: 'real'});
+    expect(judgment.truth).not.toBe('disproven');
+    expect(judgment.truth).toBe('unknown');
+    // The same shape within budget is proven.
+    expect(truth('positive', '1 + a^2 + b^2')).toBe('proven');
+  });
+});

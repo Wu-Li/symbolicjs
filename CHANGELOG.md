@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The function registry records experimental behaviour facets for later
+  operations: strict monotonicity on the domain of definition, the real range
+  (infimum and supremum, and whether each is attained) and continuity
+  (`on-domain` or `piecewise`). `floor`, `ceil`, `round`, `fix` and `mod` are
+  registered as piecewise-continuous opaque functions. No solver result depends on
+  these facets yet.
+- Bundle budgets were re-baselined after Epic 1's growth of `core`; see
+  `docs/testing.md`.
 - Function signs come from registry sign facets (experimental
   `FunctionSemantics.sign`). They cover `exp`, `abs`, `sqrt`, `nthRoot`, the
   one-argument `log`, `log10`, `log2`, `atan`, `asin`, `acos`, `sinh`, `cosh`,
