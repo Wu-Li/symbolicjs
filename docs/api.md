@@ -317,6 +317,12 @@ candidates, brackets, parametric families, symbolic expression size, function
 evaluations, interval subdivisions, numeric iterations, total work, and exact
 polynomial work (`polynomialWork`, default 5,000,000 limb-weighted coefficient
 operations per polynomial solve, charged only there and not to `totalWork`).
+Three more limits govern only an optional refinement, the split of a high-degree
+factor into irreducible factors (see *Exact factorization*): `factorPrimes`
+(default 8, good primes tried per factor), `factorCombinations` (default 4,096
+candidate subsets tested per exact-factorization stage) and `henselSteps`
+(default 10,000 lifting steps per stage). Exhausting one never returns a `limit`:
+see below.
 
 ## Exact factorization
 
@@ -325,6 +331,10 @@ and square-free (Yun's decomposition), and every rational root is found exactly
 by the rational root theorem, with its exact multiplicity. Each remaining
 square-free factor is then routed by domain and degree:
 
+- before routing, a remaining factor of degree five and above (real) or four and
+  above (complex) is split into irreducible factors over the rationals (Hensel
+  lifting and Zassenhaus recombination), each routed as below, so
+  `(x^2-2)*(x^2-3)*(x^2-5) = 0` gives six exact roots and a complete result;
 - real domain: a quadratic factor to the quadratic formula, with the
   discriminant's sign decided exactly; a cubic factor to the exact `one-real` or
   `three-real` construction, chosen by the exact sign of its discriminant; a
@@ -351,6 +361,17 @@ When a bound is reached the search is skipped, the previous degree dispatch
 answers, and with `diagnostics: true` a step with outcome
 `rational-root-search-skipped` records it. Exhausting `polynomialWork` returns
 `limit` with `polynomial-work`, never a partly deflated answer.
+
+The split is optional and never makes a result worse. It may use at most half of
+the `polynomialWork` still unspent, charged only when it succeeds. When it is
+stopped (`factorPrimes`, `factorCombinations`, `henselSteps` or the work
+allowance), would need a formula degree above `polynomialDegree`, or fails an
+independent check, the factor stays unsplit and takes the numeric route, so the
+result keeps its `partial` reason `numeric-search-incomplete`. With
+`diagnostics: true` a step `factorization-limit:<limit> (work N)` or
+`factorization-invariant-failed` records it. Raising these limits, or
+`polynomialWork`, can turn such a `partial` into a complete result. The split
+roots consume `branches` and `candidates` like any exact route.
 
 Every denominator of the target is decided exactly against each factor by a
 polynomial gcd, so a root that is a hole is rejected exactly. When the caller's

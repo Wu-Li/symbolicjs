@@ -114,13 +114,13 @@ describe('explicit complex polynomial domain', () => {
 
   it('returns all higher-degree roots of unity with conserved degree', () => {
     const math = createMath();
-    // The rational roots ±1 are exact; until E2.4 factors over Q, the
-    // degree-10 cofactor is numeric, so the result is partial.
+    // x^12 - 1 = (x^2-1)(x^2+1)(x^2+x+1)(x^2-x+1)(x^4-x^2+1): eight exact roots from the
+    // quadratic factors; the irreducible quartic (Φ12) stays numeric, so the result is partial.
     const result = math.solveEquation('x^12 - 1 =:= 0', 'x', {
       domain: 'complex'
     }) as unknown as FiniteSolutions;
     expect(result).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
-    expect(result.solutions.filter((solution) => solution.exact)).toHaveLength(2);
+    expect(result.solutions.filter((solution) => solution.exact)).toHaveLength(8);
 
     expect(result.solutions).toHaveLength(12);
     expect(result.solutions.reduce(

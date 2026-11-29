@@ -638,9 +638,9 @@ results are frozen.
 ### E2.4 Factorization over the rationals
 
 Split (README follow-up 4): **E2.4a** Hensel lifting and Zassenhaus recombination
-(internal `factorRational`, this plan), **E2.4b** solver integration (later, its own plan and
-review, including the public limits `factorPrimes`, `factorCombinations`, `henselSteps` in
-`SolverLimits`, `DEFAULT_SOLVER_LIMITS`, `LimitKind` and `public-api.json`).
+(internal `factorRational`, this plan), **E2.4b** solver integration (its own plan and review below,
+including the limits `factorPrimes`, `factorCombinations`, `henselSteps` in `SolverLimits` and
+`DEFAULT_SOLVER_LIMITS`; they are not `LimitKind`s).
 
 #### E2.4a `factorRational` (internal; implemented)
 
@@ -753,6 +753,110 @@ back, degree invariants) is a `RangeError`. `PolynomialWorkExceeded` becomes
    `test/migration-baseline.spec.ts`, `npm run typecheck`, then the full gate. Coverage of
    invariant branches is by the hooks or accepted under the global thresholds.
    Epic-close attribution: Zassenhaus (1969), Hensel, Mignotte, Abbott/Collins.
+
+#### E2.4b Solver integration (implemented)
+
+The first review (2026-11-29, working tree on `cd758b0`) returned *revise* (B1–B6, then one focused pass).
+
+**Behavior.** In `FactorizationPolynomialSolver.#exactPieces`, after the rational-root search, a
+remaining cofactor (primitive, square-free, no rational root) of degree ≥ 5 (real) or ≥ 4 (complex) is
+passed to `factorRational`. Each irreducible factor becomes its own `FactorPiece` (same multiplicity,
+no roots), so the existing per-factor router decides: real degree 2–4 take the exact quadratic, cubic and
+quartic routes (E2.2b), complex degree 2 the exact complex quadratic, anything else the numeric owner
+(always `partial`, E2.2). Real degree 4 and degree ≤ 3 in either domain are unchanged: a real quartic that is a
+product of two rational quadratics has a rational resolvent root and already takes the exact route
+(pinned by a test), and a cubic without a rational root is irreducible. Under caller assumptions on the
+target the real degree 3–4 exact routes stay declined (`declineExact`); a reducible real quartic there stays
+on the old owner (accepted, no churn).
+
+**Why (principles 1, 5, 7).** Factoring never changes the root set; each factor is still routed and verified
+against the original equation, and each denominator is decided per factor by the exact divisor gate.
+Completeness is claimed only by the existing rule. Irreducibility carries no weight in soundness (below): the
+product check shows each factor divides the cofactor, hence has no rational root, which is all
+`#divisorGate` and `#exactRootCount` need; a wrongly reducible factor could only route worse.
+Intended status changes: numeric `partial` → exact/complete for split factors; a product of distinct
+quadratics of degree > 32 used to hit `numeric-polynomial-degree` and can now be complete;
+`RootEnclosure.factor` names the irreducible factor.
+
+**Work budget (B1, second review items 1, 3, 4, 5).** Splitting starts only after every piece's rational-root
+search has finished (so a later `skipped` never discards factoring work). At the first attempt the stage fixes one
+allowance A = floor(R₀/2), R₀ being the shared budget still unspent. Each attempt (`factorRational` and its
+invariant checks, below) runs on a child `PolynomialWork` capped at A minus the work used by all earlier
+attempts, successful or failed. Only a success is charged to the shared budget. On any limit (including
+`polynomial-work` in the child) the cofactor stays unsplit with the step
+`factorization-limit:<kind> (work N)`. Later consumers (divisor gate, exact cubic and quartic roots, enclosure
+post-pass) always see at least R₀ − A, and the total of all attempt work is at most A. An attempt's work is min(child.used, cap) (a charge adds before it throws), and that value is used both for the
+next cap and for N. A child cap of 0 skips the
+attempt with `factorization-limit:polynomial-work (work 0)`.
+
+**Counters (B3).** "Per stage invocation, like `polynomialWork`" (a top-level solve can run several stages):
+`factorCombinations` and `henselSteps` are totals across the cofactors of one stage, passed through the internal
+`usage` field of `factorRational`'s options; a failed attempt keeps what it consumed (that bounds the total).
+`factorPrimes` bounds each cofactor's prime search. `docs/api.md` and the `polynomialWork` comment in
+`solve-types.ts` say the same; the latter also lists factorization as a consumer.
+
+**Failures and invariant (B2, B4).** Inside the child budget, after `factorRational` returns `factored`, the
+solver requires: content 1 (the cofactor is primitive with positive leading coefficient); every multiplicity 1;
+every factor of degree ≥ 2; and the product of the factors exactly equal to the cofactor (pairwise coprimality and
+square-freeness follow from the cofactor being square-free, and are kept as cheap redundant gcd checks on
+purpose). Any failure, a `PolynomialWorkExceeded` from the checks (child budget) or a `RangeError` from
+`factorRational` leaves **only that cofactor** unsplit with step `factorization-invariant-failed` or the
+limit step. Test seam: `vi.mock` (pass-through via `importActual`) of `src/algebra/factor-rational.js` in a
+dedicated spec returns a bad factorization (wrong product, linear factor, repeated factor) and throws a
+`RangeError`. Steps recorded in `#exactPieces` travel in its result (`{pieces, steps}`) and are merged into every
+`StageOutcome`, including the early returns on the `limit` and `skipped` paths.
+
+**Degree gate (second review item 2, third review fix 1).** The optional split must not introduce a
+`polynomial-work`, `polynomial-degree` or new-limit `limit`. A split with any factor whose exact route would
+exceed `limits.polynomialDegree` (real degree 2–4, complex degree 2) is not applied: the cofactor stays unsplit with step `factorization-limit:polynomial-degree`, so
+`(x³−2)(x²−3)` with `polynomialDegree: 2`, and real `(x²−2)(x²−3)(x²−5)` or complex `(x²+1)(x²+2)` with
+`polynomialDegree: 1`, give the pre-change `partial`. The claim "never a limit" covers
+`polynomialWork`, the three new limits and `polynomialDegree`; split quadratics and cubics do consume `branches`
+and `candidates` as every exact route does, and a `branches` or `candidates` limit that results is the same
+limit an exact route reports today (a behaviour change noted in the CHANGELOG and pinned by a test with
+`branches: 1`; no developer-authorized principle exception is involved).
+
+**Limits (principles 2, 7, 8).** `SolverLimits` gains `factorPrimes` (8), `factorCombinations` (4096),
+`henselSteps` (10,000), validated like every limit, in `DEFAULT_SOLVER_LIMITS`. They are not `LimitKind`s
+and never produce a `LimitResult` (the unsplit cofactor keeps its numeric `partial` reason, the existing
+precedent is `rational-root-search-skipped`). `public-api.json` needs no change (it lists type names).
+`docs/api.md` states that raising `polynomialWork` can turn a `partial` into a complete result, and that these limits only govern an optional refinement, that exhaustion appears as a
+diagnostics step beside the existing `partial` reason, and that raising them can turn a `partial` into a
+complete result.
+
+**Bundle.** `factor-rational.ts` and `modular.ts` enter the `polynomial` group. The budgets of the
+`base + polynomial`, `base + compound-trigonometric` and `all` rows are raised by the measured growth
+plus a small margin; the measured numbers per row go in the CHANGELOG.
+
+**Acceptance.**
+1. Real `(x²−2)(x²−3)(x²−5) = 0`: six exact roots, complete (was numeric `partial`). Complex
+   `(x²+1)(x²+2)` (degree 4): exact and complete (was numeric `partial`). Real `(x²−2)(x³−2) = 0`: three
+   real roots (±√2, ∛2), complete. A product of 17 distinct quadratics (degree 34 > 32): complete.
+2. Boundaries: complex `x³−2` unchanged; real `(x²−2)(x²−3)` and `(x²+x+1)(x²−3)` take the exact quartic
+   route with no `factorRational` call (mock counts calls).
+3. Mixed: real `(x⁵−x−1)(x²−2) = 0` has exact ±√2, stays `partial`, and the enclosure's `factor` is
+   `x⁵−x−1`.
+4. Holes: real `(x²−2)(x²−3)(x²−5)/(x²−3) = 0` gives ±√2, ±√5; complex `(x²+1)(x²+2)(x²+3)(x²+5)/(x²+1)`
+   (degree 8) gives the six remaining roots exactly; a hole on a numeric degree ≥ 5 factor is unchanged.
+5. Limits: `factorCombinations: 0`, `factorPrimes: 0`, `henselSteps: 0` each give the pre-change numeric
+   `partial` with the step; defaults complete; negative or non-integer values are `RangeError`; a
+   per-solve counter case (two cofactors each needing recombination, cap between one and two) falls back
+   for the second; a retry with defaults afterwards matches the default result.
+6. Work: a case where the shared budget is nearly spent by Yun and the rational-root search returns the
+   pre-change result (not `limit`), with the `factorization-limit:polynomial-work` step; two cofactors that both
+   fail on `polynomial-work` have `(work N)` values summing to at most floor(R₀/2); `(x³−2)(x²−3)` with
+   `polynomialDegree: 2` equals the pre-change result, as do the `polynomialDegree: 1` cases above in both domains;
+   `branches: 1` pinned; S₅ under the
+   defaults: measured fallback cost, which limit fires (child cap vs the 1.99M combination limit), and
+   unchanged `partial` values and enclosures.
+7. Invariant seam (B2): mocked bad factorizations and a thrown `RangeError` leave the cofactor unsplit and
+   the result equal to the pre-change one.
+8. Representation: expanded vs factored input, x → −x and scaling give the same roots, status and
+   multiplicities; `(x²−2)²(x²−3)(x²−5) = 0` has multiplicity 2 on ±√2.
+9. Targeted: `test/factorization-stage.spec.ts`, `test/solve-options.spec.ts`,
+   `test/solver-regression.spec.ts`, `test/conformance.spec.ts`, `test/enclosure.spec.ts`, a new
+   `test/factorization-integration.spec.ts`, `npm run test:benchmark` (every irreducible degree ≥ 5 input
+   now pays for the attempt), `npm run test:bundle`, `npm run typecheck`, then the full gate.
 
 ### E2.5 Public `expand`, `factor`, `cancel`, `together`, `apart`
 
@@ -988,6 +1092,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.3 plan (`547ea11`) | symbolicjs `architect`, Claude Code | revise (B1–B7; no further pass if folded) | folded: Musser loop, EDF stop rule, generator policy, prime-selection bound, independent oracles, 2^32−5 evidence, normalization |
 | 2026-11-29 | E2.4a plan (`5b68340`) | symbolicjs `architect`, Claude Code | revise (B1–B6; one focused pass) | folded: degree-sum check, limit semantics, non-throwing division, Hensel tree, hooks, boundary tests |
 | 2026-11-29 | E2.4a focused pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no further pass) | R1 (counters are per call) and advisories folded |
+| 2026-11-29 | E2.4b plan (working tree on `cd758b0`), reviews 1–3 | symbolicjs `architect`, Claude Code | revise ×3, then ready once two mechanical fixes folded | folded: child-budget allowance, per-stage counters, invariant on the child budget, degree gate (2–4 real, 2 complex), min(used, cap) accounting |
 
 ## Review decisions (binding)
 

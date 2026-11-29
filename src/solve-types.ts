@@ -309,9 +309,17 @@ export interface SolverLimits {
   /**
    * Exact polynomial work (square-free decomposition, rational-root search and
    * their checks) per polynomial solve, in limb-weighted coefficient operations.
-   * Charged only here, not to `totalWork`.
+   * Charged only here, not to `totalWork`. Also pays for the optional irreducible split of
+   * high-degree cofactors, which may use at most half of what remains and is never charged
+   * when it fails.
    */
   readonly polynomialWork: number;
+  /** Good primes tried per cofactor when splitting into irreducible factors (an optional refinement). */
+  readonly factorPrimes: number;
+  /** Candidate factor subsets tested per polynomial solve by the optional irreducible split. */
+  readonly factorCombinations: number;
+  /** Hensel lifting steps per polynomial solve by the optional irreducible split. */
+  readonly henselSteps: number;
 }
 
 export interface SolveOptions {
@@ -352,7 +360,10 @@ export const DEFAULT_SOLVER_LIMITS: SolverLimits = Object.freeze({
   parametricFamilies: 64,
   symbolicExpressionNodes: 100000,
   totalWork: 100000,
-  polynomialWork: 5_000_000
+  polynomialWork: 5_000_000,
+  factorPrimes: 8,
+  factorCombinations: 4096,
+  henselSteps: 10_000
 });
 
 export const DEFAULT_SOLVE_TOLERANCE = 1e-12;

@@ -3,6 +3,7 @@ import type {MathNode} from 'mathjs';
 import {exactRationalValue} from '../../core/exact-rational.js';
 import {normalizeRadicals} from '../../core/radicals.js';
 import type {ExactRational} from '../../core/exact-rational.js';
+import {factorRational} from '../../algebra/factor-rational.js';
 import {isolateRealRoots, refineRootInterval} from '../../algebra/real-roots.js';
 import type {RealRootInterval} from '../../algebra/real-roots.js';
 import {rationalRoots, squareFreeDecomposition} from '../../algebra/squarefree.js';
@@ -112,13 +113,137 @@ export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialS
       if (pieces === 'mismatch') {
         return Object.freeze({skipped: 'factorization-check-failed'});
       }
-      return this.#compose(equation, target, pieces, domainConditions, options, complexDomain, work);
+      const split = this.#splitPieces(pieces, work, complexDomain);
+      const outcome = this.#compose(equation, target, split.pieces, domainConditions, options, complexDomain, work);
+      return split.steps.length === 0
+        ? outcome
+        : Object.freeze({...outcome, steps: Object.freeze([...split.steps, ...(outcome.steps ?? [])])});
     } catch (error) {
       if (error instanceof PolynomialWorkExceeded) {
         return Object.freeze({result: limitResult(target, 'polynomial-work')});
       }
       throw error;
     }
+  }
+
+  /**
+   * E2.4b: splits each rational-root-free cofactor of degree >= 5 (real) or >= 4 (complex)
+   * into irreducible factors so the exact routes can take them. The split is optional: any
+   * limit, failed invariant or exceeded formula-degree gate leaves that cofactor unsplit
+   * (its numeric route is exactly what it had before) and records a step. Attempts run on
+   * child budgets inside one allowance of half the unspent shared budget; only a success
+   * is charged to the shared budget.
+   */
+  #splitPieces(
+    pieces: readonly FactorPiece[],
+    work: PolynomialWork,
+    complexDomain: boolean
+  ): {readonly pieces: readonly FactorPiece[]; readonly steps: readonly string[]} {
+    const threshold = complexDomain ? 4 : 5;
+    if (!pieces.some((piece) => polynomialDegree(piece.remaining) >= threshold)) {
+      return {pieces, steps: []};
+    }
+    const limits = this.context.limits;
+    const allowance = Math.floor((work.maximum - work.used) / 2);
+    const usage = {combinations: 0, hensel: 0};
+    const steps: string[] = [];
+    let spent = 0;
+    const out: FactorPiece[] = [];
+    for (const piece of pieces) {
+      if (polynomialDegree(piece.remaining) < threshold) {
+        out.push(piece);
+        continue;
+      }
+      const cap = allowance - spent;
+      if (cap <= 0) {
+        steps.push('factorization-limit:polynomial-work (work 0)');
+        out.push(piece);
+        continue;
+      }
+      const child = new PolynomialWork(cap);
+      let factors: readonly IntegerPolynomial[] | null = null;
+      let note = '';
+      try {
+        const result = factorRational(piece.remaining, {
+          factorPrimes: limits.factorPrimes,
+          factorCombinations: limits.factorCombinations,
+          henselSteps: limits.henselSteps,
+          work: child,
+          usage
+        });
+        if (result.kind === 'limit') {
+          note = `factorization-limit:${result.limit}`;
+        } else if (this.#validSplit(piece.remaining, result, child)) {
+          if (result.factors.some(({factor}) => (complexDomain
+            ? polynomialDegree(factor) === 2
+            : polynomialDegree(factor) <= 4) && polynomialDegree(factor) > limits.polynomialDegree)) {
+            note = 'factorization-limit:polynomial-degree';
+          } else {
+            factors = result.factors.map(({factor}) => factor);
+          }
+        } else {
+          note = 'factorization-invariant-failed';
+        }
+      } catch (error) {
+        if (error instanceof PolynomialWorkExceeded) {
+          note = 'factorization-limit:polynomial-work';
+        } else if (error instanceof RangeError) {
+          note = 'factorization-invariant-failed';
+        } else {
+          throw error;
+        }
+      }
+      const used = Math.min(child.used, cap);
+      spent += used;
+      if (factors === null) {
+        steps.push(note === 'factorization-invariant-failed' ? note : `${note} (work ${used})`);
+        out.push(piece);
+        continue;
+      }
+      work.charge(used);
+      if (piece.roots.length > 0) {
+        // The rational roots stay with their own piece (no cofactor).
+        out.push(Object.freeze({multiplicity: piece.multiplicity, roots: piece.roots, remaining: Object.freeze([1n])}));
+      }
+      for (const factor of factors) {
+        out.push(Object.freeze({multiplicity: piece.multiplicity, roots: Object.freeze([]), remaining: factor}));
+      }
+    }
+    return {pieces: Object.freeze(out), steps: Object.freeze(steps)};
+  }
+
+  /**
+   * The independent invariant on a returned factorization (E2.4b): content 1, every
+   * multiplicity 1, every factor of degree >= 2, and the exact product equal to the
+   * cofactor. Irreducibility carries no weight: each factor divides the cofactor, so
+   * none has a rational root, which is all the routes need. Charged to the child budget.
+   */
+  #validSplit(
+    cofactor: IntegerPolynomial,
+    result: Extract<ReturnType<typeof factorRational>, {kind: 'factored'}>,
+    work: PolynomialWork
+  ): boolean {
+    if (result.content !== 1n || result.factors.length < 1) {
+      return false;
+    }
+    if (result.factors.some(({factor, multiplicity}) => multiplicity !== 1 || polynomialDegree(factor) < 2)) {
+      return false;
+    }
+    const product = result.factors.reduce<IntegerPolynomial>(
+      (total, {factor}) => multiply(total, factor, work),
+      [1n]
+    );
+    if (!samePolynomial(product, cofactor)) {
+      return false;
+    }
+    for (let index = 0; index < result.factors.length; index += 1) {
+      for (let other = index + 1; other < result.factors.length; other += 1) {
+        if (polynomialDegree(gcd(result.factors[index]!.factor, result.factors[other]!.factor, work)) !== 0) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   /** Yun, the rational-root search and the independent invariant (B4). */

@@ -40,6 +40,11 @@ export interface FactorRationalOptions {
   readonly work?: PolynomialWork;
   readonly seed?: bigint;
   readonly hooks?: FactorRationalHooks;
+  /**
+   * Counters shared across calls (a solve with several cofactors). The allowances are what
+   * is still left; the call adds what it used, also when it ends in a limit.
+   */
+  readonly usage?: {combinations: number; hensel: number};
 }
 
 export const DEFAULT_FACTOR_PRIMES = 8;
@@ -318,8 +323,8 @@ export function factorRational(f: IntegerPolynomial, options: FactorRationalOpti
       hooks: options.hooks ?? {}
     },
     work: options.work ?? new PolynomialWork(DEFAULT_POLYNOMIAL_WORK),
-    hensel: {used: 0, maximum: count(options.henselSteps, DEFAULT_HENSEL_STEPS, 'henselSteps')},
-    combinations: {used: 0, maximum: count(options.factorCombinations, DEFAULT_FACTOR_COMBINATIONS, 'factorCombinations')}
+    hensel: {used: options.usage?.hensel ?? 0, maximum: count(options.henselSteps, DEFAULT_HENSEL_STEPS, 'henselSteps')},
+    combinations: {used: options.usage?.combinations ?? 0, maximum: count(options.factorCombinations, DEFAULT_FACTOR_COMBINATIONS, 'factorCombinations')}
   };
   try {
     const constant = integerContent(trimmed, context.work);
@@ -339,5 +344,10 @@ export function factorRational(f: IntegerPolynomial, options: FactorRationalOpti
     if (error instanceof FactorLimit) return Object.freeze({kind: 'limit', limit: error.limit});
     if (error instanceof PolynomialWorkExceeded) return Object.freeze({kind: 'limit', limit: 'polynomial-work'});
     throw error;
+  } finally {
+    if (options.usage) {
+      options.usage.combinations = context.combinations.used;
+      options.usage.hensel = context.hensel.used;
+    }
   }
 }

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Exactly rational polynomials whose remaining factor (after rational roots) has
+  degree five or more (real) or four or more (complex) are split into irreducible
+  factors over the rationals (Hensel lifting with Zassenhaus recombination, E2.4)
+  before routing, so products such as `(x^2-2)*(x^2-3)*(x^2-5) = 0` are solved
+  exactly and completely instead of numerically. Irreducible factors, and the
+  results of inputs the split cannot finish, are unchanged. Visible effects: real
+  `x^12 - 1 = 0` is now `finite` (it was `partial`), complex `x^12 - 1 = 0` has
+  eight exact roots, and a product the numeric degree limit refused can now be
+  solved. New `limits.factorPrimes` (8), `limits.factorCombinations` (4,096) and
+  `limits.henselSteps` (10,000) bound the optional split; exhausting one leaves
+  the factor numeric and is recorded as a diagnostics step, never a `limit`.
+  The split may use at most half of the unspent `polynomialWork`. A `branches` or
+  `candidates` limit can now be reported for inputs that previously went numeric.
+  Bundle budgets grew by the measured 13.0 KB (base + polynomial 218,948 to
+  231,915 bytes; compound-trigonometric 238,729 to 251,708; all 254,403 to
+  267,386).
+
 - Numeric real roots of exactly rational factors can carry an `enclosure`, a
   certified rational interval with exactly one real root of the factor and the
   displayed value inside. The new `RootEnclosure` type is exported. Values,
