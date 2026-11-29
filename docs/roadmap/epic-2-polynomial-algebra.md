@@ -42,7 +42,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
 
 ## Chapters
 
-Implementation order (review decision 3): E2.1 → E2.2 → E2.7 → E2.3 → E2.4 → E2.5 → E2.6.
+Implementation order (review decision 3): E2.1 → E2.2 → E2.2b → E2.7 → E2.3 → E2.4 → E2.5 → E2.6.
 
 ### E2.1 Dense univariate core
 
@@ -75,24 +75,266 @@ Implementation order (review decision 3): E2.1 → E2.2 → E2.7 → E2.3 → E2
 
 ### E2.2 Square-free factorization and rational roots in the solver
 
-- Yun's square-free decomposition.
-- Rational-root candidates p/q from the leading and trailing coefficients, bounded
-  by the number of divisors.
-- **Solver integration** (`src/solve/polynomial/core.ts`): before dispatching on
-  degree, a polynomial with rational coefficients is:
-  1. made square-free;
-  2. stripped of its rational roots, exactly and with multiplicity;
-  3. deflated, with each remaining factor of degree ≤ 4 sent to the existing exact
-     formulas and higher degrees to the numeric path.
+Amended after the epic-start review (B1–B8) and the focused pass (R1–R7). For E2.2 this section supersedes review decisions 2 and 4 where they differ (R1); the decisions were amended to match.
 
-  Polynomials with symbolic coefficients keep the current paths.
-- Every candidate, including an exact rational root, is verified against the original equation through `solution()` with the domain conditions (decision 2). Construction evidence covers only the residual, so `(x^2-1)/(x-1) = 0` still rejects 1. A root of Yun factor fᵢ has multiplicity i.
-- A skipped rational-root search (trial-division cap exceeded) is reported, never treated as "no rational roots".
-- Expected churn:
-  - degree-5+ polynomials with rational roots now give exact results;
-  - some cubics and quartics with rational roots print rational values instead of
-    radical constructions;
-  - review the snapshots by category.
+- **Algorithms** (`src/algebra/squarefree.ts`): Yun's square-free decomposition of
+  a primitive integer polynomial, and the rational-root search by the rational
+  root theorem, with a fixed, documented trial-division bound
+  (`RATIONAL_ROOT_TRIAL_BOUND = 10^6`, not caller-configurable, principle 2).
+- **Owner and entry (B1, B2).** The stage runs in `PolynomialEngine.solve`
+  (`src/polynomial.ts`), after the degree ≤ 0 and domain-condition handling and
+  before the degree dispatch. **Every** residual whose coefficients all have an
+  `exactRationalValue` enters it, whether or not it has rational roots, so a
+  factor's route and status depend only on the factor. Other residuals keep the
+  current path.
+- **Stage.**
+  1. Make the residual primitive and square-free (Yun): residual = content × ∏ aᵢ^i.
+  2. For each aᵢ, extract its rational roots exactly (multiplicity i) and deflate.
+  3. Route each remaining factor by domain and degree (B1):
+     - **real:** degree 2 to the quadratic formula with the discriminant sign
+       decided exactly on the bigint factor (never through `numericValue`);
+       degree 3–4 numeric-routed in E2.2 (the existing cubic and quartic owners are
+       floating-point for numeric coefficients; exact branch decisions are E2.2b);
+       degree ≥ 5 numeric;
+     - **complex:** degree 2 to `complexSymbolicQuadraticSolutions`; degree 3–4
+       and ≥ 5 to the complex numeric path;
+     - a factor's roots inherit the multiplicity i.
+  4. Verify every candidate, rational or from a factor, against the **original
+     equation** through `solution()` with the domain conditions.
+- **Independent invariant (B4).** Before any candidate is accepted, check exactly:
+  - residual = content × ∏ (linear factors)^m × ∏ (deflated factors)^i;
+  - the Yun factors are pairwise coprime;
+  - each factor is square-free (gcd(aᵢ, aᵢ′) = 1).
+
+  On any mismatch, the original residual takes the pre-E2.2 path and a diagnostics
+  step records it. Known-answer tests use constructed products with known exponents.
+  Today's numeric multiplicities are diagnostic only (a tolerance can merge roots).
+- **Status composition (B3, R2, R3, R7; second focused pass items 1–7).**
+  - **Numeric factors are never complete, in either domain** (R2, R3). The rule
+    lives in the numeric owner, `numericPolynomialSolutions`
+    (`src/solve/polynomial/numeric.ts`), so every route that reaches it is covered
+    (the stage, the B4/B7 fallback, non-rational coefficients, compound-trig
+    auxiliaries). A numeric result is `partial` with reason
+    `numeric-search-incomplete`. With no accepted root it is `partial` with empty
+    solutions, never `contradiction`: an imaginary-part filter or a rejected
+    approximation is not evidence of an empty set (principle 7). Aberth always
+    yields `degree` approximations, so a degree count over numeric roots proves
+    nothing (principle 5). Certified inclusion (for example disjoint
+    Weierstrass/Gershgorin disks in exact arithmetic) is a possible E2.7 extension.
+  - **Completeness.** The composed result is complete only when every root of the
+    residual is accounted for exactly: each is either an exact accepted candidate
+    (rational, or from the quadratic formula on an exact factor with an exactly decided discriminant) or a candidate rejected with
+    exact evidence (exact substitution into the domain conditions). In the complex
+    domain this means that the exact counts, with multiplicity, accepted plus
+    exactly rejected, equal the residual's degree; this count overrides the
+    `partial` scope that `complexSymbolicQuadraticSolutions` reports today. In the
+    real domain, a factor is complete only when its owner's branch split was
+    decided exactly and every candidate is exact and verified or exactly rejected. Numeric rejections never
+    count. So complex `(x^2-1)/(x-1)=0` is `finite` {−1}.
+  - **Otherwise** the result is the weakest component: `limit` wins, then `partial`
+    with the reason chosen by class precedence. Coverage reasons
+    (`numeric-search-incomplete`, unsupported reasons) come before
+    `verification-inconclusive`, which comes before `degenerate-case-excluded`.
+    Canonical factor order is used only within a class, as
+    `mergePartialSolveResults` does. So `applyAssumptions` can never promote a
+    result with a coverage gap.
+  - `contradiction` is returned only when every component is exactly empty (R7
+    narrowed).
+  - **Numeric cubic and quartic owners** (`src/solve/polynomial/cubic.ts`,
+    `quartic.ts`): the `numeric-cubic` and `numeric-quartic` paths follow the same
+    rule as the numeric owner on every route (the stage, the fallback, non-rational
+    coefficients). They are `partial` (`numeric-search-incomplete`), never a
+    tolerance-based `contradiction`. So real `x^4 + 1` is `partial` with empty
+    solutions until E2.2b gives it an exact `contradiction`.
+  - **Compound trigonometric** (`src/compound-trigonometric.ts`) passes an
+    auxiliary's partial reason through instead of rewriting it to
+    `verification-inconclusive`. When the auxiliary is `partial`, an empty lift or
+    an empty canonical family gives `partial` with empty families and the
+    auxiliary's reason, never `contradiction` (third pass B).
+  - **Reason ranking (third pass C).** The stage has its own ranking, matching
+    `classifySolutions` (`src/solve/conditions.ts`): coverage reasons, then
+    `verification-inconclusive`, then `degenerate-case-excluded`.
+    `mergePartialSolveResults` in the dispatcher is unchanged.
+  - **Exact quadratic sign on every route (fourth pass Q; principles 1, 4, 7).** The
+    real quadratic owner (`src/solve/polynomial/quadratic.ts`) decides the
+    discriminant's sign and zero exactly, in bigint arithmetic from
+    `exactRationalValue`, whenever every coefficient has one, on every route (the
+    stage, a skipped search, the B4 fallback). Residuals with non-rational
+    coefficients keep the current float decision, a recorded known gap (nit 11).
+  - **Owners and limits (nit 4).** Real degree-3 and degree-4 factors go to
+    `cubicSolutions` and `quarticSolutions` (not `numericPolynomialSolutions`), gated
+    by `polynomialDegree`, and their certificates are wrapped.
+  - **Trace labels (nit 5).** `traceRule` (`src/solve/strategies.ts`) labels
+    partial cubic and quartic owner results by their certificate as it does finite
+    ones; otherwise this is expected diagnostics churn.
+  - **Compound-trig reason (nit 7).** The reason passed through is the stronger,
+    by the stage ranking, of the auxiliary's reason and the lift's own
+    `verification-inconclusive`, keeping today's behaviour for a
+    `degenerate-case-excluded` auxiliary with unproven families.
+  - **Exact rejections (nit 8).** `solution()` returns `null` for both exact and
+    tolerance-based rejections, so the stage counts a rejected rational candidate
+    toward completeness only after its own exact check of the domain conditions at
+    that root.
+  - **Release (nit 10).** E2.2 and E2.2b land on `main` together, so no published
+    version carries the interim `partial` state for real cubics and quartics.
+  - `remainder` is the original equation, so denominator holes survive. Merged
+    roots are ordered real by value and complex by (re, im), and ties keep the
+    first.
+- **Multiplicity (R4).** A root of Yun factor aᵢ has composed multiplicity exactly
+  i. Yun factors are square-free, so a numeric multiplicity above 1 for a root of
+  aᵢ means distinct roots merged (principle 5). That cluster reports multiplicity
+  i, which covers only one of the merged roots, and the component is `partial`.
+- **Certificates (B5, R5).**
+  - The `factorization` kind and the public union change ship in E2.2 (fourth
+    pass nit 3): rational quartic factors already reach the quartic owner, whose
+    approximate roots carry `quartic` certificates. E2.2b's new exact cubic and
+    quartic constructions use the E2.2 wrapper.
+  - Every cubic or quartic certificate produced through the stage is wrapped in a
+    `factorization` certificate (`{kind: 'factorization', factor, multiplicity,
+    inner}`), including when the factor is the whole primitive residual (no
+    rational roots, i = 1). The route and evidence then depend only on the factor
+    (principles 3 and 4).
+  - The factor is emitted losslessly (`toNode`). `inner.coefficients` are the
+    primitive factor's coefficients.
+  - Rational roots carry only their exact-substitution verification.
+  - The public certificate union grows: `public-api.json`, the docs and the
+    CHANGELOG change.
+  - A repeated root of the input is a simple root of some aᵢ with i ≥ 2. The cubic
+    and quartic repeated-root branches are therefore not reached by rational inputs
+    through the stage, but stay reachable through the B4/B7 fallback and for
+    non-rational coefficients, so that code is kept.
+- **Degree limits (B6).**
+  - `maximumDegree` (compound trigonometric) and the input-size checks still gate
+    the full residual before the stage.
+  - `polynomialDegree` (default 4) applies to factors routed to the formulas.
+  - `numericPolynomialDegree` applies to factors routed to the numeric path.
+  - So `(x-1)^40` solves exactly, and a degree-33 irreducible is still `limit`.
+- **Exhaustion and skipped searches (B7).**
+  - Exhausting the new `polynomialWork` limit (`LimitKind` `polynomial-work`,
+    default 5·10⁶ weighted units, high enough that no current snapshot becomes
+    `limit`; checked) returns `limit` and never a partly deflated answer.
+  - Polynomial work is charged only to `polynomialWork`, not `totalWork`; this is
+    stated in the API docs.
+  - A skipped trial-division search sends the original residual down the
+    pre-E2.2 path. That path's status is the one the owners now report: `partial`
+    for every numeric route, including `numeric-cubic` and `numeric-quartic`, in both
+    domains; complete only for routes whose branch split and candidates are exact,
+    which includes the real quadratic owner with rational coefficients (Q). The skip is a diagnostics step.
+  - **Search cost (R6).**
+    - Degree-1 Yun factors take their root directly, with no search.
+    - An exact zero root x^m is stripped first (multiplicity m), and the cofactor
+      is searched. A cofactor left after trial division to 10^6 is prime when it is
+      below 10^12, and counts as factored. A larger cofactor left unfactored means a
+      skipped search.
+    - The divisor count ∏(eₖ+1) is computed from the factorization and capped
+      (`RATIONAL_ROOT_CANDIDATE_CAP = 10^5`, fixed and documented) before any list
+      is built. A larger candidate set is a skipped search, not exhaustion.
+    - Candidates are tried smallest |r| and s first. After each found root, the
+      candidates are re-derived from the deflated polynomial.
+    - One `polynomialWork` budget per `PolynomialEngine.solve` call covers Yun, the
+      search and the B4 check (R7).
+  - Exact coefficients handed to the formula routes are nodes built with
+    `exactIntegerSource`, never rounded to Number (R7).
+  - Number-instance decimals are read as the shortest decimal they print as
+    (`0.1` is 1/10), as `exactRationalValue` does; stated in the API docs (R7).
+  - Only `PolynomialWorkExceeded` maps to `limit`. Invariant failures go to the B4
+    fallback.
+- **Tests (B8):**
+  - Yun reconstruction, coprimality and square-freeness;
+  - a brute-force rational-root comparison on small coefficients;
+  - `x^k` (a zero root of high multiplicity);
+  - `(x^2-1)/(x-1) = 0` rejects 1;
+  - `solve(f)` and `solve((x-1)*f)` agree on f's roots, exactness, evidence and
+    status for f = x²+1 (complex), x³−2 (real) and x⁵−x−1 (both domains);
+  - `0.1x − 0.3 = 0` gives exactly 3 in a Number instance;
+  - a rational root with numerator > 2^53 survives `solution()` exactly in
+    Number, BigNumber and Fraction instances;
+  - degree 33 irreducible (`limit`), and a cubic with a rational root under
+    `polynomialDegree: 2`;
+  - `polynomialWork` exhaustion gives `limit`;
+  - `(x^2+1)^2` and `x^2+1` in the complex domain are exact, `finite` and complete
+    (formula route on an exact factor);
+  - `(x-1)*(x^5-x-1)` is `partial` (`numeric-search-incomplete`) in both domains;
+  - `sqrt(2)*x^5 - x - 1` (real) is `partial`;
+  - real `x^6+x+1` is `partial` with empty solutions, not `contradiction`;
+  - a real product of an exact quadratic factor and a numeric factor stays
+    `partial` (`numeric-search-incomplete`) under an assumption that proves the
+    quadratic roots (the inconclusive-cubic variant moves to E2.2b);
+  - a real compound-trig auxiliary with a coverage gap is not promoted by an
+    assumption, and a `complex-polynomial` partial with an assumption stays
+    `partial`;
+  - **Q:** with N = 1000003·1000033, `N x^2 + 2(N−1) x + (N−2) = 0` in a Number
+    instance (real domain; the rational-root search is skipped) returns exactly
+    {−1, (2−N)/N}, complete, never `contradiction`;
+  - complex `(x^2-1)/(x-1)=0` is `finite` {−1};
+  - a clustered-root complex quintic stays `partial`;
+  - `x^3 - x` finds all three rational roots;
+  - an incomplete `partial` with an unrelated assumption stays `partial`, in both
+    domains;
+  - at the `polynomialSolve` level (the dispatcher isolates `x^3-2` first), `x^3-2`
+    and `(x-1)*(x^3-2)` agree on the factor's roots, evidence and status;
+  - real `x^3 - 3x + 1` is `partial` with three approximate roots (E2.2b makes them
+    exact);
+  - real `x^4 + 1` is `partial` with empty solutions, not `contradiction`;
+  - a large-coefficient irreducible quadratic (coefficients above 2^53) gets the
+    exactly correct discriminant sign;
+  - a compound-trig real auxiliary that is `partial` and whose only accepted root
+    lifts to nothing (|value| > 1) gives `partial`, not `contradiction`;
+  - `(x-1000003)*(x^2+1)` finds its rational root (prime cofactor);
+  - the primorial linear equation `2*3*5*…*97*x = 1` is `finite`;
+  - the product of `(x-k)` for k = 1..33: its trailing coefficient 33! exceeds the
+    candidate cap, so the search is skipped and the residual takes the pre-E2.2
+    path (`limit`, `numeric-polynomial-degree`), as today. A degree-33 case with
+    small rational roots (`x^33 - x`) solves its rational roots and is `partial`
+    for its numeric remainder;
+  - `0.1x + 0.2x = 0.3` gives exactly 1.
+- **Expected churn (reviewed by category):**
+  - quartics with a rational root become `finite`;
+  - complex quadratics such as x²+1 move from approximate to exact;
+  - every numeric polynomial result, in both domains, moves from `finite` (or
+    `contradiction`) to `partial` (`numeric-search-incomplete`) unless its roots
+    are all exact; this includes complex degree ≥ 2 numeric results today (R2, R3);
+  - real numeric cubic and quartic results (`numeric-cubic`, `numeric-quartic`)
+    move from `finite` or `contradiction` to `partial` until E2.2b;
+  - `rational-polynomial` merges change;
+  - compound-trigonometric auxiliaries become exact;
+  - cubic and quartic repeated-root branches and multiplicity merges disappear for
+    rational inputs.
+- **Implementation notes (E2.2 as built).**
+  - The solver-level degree-33 case (product of `(x-k)`, k = 1..33) is replaced by
+    `720720x^4 + x^2 + 720720`, whose candidate set (240·240·2) exceeds the cap.
+    Expanding the degree-33 product takes minutes in the existing residual
+    construction (degree 24 already takes about 10 s at the previous commit), a
+    pre-existing cost recorded here as a known gap. The unit-level skip of that
+    product is tested in `test/squarefree.spec.ts`.
+  - Exact radical presentation emitted integers through `toString()`, which
+    rounds above 2^53 in a Number instance. The B8 large-root test exposed it, and
+    `exactIntegerSource` now lives in `src/core/exact-rational.ts` and is shared
+    by `src/core/radicals.ts` and `src/algebra/univariate.ts`.
+  - Complex quadratic factors are built directly as exact `re ± im i`, instead of
+    through `complexSymbolicQuadraticSolutions`, whose unsimplified values
+    (`(0 - sqrt(0^2 - 4)) / (2 * 1)`) would otherwise be shown.
+  - Simple roots keep their owner's shape: `multiplicity` is set only when it
+    exceeds 1 or the owner stated it.
+- **Known gap:** the numeric fallback (`src/solve/polynomial/numeric.ts`) labels a
+  candidate that `solution()` rejected as `proven` with residual evidence. No
+  completeness or exactness claim in the composition rests on that label.
+  Addressed in E2.7.
+
+### E2.2b Exact cubic and quartic branches for rational factors
+
+Added after the third E2.2 pass (item A). Rational degree-3 factors go to the
+symbolic cubic construction, with the branch taken from the exact sign of the
+discriminant computed on the bigint factor. Rational quartic factors get an exact
+Ferrari/biquadratic mode with exact branch decisions (q = 0 exactly; the resolvent
+root chosen exactly), or stay numeric-routed if no exact choice exists. The exact
+Ferrari path's `verification-inconclusive` is reclassified only when every candidate
+is exactly verified. Its constructions use the E2.2 `factorization` wrapper. The
+E2.2 test of a `verification-inconclusive` cubic factor times a numeric factor,
+staying `partial` under an assumption that proves the cubic roots, lives here.
+Tests: three exact roots for `x^3 - 3x + 1`; exact `contradiction` for real
+`x^4 + 1`; a cubic whose exact discriminant is negative but below the Number
+tolerance returns three roots. Needs its own architect review before implementation.
 
 ### E2.3 Factorization modulo p (internal)
 
@@ -181,7 +423,11 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 
 | Date | Revision | Reviewer, host | Verdict | Disposition |
 |---|---|---|---|---|
-| 2026-11-29 | epic start (decisions folded into chapters) | symbolicjs `architect`, Claude Code | revise: E2.1 may start; E2.2 integration needs B1–B8 and one focused pass | A1–A3 folded into E2.1; B1–B8 pending |
+| 2026-11-29 | epic start (decisions folded into chapters) | symbolicjs `architect`, Claude Code | revise: E2.1 may start; E2.2 integration needs B1–B8 and one focused pass | A1–A3 folded; E2.1 committed (`288b270`); B1–B8 written into E2.2 |
+| 2026-11-29 | E2.2 with B1–B8 | symbolicjs `architect`, Claude Code | revise (R1–R7) | R1–R7 folded; R2 option (a) taken (no principle exception) |
+| 2026-11-29 | R2–R4 focused pass | symbolicjs `architect`, Claude Code | revise (items 1–7; R3 blocking) | numeric factors partial in both domains; exact-accounting completeness; reason precedence; compound-trig pass-through; zero-root stripping |
+| 2026-11-29 | third E2.2 pass | symbolicjs `architect`, Claude Code | revise (A blocking; B, C) | A: rational cubic/quartic numeric-routed in E2.2, numeric cubic/quartic owners partial on every route; exact quadratic discriminant; exact branches moved to new E2.2b. B, C and nits folded |
+| 2026-11-29 | fourth E2.2 pass | symbolicjs `architect`, Claude Code | revise (Q only; no further pass needed once folded) | Q folded (exact quadratic sign on every route, B7 wording, test); nits 1–8, 10, 11 folded; nit 9 (Miller–Rabin) not taken. E2.2 implemented |
 
 ## Review decisions (binding)
 
@@ -208,17 +454,18 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
      existing `solution()` path with the domain conditions. Construction evidence
      covers only the residual step, so `(x^2-1)/(x-1) = 0` still rejects 1.
    - A root of Yun factor fᵢ has multiplicity i, and a factor's exact-formula roots
-     inherit it. Tested against the current numeric multiplicities.
+     inherit it. Known-answer tests use constructed products; current numeric
+     multiplicities are diagnostic only (see E2.2, R4).
    - Cubic and quartic certificates applied to a factor are wrapped in a new
-     `factorization` certificate (the factor and its multiplicity). The original
-     coefficients' certificate meaning is unchanged.
-   - Factoring applies in both domains. A result may mix exact and approximate roots. Preserve multiplicity, exactness and verification evidence per candidate. Report completeness only with coverage of every root in the requested domain. Convergence or a small residual cannot establish full enumeration. An uncertified remainder yields `partial` with its reason, or `limit` on exhaustion under the solver contract. Test a product with one rational root and an unresolved higher-degree factor in each domain.
+     `factorization` certificate (the factor and its multiplicity). The inner
+     certificate still describes the polynomial the formula solved.
+   - Factoring applies in both domains. A result may mix exact and approximate roots. Preserve multiplicity, exactness and verification evidence per candidate. Report completeness only with coverage of every root in the requested domain. Convergence or a small residual cannot establish full enumeration. Any numeric-routed factor yields `partial` with reason `numeric-search-incomplete` in both domains, or `limit` on exhaustion. Completeness needs every root accounted for exactly. See E2.2. Test a product with one rational root and an unresolved higher-degree factor in each domain.
    - **Expected churn:**
      - quartics with a rational root become `finite`;
      - `rational-polynomial` merges change;
      - compound-trigonometric auxiliaries that receive exact root evidence become exact; review the affected trigonometric snapshots;
      - all reviewed by category.
-3. **Order:** E2.1 → E2.2 → E2.7 (real-root isolation, moved forward) → E2.3 → E2.4
+3. **Order:** E2.1 → E2.2 → E2.2b → E2.7 (real-root isolation, moved forward) → E2.3 → E2.4
    → E2.5 → E2.6.
    - Until E2.4, factors of degree 5 or more with no rational root go to the numeric
      path.
@@ -230,7 +477,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
    - Operation-context charges map onto `SolverContext` work units
      deterministically.
    - **Rational-root step:** trial division of the leading and trailing coefficients
-     is capped. If a search is skipped, expose the limit or partial fallback status unless another method independently proves full coverage.
+     is capped. A skipped search (trial bound or candidate cap) sends the residual down the pre-E2.2 path, whose own status is reported: `partial` for every numeric route (including `numeric-cubic` and `numeric-quartic`) in either domain, complete only for exact routes; see E2.2.
    - **Zassenhaus:**
      - try up to `factorPrimes` primes, keeping the one with the fewest factors;
      - each prime must not divide the leading coefficient and must keep the

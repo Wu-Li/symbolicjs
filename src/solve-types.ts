@@ -92,9 +92,23 @@ export interface QuarticConstructionCertificate {
   readonly resolventRoot?: MathNode;
 }
 
+/**
+ * A construction applied to one exact square-free factor of the residual
+ * (E2.2): `factor` is the primitive integer factor the inner construction
+ * solved, emitted losslessly, and `multiplicity` is its Yun index, the
+ * multiplicity in the input of each of its roots.
+ */
+export interface FactorizationCertificate {
+  readonly kind: 'factorization';
+  readonly factor: MathNode;
+  readonly multiplicity: number;
+  readonly inner: CubicConstructionCertificate | QuarticConstructionCertificate;
+}
+
 export type PolynomialConstructionCertificate =
   | CubicConstructionCertificate
-  | QuarticConstructionCertificate;
+  | QuarticConstructionCertificate
+  | FactorizationCertificate;
 
 export type ScalarDomain = 'real' | 'complex';
 
@@ -242,7 +256,8 @@ export type LimitKind =
   | 'brackets'
   | 'parametric-families'
   | 'symbolic-expression-nodes'
-  | 'total-work';
+  | 'total-work'
+  | 'polynomial-work';
 
 export interface LimitResult extends DiagnosableResult {
   readonly kind: 'limit';
@@ -274,6 +289,12 @@ export interface SolverLimits {
   readonly parametricFamilies: number;
   readonly symbolicExpressionNodes: number;
   readonly totalWork: number;
+  /**
+   * Exact polynomial work (square-free decomposition, rational-root search and
+   * their checks) per polynomial solve, in limb-weighted coefficient operations.
+   * Charged only here, not to `totalWork`.
+   */
+  readonly polynomialWork: number;
 }
 
 export interface SolveOptions {
@@ -313,7 +334,8 @@ export const DEFAULT_SOLVER_LIMITS: SolverLimits = Object.freeze({
   brackets: 256,
   parametricFamilies: 64,
   symbolicExpressionNodes: 100000,
-  totalWork: 100000
+  totalWork: 100000,
+  polynomialWork: 5_000_000
 });
 
 export const DEFAULT_SOLVE_TOLERANCE = 1e-12;

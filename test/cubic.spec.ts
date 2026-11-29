@@ -9,8 +9,8 @@ function createMath() {
   return importsymbolicjs(create(all!));
 }
 
-function values(result: SolveResult): number[] {
-  expect(result.kind).toBe('finite');
+function values(result: SolveResult, kind: 'finite' | 'partial' = 'finite'): number[] {
+  expect(result.kind).toBe(kind);
   return (result as FiniteSolutions).solutions.map((solution) =>
     Number(solution.value.compile().evaluate())
   ).sort((left, right) => left - right);
@@ -24,7 +24,7 @@ function expectRoots(actual: number[], expected: number[], precision = 10): void
 }
 
 describe('numeric cubic fallback', () => {
-  it('solves 3 distinct real roots', () => {
+  it('solves 3 distinct rational roots exactly (E2.2)', () => {
     const math = createMath();
     const result = math.solveEquation(
       'x*x*x - 6*x*x + 11*x - 6 =:= 0',
@@ -33,15 +33,23 @@ describe('numeric cubic fallback', () => {
 
     expectRoots(values(result), [1, 2, 3]);
     expect((result as FiniteSolutions).solutions.every(
-      (solution) => !solution.exact && solution.verification.status === 'proven'
+      (solution) => solution.exact && solution.verification.status === 'proven'
     )).toBe(true);
+  });
+
+  it('solves 3 distinct irrational real roots numerically, never as complete', () => {
+    const math = createMath();
+    const result = math.solveEquation('x*x*x - 3*x + 1 =:= 0', 'x');
+
+    expectRoots(values(result, 'partial'), [-1.879385241571817, 0.3472963553338613, 1.532088886237956]);
+    expect(result).toMatchObject({reason: 'numeric-search-incomplete'});
   });
 
   it('solves a cubic with 1 real root', () => {
     const math = createMath();
 
     expectRoots(
-      values(math.solveEquation('x*x*x + x + 1 =:= 0', 'x')),
+      values(math.solveEquation('x*x*x + x + 1 =:= 0', 'x'), 'partial'),
       [-0.6823278038280193]
     );
   });
@@ -111,7 +119,8 @@ describe('numeric cubic fallback', () => {
 });
 
 describe('numeric cubic limits', () => {
-  const source = 'x*x*x - 6*x*x + 11*x - 6 =:= 0';
+  // Irreducible over Q, so it reaches the numeric cubic (E2.2 solves rational roots exactly first).
+  const source = 'x*x*x - 3*x + 1 =:= 0';
 
   it.each([
     [{numericIterations: 0}, 'numeric-iterations'],

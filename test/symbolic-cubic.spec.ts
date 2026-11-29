@@ -96,7 +96,7 @@ describe('symbolic cubic construction', {timeout: 30_000}, () => {
     expect(result.kind).toBe('partial');
     const solutions = (result as PartialResult).solutions;
     expect(solutions).toHaveLength(7);
-    expect(new Set(solutions.map((solution) => solution.certificate?.branch)))
+    expect(new Set(solutions.map((solution) => (solution.certificate as {branch?: unknown} | undefined)?.branch)))
       .toEqual(new Set([
         'one-real',
         'triple-root',
@@ -110,7 +110,7 @@ describe('symbolic cubic construction', {timeout: 30_000}, () => {
       });
       expect(solution.certificate?.kind).toBe('cubic');
       expect(Object.isFrozen(solution.certificate)).toBe(true);
-      expect(Object.isFrozen(solution.certificate?.coefficients)).toBe(true);
+      expect(Object.isFrozen((solution.certificate as {coefficients?: unknown} | undefined)?.coefficients)).toBe(true);
       expect(solution.conditions.some((condition) =>
         condition.kind === 'nonzero' && condition.expression.toString() === 'a'
       )).toBe(true);
@@ -139,7 +139,7 @@ describe('symbolic cubic construction', {timeout: 30_000}, () => {
   it('uses real cube roots for the one-real-root branch', () => {
     const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'}) as PartialResult;
     const solution = result.solutions.find((candidate) =>
-      candidate.certificate?.branch === 'one-real'
+      (candidate.certificate as {branch?: unknown} | undefined)?.branch === 'one-real'
     )!;
 
     expect(solution.value.toString()).toContain('nthRoot');
@@ -149,7 +149,7 @@ describe('symbolic cubic construction', {timeout: 30_000}, () => {
   it('uses the exact trigonometric form for three real roots', () => {
     const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'}) as PartialResult;
     const solutions = result.solutions.filter((candidate) =>
-      candidate.certificate?.branch === 'three-real'
+      (candidate.certificate as {branch?: unknown} | undefined)?.branch === 'three-real'
     );
 
     expect(solutions).toHaveLength(3);
@@ -179,7 +179,7 @@ describe('symbolic cubic construction', {timeout: 30_000}, () => {
     const inactive = result.solutions.filter((solution) => !active.includes(solution));
 
     expect(active).toHaveLength(1);
-    expect(active[0]?.certificate?.branch).toBe('one-real');
+    expect((active[0]?.certificate as {branch?: unknown} | undefined)?.branch).toBe('one-real');
     expect(inactive.every((solution) => solution.conditions.some((condition) =>
       !conditionHolds(condition, oneRealScope)
     ))).toBe(true);

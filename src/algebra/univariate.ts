@@ -1,5 +1,7 @@
 import type {MathNode} from 'mathjs';
-import {exactRationalValue} from '../core/exact-rational.js';
+import {exactIntegerSource, exactRationalValue} from '../core/exact-rational.js';
+
+export {exactIntegerSource};
 import type {ExactRational} from '../core/exact-rational.js';
 
 /**
@@ -296,21 +298,6 @@ export function fromSparse(
     );
   }
   return fromRationals(Array.from({length: coefficients.length}, (_, index) => coefficients[index] ?? {numerator: 0n, denominator: 1n}));
-}
-
-const SAFE = BigInt(Number.MAX_SAFE_INTEGER);
-const BASE = 4294967296n; // 2^32
-
-/**
- * Source for an integer that stays exact in any instance configuration: a safe
- * integer literal, or an exact arithmetic expression over safe integers
- * (h*4294967296 + l), which exact rational evaluation reads back losslessly.
- */
-export function exactIntegerSource(value: bigint): string {
-  if (abs(value) <= SAFE) return value.toString();
-  const sign = value < 0n ? '-' : '';
-  const magnitude = abs(value);
-  return `${sign}(${exactIntegerSource(magnitude / BASE)} * ${BASE} + ${magnitude % BASE})`;
 }
 
 /** Builds a MathNode for content * p(variable), descending powers, with exact constants. */

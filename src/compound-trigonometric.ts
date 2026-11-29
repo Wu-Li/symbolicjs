@@ -291,7 +291,9 @@ export class CompoundTrigonometricEngine {
         target
       ])]
     );
-    if (canonical.length === 0) {
+    // E2.2: an incomplete auxiliary is never evidence of an empty set, so an
+    // empty canonical family over it stays partial.
+    if (canonical.length === 0 && !partial) {
       return Object.freeze({kind: 'contradiction', target, conditions: Object.freeze([])});
     }
     if (partial) {
@@ -301,11 +303,15 @@ export class CompoundTrigonometricEngine {
         solutions: Object.freeze([]),
         families: canonical,
         remainder: equation,
-        // The auxiliary polynomial's own gap: an excluded coefficient case alone,
-        // or an unproven root.
-        reason: auxiliary?.reason === 'degenerate-case-excluded' && !this.#unproven(canonical)
-          ? 'degenerate-case-excluded'
-          : 'verification-inconclusive',
+        // The auxiliary polynomial's own gap, the stronger of it and the lift's
+        // own: a coverage reason passes through unchanged (E2.2, never promotable);
+        // an excluded coefficient case alone stays; otherwise an unproven root.
+        reason: auxiliary && auxiliary.reason !== 'degenerate-case-excluded' &&
+            auxiliary.reason !== 'verification-inconclusive'
+          ? auxiliary.reason
+          : auxiliary?.reason === 'degenerate-case-excluded' && !this.#unproven(canonical)
+            ? 'degenerate-case-excluded'
+            : 'verification-inconclusive',
         ...(excluded.length > 0 ? {excluded: Object.freeze([...excluded])} : {})
       }) as PartialResult;
     }
@@ -367,7 +373,7 @@ export class CompoundTrigonometricEngine {
     if (unsupportedLift) {
       return null;
     }
-    if (lifted.length === 0) {
+    if (lifted.length === 0 && auxiliary.kind !== 'partial') {
       return Object.freeze({kind: 'contradiction', target, conditions: Object.freeze([])});
     }
     return this.#mergeFamilies(

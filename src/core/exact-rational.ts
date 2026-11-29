@@ -181,3 +181,18 @@ export function exactRationalEquals(
   if (value === null || !Number.isSafeInteger(expected)) return null;
   return value.denominator === 1n && value.numerator === BigInt(expected);
 }
+
+const SAFE_INTEGER = BigInt(Number.MAX_SAFE_INTEGER);
+const BASE = 4294967296n; // 2^32
+
+/**
+ * Source for an integer that stays exact in any instance configuration: a safe
+ * integer literal, or an exact arithmetic expression over safe integers
+ * (h*4294967296 + l), which exact rational evaluation reads back losslessly.
+ */
+export function exactIntegerSource(value: bigint): string {
+  if (abs(value) <= SAFE_INTEGER) return value.toString();
+  const sign = value < 0n ? '-' : '';
+  const magnitude = abs(value);
+  return `${sign}(${exactIntegerSource(magnitude / BASE)} * ${BASE} + ${magnitude % BASE})`;
+}

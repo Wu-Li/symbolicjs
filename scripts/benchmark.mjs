@@ -55,7 +55,10 @@ for (const [source, degree] of [
         totalWork: 500_000
       }
     });
-    assert.equal(result.kind, 'finite');
+    // E2.2: the rational roots are exact; the cyclotomic cofactor is numeric,
+    // and a numeric search is never complete.
+    assert.equal(result.kind, 'partial');
+    assert.equal(result.reason, 'numeric-search-incomplete');
   });
 }
 

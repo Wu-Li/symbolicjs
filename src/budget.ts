@@ -14,7 +14,7 @@ import type {
 
 type ConsumableLimit = Exclude<
   LimitKind,
-  'input-nodes' | 'polynomial-degree' | 'numeric-polynomial-degree'
+  'input-nodes' | 'polynomial-degree' | 'numeric-polynomial-degree' | 'polynomial-work'
 >;
 
 const LIMIT_PROPERTY: Readonly<Record<LimitKind, keyof SolverLimits>> = {
@@ -31,7 +31,8 @@ const LIMIT_PROPERTY: Readonly<Record<LimitKind, keyof SolverLimits>> = {
   brackets: 'brackets',
   'parametric-families': 'parametricFamilies',
   'symbolic-expression-nodes': 'symbolicExpressionNodes',
-  'total-work': 'totalWork'
+  'total-work': 'totalWork',
+  'polynomial-work': 'polynomialWork'
 };
 
 function validateLimit(name: string, value: number): number {

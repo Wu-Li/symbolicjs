@@ -12,7 +12,7 @@ import type {
 import type {EqualityNode} from '../../types.js';
 import {QuadraticPolynomialSolver} from './quadratic.js';
 import {classifySolutions} from '../conditions.js';
-import {contradiction} from './core.js';
+import {contradiction, numericIncomplete} from './core.js';
 import type {Polynomial} from './core.js';
 
 export abstract class CubicPolynomialSolver extends QuadraticPolynomialSolver {
@@ -419,13 +419,7 @@ export abstract class CubicPolynomialSolver extends QuadraticPolynomialSolver {
         solutions.push(solution);
       }
     }
-    if (solutions.length === 0) {
-      return contradiction(target, domainConditions);
-    }
-    return Object.freeze({
-      kind: 'finite',
-      target,
-      solutions: Object.freeze(solutions)
-    });
+    // The branch split and the merges above are tolerance decisions: never complete (E2.2).
+    return numericIncomplete(target, equation, solutions, 'real');
   }
 }

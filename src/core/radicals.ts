@@ -1,6 +1,6 @@
 import {isConstantNode, isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
-import {exactRationalValue} from './exact-rational.js';
+import {exactIntegerSource, exactRationalValue} from './exact-rational.js';
 import type {ExactRational} from './exact-rational.js';
 
 /** What radical normalization needs: the instance's parser and node builder. */
@@ -62,7 +62,9 @@ function extractPowers(value: bigint, n: number): {outside: bigint; inside: bigi
 }
 
 function rationalSource(value: ExactRational): string {
-  return value.denominator === 1n ? value.numerator.toString() : `${value.numerator}/${value.denominator}`;
+  return value.denominator === 1n
+    ? exactIntegerSource(value.numerator)
+    : `${exactIntegerSource(value.numerator)}/${exactIntegerSource(value.denominator)}`;
 }
 
 /** A radicand: an exact nonnegative rational literal expression, within bounds. */
@@ -111,8 +113,8 @@ function normalizedRoot(root: NonNullable<ReturnType<typeof rootCall>>, host: Ra
   const divisor = gcd(outside, value.denominator);
   const coefficient = {numerator: outside / divisor, denominator: value.denominator / divisor};
   const rebuild = (radicandValue: bigint) => root.name === 'sqrt'
-    ? host.call('sqrt', [host.parse(radicandValue.toString())])
-    : host.call('nthRoot', [host.parse(radicandValue.toString()), host.parse(String(n))]);
+    ? host.call('sqrt', [host.parse(exactIntegerSource(radicandValue))])
+    : host.call('nthRoot', [host.parse(exactIntegerSource(radicandValue)), host.parse(String(n))]);
   if (inside === 1n) return host.parse(rationalSource(coefficient));
   if (coefficient.numerator === 1n && coefficient.denominator === 1n) {
     // Already reduced: report no change unless the radicand itself changed.
@@ -121,10 +123,10 @@ function normalizedRoot(root: NonNullable<ReturnType<typeof rootCall>>, host: Ra
   const radical = rebuild(inside);
   const scaledRadical = coefficient.numerator === 1n
     ? radical
-    : host.operator('*', 'multiply', [host.parse(coefficient.numerator.toString()), radical]);
+    : host.operator('*', 'multiply', [host.parse(exactIntegerSource(coefficient.numerator)), radical]);
   return coefficient.denominator === 1n
     ? scaledRadical
-    : host.operator('/', 'divide', [scaledRadical, host.parse(coefficient.denominator.toString())]);
+    : host.operator('/', 'divide', [scaledRadical, host.parse(exactIntegerSource(coefficient.denominator))]);
 }
 
 /** The integer k with base^k = value exactly (|k| <= 64), or null. */
@@ -221,8 +223,8 @@ function foldQuotient(current: MathNode, host: RadicalHost): MathNode | null {
       const divisor = gcd(p, q);
       const [num, den] = [sign * p / divisor, sign * q / divisor];
       const rest = numerator.args[1]!;
-      const scaled = num === 1n ? rest : host.operator('*', 'multiply', [host.parse(num.toString()), rest]);
-      return den === 1n ? scaled : host.operator('/', 'divide', [scaled, host.parse(den.toString())]);
+      const scaled = num === 1n ? rest : host.operator('*', 'multiply', [host.parse(exactIntegerSource(num)), rest]);
+      return den === 1n ? scaled : host.operator('/', 'divide', [scaled, host.parse(exactIntegerSource(den))]);
     }
   }
   return null;
@@ -242,7 +244,7 @@ function rewrite(node: MathNode, host: RadicalHost): MathNode | null {
       args.length >= 1 ? exactRationalValue(args[0]!) : null;
     if (base && value) {
       const k = integerLogarithm(value, base);
-      if (k !== null) return host.parse(k.toString());
+      if (k !== null) return host.parse(exactIntegerSource(k));
     }
     return null;
   }
@@ -254,7 +256,7 @@ function rewrite(node: MathNode, host: RadicalHost): MathNode | null {
     const bv = b && exactRationalValue(b);
     if (av && bv) {
       const k = integerLogarithm(av, bv);
-      if (k !== null) return host.parse(k.toString());
+      if (k !== null) return host.parse(exactIntegerSource(k));
     }
     // x / root(B, n) with an exact integer radicand: rationalize the denominator.
     const denominator = rootCall(current.args[1]!);
@@ -264,11 +266,11 @@ function rewrite(node: MathNode, host: RadicalHost): MathNode | null {
       const B = radicandValue.numerator;
       const n = denominator.index;
       const lifted = denominator.name === 'sqrt'
-        ? host.call('sqrt', [host.parse(B.toString())])
-        : host.call('nthRoot', [host.parse((B ** BigInt(n - 1)).toString()), host.parse(String(n))]);
+        ? host.call('sqrt', [host.parse(exactIntegerSource(B))])
+        : host.call('nthRoot', [host.parse(exactIntegerSource(B ** BigInt(n - 1))), host.parse(String(n))]);
       return host.operator('/', 'divide', [
         host.operator('*', 'multiply', [current.args[0]!, lifted]),
-        host.parse(B.toString())
+        host.parse(exactIntegerSource(B))
       ]);
     }
   }

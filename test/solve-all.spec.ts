@@ -152,7 +152,7 @@ describe('solver diagnostics', () => {
 
   it('identifies numeric cubic dispatch and traces early outcomes', () => {
     const math = createMath();
-    const cubic = math.solveEquation('x*x*x - x =:= 0', 'x', {
+    const cubic = math.solveEquation('x*x*x - x - 1 =:= 0', 'x', {
       diagnostics: true
     });
     const invalid = math.solveEquation('x =:= 1', 'y', {diagnostics: true});

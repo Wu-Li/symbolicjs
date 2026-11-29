@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+- Exactly rational polynomials are now made square-free (Yun's decomposition) and
+  every rational root is found exactly, with its exact multiplicity, before the
+  degree dispatch. `(x-1)^40 = 0` and `x^5 - x = 0` are solved exactly, and rational
+  roots that used to come back approximate (`x^3 - x` gave `7.07e-17` for 0) are
+  exact. Remaining square-free factors are routed by domain and degree (see
+  `docs/api.md`, *Exact factorization*). New `limits.polynomialWork` (default
+  5,000,000) bounds the exact work; exhaustion is a `polynomial-work` limit.
+- A numeric root search is never reported as complete. Numeric polynomial, cubic
+  and quartic results are `partial` with reason `numeric-search-incomplete`, in
+  both domains, and a numeric search that finds no root returns `partial` with no
+  solutions instead of `contradiction`. Complex results are no longer declared
+  complete by counting approximations.
+  - Visible effects: real `x^3 - 3*x + 1 = 0`, `x^5 - x - 1 = 0` and the polynomial
+    solver's `x^4 + 1 = 0` move from `finite` or `contradiction` to `partial`.
+    Exact cubic and quartic branch decisions for rational coefficients are the next
+    chapter, and are intended to ship in the same release.
+- The real quadratic discriminant's sign is decided exactly in bigint arithmetic
+  whenever the coefficients are exact rationals, so a rounded float can no longer
+  turn two roots into a false `contradiction`.
+- Complex quadratic factors with rational coefficients give exact roots such as
+  `-i, i` and `-1/2 ± 1/2 i`, complete.
+- Fixes: complex `(x^3 - 6x^2 + 11x - 6)/(x - 1) = 0` no longer returns the
+  excluded root 1; repeated roots report their true multiplicity (real
+  `x^2 + 2x + 1` reports 2); close roots are no longer merged by tolerance when
+  they are rational. Exact radical presentation keeps integers above 2^53 exact
+  in a Number instance. An incomplete trigonometric auxiliary polynomial no longer
+  turns into `contradiction` when its roots lift to nothing.
+- New public types: the `factorization` member of
+  `PolynomialConstructionCertificate` (`FactorizationCertificate`), the
+  `polynomial-work` `LimitKind`, and `SolverLimits.polynomialWork`. Code that reads
+  `solution.certificate.branch` must now narrow on `kind` first.
+
 ## 0.8.0 - 2026-11-29
 
 - Solver results present exact numeric radicals and logarithms in reduced form,

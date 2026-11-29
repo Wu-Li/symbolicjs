@@ -6,7 +6,7 @@ import {SolverContext} from '../../budget.js';
 import type {SymbolicKernel} from '../../kernel.js';
 import {printSafe} from '../../core/presentation.js';
 import {normalizeRadicals} from '../../core/radicals.js';
-import {limitResult} from '../../solve-types.js';
+import {createSearchScope, limitResult} from '../../solve-types.js';
 import {excludedZeroCase} from '../conditions.js';
 import type {
   ExcludedCase,
@@ -15,6 +15,7 @@ import type {
   IdentityResult,
   LimitKind,
   LimitResult,
+  PartialResult,
   QuarticConstructionCertificate,
   Solution
 } from '../../solve-types.js';
@@ -85,6 +86,29 @@ export function identity(target: string, conditions: readonly Condition[]): Iden
     kind: 'identity',
     target,
     conditions: Object.freeze([...conditions])
+  });
+}
+
+/**
+ * A numeric root search's result. A numeric search gives no coverage argument
+ * (E2.2: tolerance-based roots, filters and merges prove neither that every root
+ * was found nor that none exists), so it is never complete: always `partial`
+ * with reason `numeric-search-incomplete`, possibly with no solutions, and never
+ * `contradiction`.
+ */
+export function numericIncomplete(
+  target: string,
+  equation: EqualityNode,
+  solutions: readonly Solution[],
+  domain: 'real' | 'complex'
+): PartialResult {
+  return Object.freeze({
+    kind: 'partial',
+    target,
+    solutions: Object.freeze([...solutions]),
+    remainder: equation,
+    reason: 'numeric-search-incomplete',
+    scope: createSearchScope(domain, 'partial')
   });
 }
 

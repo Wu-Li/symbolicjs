@@ -96,6 +96,7 @@
     "ExpressionResult",
     "ExpressionStep",
     "ExpressionVerificationResult",
+    "FactorizationCertificate",
     "FiniteSolutions",
     "IdentityResult",
     "IntegerParameter",

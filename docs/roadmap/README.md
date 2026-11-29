@@ -1,6 +1,6 @@
 # symbolicjs feature roadmap (after 0.7.0)
 
-**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is in progress: E2.1 (univariate core) is being implemented; E2.2's solver integration awaits a focused review of its amended contract. E3–E7 are planned.
+**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is in progress: E2.1 (univariate core) and E2.2 (square-free factorization and rational roots in the solver) are done; E2.2b (exact cubic and quartic branches) is next and must land on `main` together with E2.2. E3–E7 are planned.
 
 ## Computational principles review
 

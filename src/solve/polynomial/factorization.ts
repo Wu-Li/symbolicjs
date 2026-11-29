@@ -1,0 +1,495 @@
+// E2.2: exact square-free factorization and rational roots ahead of the degree dispatch.
+import type {MathNode} from 'mathjs';
+import {exactRationalValue} from '../../core/exact-rational.js';
+import {normalizeRadicals} from '../../core/radicals.js';
+import type {ExactRational} from '../../core/exact-rational.js';
+import {rationalRoots, squareFreeDecomposition} from '../../algebra/squarefree.js';
+import {
+  degree as polynomialDegree,
+  derivative,
+  fromRationals,
+  fromSparse,
+  gcd,
+  multiply,
+  power,
+  primitivePart,
+  pseudoDivide,
+  PolynomialWork,
+  PolynomialWorkExceeded,
+  toNode
+} from '../../algebra/univariate.js';
+import type {IntegerPolynomial} from '../../algebra/univariate.js';
+import {classifySolutions} from '../conditions.js';
+import {createSearchScope, DEFAULT_SOLVE_TOLERANCE, limitResult} from '../../solve-types.js';
+import type {
+  Condition,
+  PolynomialConstructionCertificate,
+  Solution,
+  SolveOptions,
+  SolveResult,
+  UnsupportedReason
+} from '../../solve-types.js';
+import type {EqualityNode} from '../../types.js';
+import {NumericPolynomialSolver} from './numeric.js';
+import {contradiction} from './core.js';
+import type {Polynomial} from './core.js';
+
+/** One exact square-free factor with its rational roots removed. */
+interface FactorPiece {
+  readonly multiplicity: number;
+  readonly roots: readonly ExactRational[];
+  /** The primitive cofactor left after the rational roots (degree 0 when none). */
+  readonly remaining: IntegerPolynomial;
+}
+
+/** The stage's outcome: a result, or the reason the pre-E2.2 path takes over. */
+export interface StageOutcome {
+  readonly result?: SolveResult;
+  /** Recorded as a diagnostics step when the pre-E2.2 path takes over. */
+  readonly skipped?: 'rational-root-search-skipped' | 'factorization-check-failed';
+}
+
+const NOT_RATIONAL: StageOutcome = Object.freeze({});
+
+function samePolynomial(left: IntegerPolynomial, right: IntegerPolynomial): boolean {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+export abstract class FactorizationPolynomialSolver extends NumericPolynomialSolver {
+  /**
+   * Splits an exactly rational residual into Yun factors, takes every rational
+   * root exactly, routes each remaining factor by domain and degree, and
+   * composes the statuses (E2.2). Returns no result when a coefficient is not an
+   * exact rational, when the rational-root search is skipped, or when the
+   * independent reconstruction check fails: the pre-E2.2 path then runs on the
+   * original residual.
+   */
+  protected factorizationStage(
+    equation: EqualityNode,
+    target: string,
+    residual: Polynomial,
+    degree: number,
+    domainConditions: readonly Condition[],
+    options: SolveOptions | undefined,
+    complexDomain: boolean
+  ): StageOutcome {
+    const values: ExactRational[] = [];
+    for (let index = 0; index <= degree; index += 1) {
+      const value = exactRationalValue(residual.get(index) ?? this.constant(0));
+      if (!value) {
+        return NOT_RATIONAL;
+      }
+      values.push(value);
+    }
+    const work = new PolynomialWork(this.context.limits.polynomialWork);
+    let pieces: readonly FactorPiece[] | 'skipped' | 'mismatch';
+    try {
+      pieces = this.#exactPieces(fromRationals(values).primitive, work);
+    } catch (error) {
+      if (error instanceof PolynomialWorkExceeded) {
+        return Object.freeze({result: limitResult(target, 'polynomial-work')});
+      }
+      throw error;
+    }
+    if (pieces === 'skipped') {
+      return Object.freeze({skipped: 'rational-root-search-skipped'});
+    }
+    if (pieces === 'mismatch') {
+      return Object.freeze({skipped: 'factorization-check-failed'});
+    }
+    return this.#compose(equation, target, pieces, domainConditions, options, complexDomain);
+  }
+
+  /** Yun, the rational-root search and the independent invariant (B4). */
+  #exactPieces(
+    primitive: IntegerPolynomial,
+    work: PolynomialWork
+  ): readonly FactorPiece[] | 'skipped' | 'mismatch' {
+    const factors = squareFreeDecomposition(primitive, work);
+    // B4: f = prod a_i^i exactly, each a_i square-free, pairwise coprime.
+    const rebuilt = factors.reduce<IntegerPolynomial>(
+      (product, {factor, multiplicity}) => multiply(product, power(factor, multiplicity, work), work),
+      [1n]
+    );
+    if (!samePolynomial(primitivePart(rebuilt, work), primitivePart(primitive, work))) {
+      return 'mismatch';
+    }
+    for (let index = 0; index < factors.length; index += 1) {
+      const factor = factors[index]!.factor;
+      if (polynomialDegree(gcd(factor, derivative(factor, work), work)) !== 0) {
+        return 'mismatch';
+      }
+      for (let other = index + 1; other < factors.length; other += 1) {
+        if (polynomialDegree(gcd(factor, factors[other]!.factor, work)) !== 0) {
+          return 'mismatch';
+        }
+      }
+    }
+    const pieces: FactorPiece[] = [];
+    for (const {factor, multiplicity} of factors) {
+      const found = rationalRoots(factor, work);
+      if (!found.complete) {
+        return 'skipped';
+      }
+      pieces.push(Object.freeze({multiplicity, roots: found.roots, remaining: found.remaining}));
+    }
+    return Object.freeze(pieces);
+  }
+
+  #compose(
+    equation: EqualityNode,
+    target: string,
+    pieces: readonly FactorPiece[],
+    domainConditions: readonly Condition[],
+    options: SolveOptions | undefined,
+    complexDomain: boolean
+  ): StageOutcome {
+    const tolerance = options?.tolerance ?? DEFAULT_SOLVE_TOLERANCE;
+    const nodes = this.dependencies.symbolicKernel.symbolic.nodes;
+    const exactNode = (value: ExactRational) => toNode(fromRationals([value]), target, nodes);
+    const solutions: Solution[] = [];
+    let gap: UnsupportedReason | null = null;
+    const components: SolveResult[] = [];
+
+    // Distinct rational roots are branches, as for every other construction.
+    const rootCount = pieces.reduce((count, piece) => count + piece.roots.length, 0);
+    if (rootCount > 1) {
+      this.limit ??= this.context.consume('branches', rootCount);
+      if (this.limit) {
+        return Object.freeze({result: this.limit});
+      }
+    }
+    for (const piece of pieces) {
+      for (const root of piece.roots) {
+        this.limit ??= this.context.consume('candidates');
+        if (this.limit) {
+          return Object.freeze({result: this.limit});
+        }
+        const candidate = exactNode(root);
+        const solution = this.solution(equation, target, candidate, domainConditions, tolerance);
+        if (solution) {
+          solutions.push(Object.freeze(piece.multiplicity > 1 ? {...solution, multiplicity: piece.multiplicity} : solution));
+        } else if (!this.#exactlyRejected(equation, target, candidate, domainConditions, complexDomain)) {
+          // An exact root of the residual that is neither accepted nor exactly
+          // rejected: no claim rests on it, the pre-E2.2 path decides.
+          return Object.freeze({skipped: 'factorization-check-failed'});
+        }
+      }
+      const factorDegree = polynomialDegree(piece.remaining);
+      if (factorDegree < 1) {
+        continue;
+      }
+      const factorResidual: Polynomial = new Map(piece.remaining.map((coefficient, index) =>
+        [index, exactNode({numerator: coefficient, denominator: 1n})]
+      ));
+      const component = this.#routeFactor(
+        equation,
+        target,
+        factorResidual,
+        piece.remaining,
+        factorDegree,
+        domainConditions,
+        options,
+        complexDomain
+      );
+      if (component === null) {
+        // A domain condition at an exact complex root could not be decided
+        // exactly: no claim rests on the stage, the pre-E2.2 path decides.
+        return Object.freeze({skipped: 'factorization-check-failed'});
+      }
+      if (component.kind === 'limit') {
+        return Object.freeze({result: component});
+      }
+      components.push(component);
+      const factorNode = toNode(fromRationals(piece.remaining.map((numerator) => ({numerator, denominator: 1n}))), target, nodes);
+      if (component.kind === 'unsupported') {
+        gap ??= component.reason;
+        continue;
+      }
+      if (component.kind !== 'finite' && component.kind !== 'partial') {
+        // contradiction (an exactly decided empty real quadratic) or another
+        // exact kind: no roots from this factor.
+        continue;
+      }
+      for (const solution of component.solutions) {
+        solutions.push(Object.freeze({
+          ...solution,
+          // A simple root keeps its owner's shape (multiplicity only when stated).
+          ...(piece.multiplicity > 1 || solution.multiplicity !== undefined ? {multiplicity: piece.multiplicity} : {}),
+          ...(solution.certificate ? {certificate: this.#wrap(solution.certificate, factorNode, piece.multiplicity)} : {})
+        }));
+      }
+      if (component.kind === 'partial') {
+        // Coverage reasons are gaps; a proof reason (verification-inconclusive,
+        // degenerate-case-excluded) is reclassified from the solutions below.
+        if (component.reason !== 'verification-inconclusive' &&
+          component.reason !== 'degenerate-case-excluded') {
+          gap ??= component.reason;
+        }
+      }
+    }
+
+    // R7: with nothing accepted, a single unsupported factor keeps its own shape.
+    if (solutions.length === 0 && components.length === 1 && components[0]!.kind === 'unsupported') {
+      return Object.freeze({result: components[0]!});
+    }
+    const ordered = this.#ordered(solutions, complexDomain);
+    const domain = complexDomain ? 'complex' : 'real';
+    if (gap !== null) {
+      return Object.freeze({result: Object.freeze({
+        kind: 'partial',
+        target,
+        solutions: Object.freeze(ordered),
+        remainder: equation,
+        reason: gap,
+        scope: createSearchScope(domain, 'partial')
+      })});
+    }
+    if (ordered.length === 0) {
+      return Object.freeze({result: contradiction(target, domainConditions)});
+    }
+    return Object.freeze({result: classifySolutions({
+      target,
+      equation,
+      solutions: Object.freeze(ordered),
+      ...(complexDomain ? {scope: createSearchScope('complex', 'complete')} : {})
+    })});
+  }
+
+  /** Routes one exact square-free factor (B1, B6). */
+  #routeFactor(
+    equation: EqualityNode,
+    target: string,
+    factor: Polynomial,
+    coefficients: IntegerPolynomial,
+    degree: number,
+    domainConditions: readonly Condition[],
+    options: SolveOptions | undefined,
+    complexDomain: boolean
+  ): SolveResult | null {
+    if (degree === 1) {
+      // Unreachable: the rational-root search removes every linear factor.
+      throw new RangeError('A linear factor survived the rational-root search');
+    }
+    if (complexDomain ? degree === 2 : degree <= 4) {
+      const limit = this.context.checkPolynomialDegree(degree);
+      if (limit) {
+        return limit;
+      }
+      if (complexDomain) {
+        return this.#exactComplexQuadratic(equation, target, coefficients, domainConditions);
+      }
+      return degree === 2
+        ? this.quadraticSolutions(equation, target, factor, domainConditions, options)
+        : degree === 3
+          ? this.cubicSolutions(equation, target, factor, domainConditions, options)
+          : this.quarticSolutions(equation, target, factor, domainConditions, options);
+    }
+    const limit = this.context.checkNumericPolynomialDegree(degree);
+    if (limit) {
+      return limit;
+    }
+    return this.numericPolynomialSolutions(equation, target, factor, degree, domainConditions, options);
+  }
+
+  /**
+   * Both roots of an exact square-free quadratic q = c2 x^2 + c1 x + c0 over C,
+   * as re ± im i with exact rational parts and reduced radicals. Each is a root of
+   * the residual by construction, and the two account for the factor's degree.
+   *
+   * Domain conditions are decided exactly, not by the condition kernel, whose
+   * sign reasoning is real-domain (it would read `i` as a real symbol and
+   * discharge nonzero(i^2 + 1)). q has no rational root, so it is irreducible over
+   * Q: a root of q is a root of an exactly rational P exactly when q divides P,
+   * and then so is the other root. So each nonzero(P) on the target is decided by
+   * the exact remainder of P mod q. Returns null when a condition on the target is
+   * not of that form; target-free conditions are carried on the solutions.
+   */
+  #exactComplexQuadratic(
+    equation: EqualityNode,
+    target: string,
+    [c0, c1, c2]: IntegerPolynomial,
+    domainConditions: readonly Condition[]
+  ): SolveResult | null {
+    const nodes = this.dependencies.symbolicKernel.symbolic.nodes;
+    const algebra = this.dependencies.symbolicKernel.symbolic.algebra;
+    const kernel = this.dependencies.symbolicKernel;
+    // Target-free conditions (on parameters) are carried on the solutions.
+    const kept = domainConditions.filter((condition) => !algebra.dependsOn(condition.expression, [target]));
+    // Conditions on the target come from the equation itself: the condition
+    // kernel's definedness and normalization are real-domain judgments (they drop
+    // nonzero(x^2 + 1)), so every divisor is collected from the tree.
+    const divisors = this.#divisors([equation.lhs, equation.rhs], target);
+    if (!divisors) {
+      return null;
+    }
+    for (const divisor of divisors) {
+      const view = algebra.polynomial(divisor, {
+        generators: [target],
+        domain: 'complex',
+        mode: 'conditional',
+        algebraLimits: this.algebraLimits()
+      });
+      const polynomial = view.kind === 'view' ? fromSparse(view.view.terms) : null;
+      if (!polynomial) {
+        return null;
+      }
+      if (pseudoDivide(polynomial.primitive, [c0!, c1!, c2!]).remainder.length === 0) {
+        // q divides the divisor: both roots make it vanish, both are rejected exactly.
+        return contradiction(target, domainConditions);
+      }
+    }
+    const conditions = kernel.normalizeConditions(kept);
+    if (conditions.contradictory) {
+      return contradiction(target, domainConditions);
+    }
+    const exact = (numerator: bigint, denominator: bigint) =>
+      toNode(fromRationals([{numerator, denominator}]), target, nodes);
+    const discriminant = c1! * c1! - 4n * c2! * c0!;
+    const twiceLeading = 2n * c2!;
+    // re = -c1 / (2 c2); the radical part is sqrt(|D|) / (2 c2).
+    const real = exact(-c1!, twiceLeading);
+    const radical = normalizeRadicals(
+      this.operator('/', 'divide', [
+        this.function('sqrt', [exact(discriminant < 0n ? -discriminant : discriminant, 1n)]),
+        exact(twiceLeading, 1n)
+      ]),
+      nodes
+    );
+    const imaginaryUnit = new this.dependencies.SymbolNode('i');
+    const part = discriminant < 0n ? this.operator('*', 'multiply', [radical, imaginaryUnit]) : radical;
+    let values: MathNode[];
+    if (c1 === 0n && discriminant < 0n) {
+      // Pure imaginary ±r i. MathJS evaluates -(r i) and -i with a -0 real part;
+      // complex values promise normalized zero components, so the negative root
+      // is -i * r (negation before the real factor), or the exact constant -i.
+      const unit = exactRationalValue(radical);
+      const isUnit = unit !== null && unit.numerator === 1n && unit.denominator === 1n;
+      values = isUnit
+        ? [new this.dependencies.ConstantNode(this.dependencies.complex(0, -1) as never), imaginaryUnit]
+        : [
+          this.operator('*', 'multiply', [this.operator('-', 'unaryMinus', [imaginaryUnit]), radical]),
+          normalizeRadicals(part, nodes)
+        ];
+    } else {
+      values = (c1 === 0n ? [this.negateNode(part), part] : [
+        this.operator('-', 'subtract', [real, part]),
+        this.operator('+', 'add', [real, part])
+      ]).map((value) => normalizeRadicals(value, nodes));
+    }
+    this.limit ??= this.context.consume('branches', values.length);
+    if (this.limit) {
+      return this.limit;
+    }
+    const solutions: Solution[] = [];
+    for (const value of values) {
+      this.limit ??= this.context.consume('candidates');
+      if (this.limit) {
+        return this.limit;
+      }
+      solutions.push(Object.freeze({
+        value,
+        conditions: conditions.conditions,
+        exact: true,
+        verification: Object.freeze({status: 'proven', evidence: Object.freeze({method: 'construction'})})
+      }));
+    }
+    return Object.freeze({kind: 'finite', target, solutions: Object.freeze(solutions), scope: createSearchScope('complex', 'complete')});
+  }
+
+  /**
+   * Every divisor in the trees that depends on the target: the right side of a
+   * division and the base of a negative integer power. Null when the target
+   * occurs under a function or a non-integer power, whose domain is not a
+   * divisor condition.
+   */
+  #divisors(roots: readonly MathNode[], target: string): MathNode[] | null {
+    const algebra = this.dependencies.symbolicKernel.symbolic.algebra;
+    const divisors: MathNode[] = [];
+    let supported = true;
+    for (const root of roots) {
+      root.traverse((node) => {
+        if (!supported || !algebra.dependsOn(node, [target])) {
+          return;
+        }
+        if (node.type === 'FunctionNode') {
+          supported = false;
+          return;
+        }
+        if (node.type !== 'OperatorNode') {
+          return;
+        }
+        const operator = node as unknown as {fn: string; args: MathNode[]};
+        if (operator.fn === 'divide') {
+          if (algebra.dependsOn(operator.args[1]!, [target])) {
+            divisors.push(operator.args[1]!);
+          }
+        } else if (operator.fn === 'pow') {
+          const exponent = exactRationalValue(operator.args[1]!);
+          if (!exponent || exponent.denominator !== 1n) {
+            supported = false;
+          } else if (exponent.numerator < 0n) {
+            divisors.push(operator.args[0]!);
+          }
+        }
+      });
+    }
+    return supported ? divisors : null;
+  }
+
+  /** Whether substitution makes the domain conditions exactly contradictory. */
+  #exactlyRejected(
+    equation: EqualityNode,
+    target: string,
+    candidate: MathNode,
+    domainConditions: readonly Condition[],
+    complexDomain: boolean
+  ): boolean {
+    const kernel = this.dependencies.symbolicKernel;
+    const substitute = (node: MathNode) => kernel.substitute(node, target, candidate);
+    // In the complex domain only nonzero and defined requirements apply, as for
+    // the engine's own domain conditions.
+    const applicable = (conditions: readonly Condition[]) => complexDomain
+      ? conditions.filter((condition) => condition.kind === 'nonzero' || condition.kind === 'defined')
+      : conditions;
+    return kernel.normalizeConditions(applicable([
+      ...domainConditions.map((condition) => kernel.condition(condition.kind, substitute(condition.expression))),
+      ...kernel.conditionsForDefinedness(substitute(equation.lhs)),
+      ...kernel.conditionsForDefinedness(substitute(equation.rhs))
+    ])).contradictory;
+  }
+
+  #wrap(
+    certificate: PolynomialConstructionCertificate,
+    factor: MathNode,
+    multiplicity: number
+  ): PolynomialConstructionCertificate {
+    return certificate.kind === 'factorization'
+      ? certificate
+      : Object.freeze({kind: 'factorization', factor, multiplicity, inner: certificate});
+  }
+
+  /** Real roots by value, complex roots by (re, im); ties keep the first. */
+  #ordered(solutions: readonly Solution[], complexDomain: boolean): Solution[] {
+    const key = (solution: Solution): [number, number] => {
+      try {
+        const value: unknown = solution.value.compile().evaluate();
+        if (typeof value === 'number') return [value, 0];
+        if (value && typeof value === 'object' && 're' in value && 'im' in value) {
+          return [Number((value as {re: unknown}).re), Number((value as {im: unknown}).im)];
+        }
+        return [Number(value), 0];
+      } catch {
+        return [Number.NaN, 0];
+      }
+    };
+    const keyed = solutions.map((solution) => ({solution, key: key(solution)}));
+    keyed.sort((left, right) => {
+      const [leftRe, leftIm] = left.key;
+      const [rightRe, rightIm] = right.key;
+      if (leftRe !== rightRe && !(Number.isNaN(leftRe) || Number.isNaN(rightRe))) return leftRe - rightRe;
+      return complexDomain && leftIm !== rightIm ? leftIm - rightIm : 0;
+    });
+    return keyed.map((entry) => entry.solution);
+  }
+}

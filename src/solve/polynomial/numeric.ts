@@ -1,6 +1,6 @@
 // Numeric polynomial roots through the numeric polynomial engine (degree > 4 and complex numeric).
 import {NumericPolynomialEngine} from '../../numeric-polynomial.js';
-import {createSearchScope, DEFAULT_SOLVE_TOLERANCE, unsupportedResult} from '../../solve-types.js';
+import {DEFAULT_SOLVE_TOLERANCE, unsupportedResult} from '../../solve-types.js';
 import type {
   Condition,
   Solution,
@@ -9,7 +9,7 @@ import type {
 } from '../../solve-types.js';
 import type {EqualityNode} from '../../types.js';
 import {QuarticPolynomialSolver} from './quartic.js';
-import {contradiction} from './core.js';
+import {numericIncomplete} from './core.js';
 import type {Polynomial} from './core.js';
 
 export abstract class NumericPolynomialSolver extends QuarticPolynomialSolver {
@@ -45,8 +45,9 @@ export abstract class NumericPolynomialSolver extends QuarticPolynomialSolver {
           (1 + Math.abs(root.value.re))
       )
     );
+    const domain = complexDomain ? 'complex' : 'real';
     if (eligibleRoots.length === 0) {
-      return contradiction(target, domainConditions);
+      return numericIncomplete(target, equation, [], domain);
     }
     const solutions: Solution[] = [];
     for (const root of eligibleRoots) {
@@ -109,37 +110,12 @@ export abstract class NumericPolynomialSolver extends QuarticPolynomialSolver {
         }));
       }
     }
-    if (solutions.length === 0) {
-      return contradiction(target, domainConditions);
-    }
-    if (complexDomain) {
-      const complete = solutions.reduce(
-        (sum, solution) => sum + (solution.multiplicity ?? 1),
-        0
-      ) === degree;
-      if (!complete) {
-        return Object.freeze({
-          kind: 'partial',
-          target,
-          solutions: Object.freeze(solutions),
-          remainder: equation,
-          reason: 'verification-inconclusive',
-          scope: createSearchScope('complex', 'partial')
-        });
-      }
-      return Object.freeze({
-        kind: 'finite',
-        target,
-        solutions: Object.freeze(solutions),
-        scope: createSearchScope('complex', 'complete')
-      });
-    }
-    return Object.freeze({
-      kind: 'finite',
-      target,
-      solutions: Object.freeze(solutions.sort((left, right) =>
+    // Aberth always yields `degree` approximations, so a degree count over
+    // numeric roots proves nothing: the result is never complete (E2.2).
+    return numericIncomplete(target, equation, complexDomain
+      ? solutions
+      : solutions.sort((left, right) =>
         this.numericValue(left.value)! - this.numericValue(right.value)!
-      ))
-    });
+      ), domain);
   }
 }

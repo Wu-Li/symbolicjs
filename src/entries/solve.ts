@@ -50,6 +50,7 @@ export type {
   CubicConstructionBranch,
   CubicConstructionCertificate,
   ExcludedCase,
+  FactorizationCertificate,
   FiniteSolutions,
   IdentityResult,
   IntegerParameter,

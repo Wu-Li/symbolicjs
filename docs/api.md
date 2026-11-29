@@ -125,7 +125,11 @@ and a verification result. Numeric cubic and quartic roots are approximate;
 symbolic linear, quadratic, cubic, and quartic expressions are exact. Symbolic
 cubic and quartic solutions expose frozen construction certificates containing
 their original coefficients, depressed-polynomial coefficients, and selected
-construction branch.
+construction branch. A construction applied to one exact square-free factor of
+a rational polynomial is wrapped in a `factorization` certificate,
+`{kind: 'factorization', factor, multiplicity, inner}`, where `factor` is the
+primitive integer factor the inner construction solved and `multiplicity` is the
+multiplicity of each of its roots in the input (see *Exact factorization*).
 
 ## Conditions and generic solutions
 
@@ -300,7 +304,44 @@ console.log(result.diagnostics?.steps);
 Diagnostics are immutable and disabled by default. Limits cover input nodes,
 symbolic and numeric polynomial degree, rewrite steps, traversal depth, branches,
 candidates, brackets, parametric families, symbolic expression size, function
-evaluations, interval subdivisions, numeric iterations, and total work.
+evaluations, interval subdivisions, numeric iterations, total work, and exact
+polynomial work (`polynomialWork`, default 5,000,000 limb-weighted coefficient
+operations per polynomial solve, charged only there and not to `totalWork`).
+
+## Exact factorization
+
+A polynomial whose coefficients are all exact rationals is first made primitive
+and square-free (Yun's decomposition), and every rational root is found exactly
+by the rational root theorem, with its exact multiplicity. Each remaining
+square-free factor is then routed by domain and degree:
+
+- real domain: a quadratic factor to the quadratic formula, with the
+  discriminant's sign decided exactly; cubic and quartic factors to the cubic and
+  quartic owners; degree five and above to the numeric engine;
+- complex domain: a quadratic factor to exact `re ± im*i` roots; degree three and
+  above to the numeric engine.
+
+`limits.polynomialDegree` gates factors routed to the formulas, and
+`limits.numericPolynomialDegree` gates factors routed to the numeric engine, so
+`(x-1)^40 = 0` is solved exactly. Every candidate is verified against the
+original equation, so denominator exclusions still apply. A result is complete
+only when every root is accounted for exactly. A numeric root search is never
+complete, in either domain: it returns `partial` with reason
+`numeric-search-incomplete`, possibly with no solutions, and never
+`contradiction`. Caller assumptions never promote such a result.
+
+In a Number instance a decimal coefficient is read as the shortest decimal it
+prints as (`0.1` is 1/10), so `0.1*x = 0.3` gives exactly `3`. The rational-root
+search uses fixed bounds (trial division to 10^6, at most 100,000 candidates).
+When a bound is reached the search is skipped, the previous degree dispatch
+answers, and with `diagnostics: true` a step with outcome
+`rational-root-search-skipped` records it. Exhausting `polynomialWork` returns
+`limit` with `polynomial-work`, never a partly deflated answer.
+
+Real cubic and quartic factors are currently solved numerically and are therefore
+`partial`; exact branch decisions for rational cubic and quartic factors are
+planned next. Factorization into irreducible factors of degree two and above is
+planned; until then only rational roots are split off.
 
 ## Bounded numeric fallback
 
@@ -321,12 +362,14 @@ const result = math.solveEquation('x^4 + 1 =:= 0', 'x', {
 ```
 
 Complex solving is opt-in and currently applies only to finite polynomial root
-sets. Numeric real-coefficient polynomials from degree two through
-`limits.numericPolynomialDegree` use the simultaneous root engine and return
-every distinct complex value with multiplicity. Results use configured MathJS
-complex values, canonical real-then-imaginary ordering, normalized zero
-components, residual verification, and `scope: {domain: 'complex',
-completeness: 'complete'}`.
+sets. Rational roots and quadratic factors of exactly rational polynomials are
+exact and complete (see *Exact factorization*). Other numeric real-coefficient
+polynomials and factors, through `limits.numericPolynomialDegree`, use the
+simultaneous root engine, which returns approximations with multiplicity. Such a
+result is `partial` with reason `numeric-search-incomplete` and
+`scope: {domain: 'complex', completeness: 'partial'}`: the engine always yields
+as many approximations as the degree, so their count proves nothing. Results use
+configured MathJS complex values and canonical real-then-imaginary ordering.
 
 Symbolic-coefficient quadratics return both exact formula branches with a
 nonzero leading-coefficient condition and partial scope, since coefficient
@@ -341,16 +384,19 @@ transcendental families and interval searches return `unsupported-domain`.
 - Square root, exponential, logarithm, and absolute value isolation.
 - Rational normalization with denominator exclusions.
 - Symbolic affine and quadratic equations.
-- Numeric-coefficient cubics with real roots.
+- Exact rational roots with multiplicity for exactly rational polynomials of any
+  degree (see *Exact factorization*).
+- Numeric-coefficient cubics with real roots (approximate, `partial`).
 - Conditional exact real roots for target-free symbolic-coefficient cubics,
   including repeated-root and three-real-root discriminant branches.
-- Complete numeric real roots and conditional exact symbolic real roots for
+- Approximate numeric real roots (`partial`) and conditional exact symbolic real roots for
   quartics, with compact biquadratic reduction before Ferrari construction.
-- Verified real roots of numeric-coefficient polynomials above degree four via a
+- Approximate real roots (`partial`) of numeric-coefficient polynomials above degree four via a
   bounded simultaneous complex-root iteration. The default numeric degree limit is
   32; callers may raise `limits.numericPolynomialDegree` and `limits.candidates`
   for tested workloads through degree 100.
-- Complete finite complex roots of numeric real-coefficient polynomials, including
+- Finite complex roots of numeric real-coefficient polynomials, exact and complete
+  for rational and quadratic factors and otherwise approximate and `partial`, including
   multiplicity, when `domain: 'complex'` is explicit; symbolic quadratics expose
   conditional exact formula branches.
 - Complete real parametric families for isolated `sin`, `cos`, `tan`, `sec`,

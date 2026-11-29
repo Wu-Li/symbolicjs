@@ -173,13 +173,19 @@ export function defaultSolverStrategies(
       declines: (result, input, state) => result.kind === 'unsupported' &&
         (state.partials.length > 0 || Boolean(input.options?.numericFallback)),
       traceRule: (result) => {
-        if (result.kind !== 'finite' || !result.solutions.some((solution) => !solution.exact)) {
+        if ((result.kind !== 'finite' && result.kind !== 'partial') ||
+          !result.solutions.some((solution) => !solution.exact)) {
           return 'rational-polynomial';
         }
         if (result.solutions.some((solution) => solution.verification.evidence?.method === 'residual')) {
           return 'numeric-polynomial';
         }
-        return result.solutions.some((solution) => solution.certificate?.kind === 'quartic')
+        return result.solutions.some((solution) => {
+          const certificate = solution.certificate?.kind === 'factorization'
+            ? solution.certificate.inner
+            : solution.certificate;
+          return certificate?.kind === 'quartic';
+        })
           ? 'numeric-quartic'
           : 'numeric-cubic';
       },
