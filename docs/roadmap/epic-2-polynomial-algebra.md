@@ -637,18 +637,122 @@ results are frozen.
 
 ### E2.4 Factorization over the rationals
 
-- Hensel lifting of a modular factorization to modulus p^k above the Mignotte
-  bound.
-- Zassenhaus recombination of subsets, bounded by a `factorCombinations` limit,
-  which returns `limit` when exceeded.
-- `factorRational(polynomial)` returns content × [irreducible factor, multiplicity].
-- **Solver integration:** irreducible factors of degree ≤ 4 go to the exact
-  formulas; higher degrees may use approximate candidates. E2.7 certifies real roots only. Preserve per-root evidence and the weakest completeness claim, including in the complex domain.
-- Tests:
-  - Swinnerton-Dyer-style hard cases within the limits;
-  - cyclotomic polynomials;
-  - random products of irreducibles;
-  - verify content, multiplicities and exact reconstruction. A complete factorization also needs an irreducibility argument for each factor (for example exhaustive recombination at a sufficient lift modulus). A product check alone accepts the unfactored input.
+Split (README follow-up 4): **E2.4a** Hensel lifting and Zassenhaus recombination
+(internal `factorRational`, this plan), **E2.4b** solver integration (later, its own plan and
+review, including the public limits `factorPrimes`, `factorCombinations`, `henselSteps` in
+`SolverLimits`, `DEFAULT_SOLVER_LIMITS`, `LimitKind` and `public-api.json`).
+
+#### E2.4a `factorRational` (internal; implemented)
+
+The first review (2026-11-29, `5b68340`) returned *revise* (B1–B6, then one focused pass).
+
+**Measured (S₅, degree 32).** Every tried prime (19, 23, …, 53) gives 16 quadratic factors, so D prunes
+nothing; the chosen prime is 19 with k = 22 (315 Hensel steps of 10,000). With the defaults the call
+returns `limit: 'factor-combinations'` at about 1.99M work units (below `DEFAULT_POLYNOMIAL_WORK`,
+about 75 units per tested subset). With the combination cap raised and unlimited work, S₅ is proved
+irreducible after 21.8M units (about 2 s). S₃ and S₄ complete (36k and 182k units).
+The suite is `test/factor-rational.spec.ts`; `henselLift` and `liftExponent` are exported for the
+independent Hensel-invariant checks.
+
+`src/algebra/factor-rational.ts` (plus the 𝔽ₚ helpers it needs, exported from `modular.ts`:
+`fpMultiply`, `fpDivide`, `fpSubtract`, `fpMonic` as renamed exports of the internal
+operations with their `work` contracts unchanged, and a new `fpExtendedGcd`, tested by its
+Bézout identity). No public export, no solver or bundle change. Module map gains the file.
+
+**Claim (principles 1, 5, 7).** For a nonzero integer polynomial f, `factorRational(f, options)`
+returns `{kind: 'factored', content, factors}`: `content` is the integer content with the sign
+of the leading coefficient; `factors` are distinct primitive polynomials with positive leading
+coefficient, each **irreducible over ℚ**, with multiplicities, sorted by degree and then by
+signed coefficients from the highest degree down; f = content · ∏ factor^multiplicity. Or
+`{kind: 'limit', limit: 'factor-primes' | 'factor-combinations' | 'hensel-steps' | 'polynomial-work'}`,
+never a partial or unverified factorization. The zero polynomial is a `RangeError`.
+
+**Options (B2).** `{factorPrimes = 8, factorCombinations = 4096, henselSteps = 10_000,
+work = new PolynomialWork(DEFAULT_POLYNOMIAL_WORK), seed = DEFAULT_MODULAR_SEED}`. Each count is
+a nonnegative integer (else `RangeError`). An internal `hooks` field (`permuteModularFactors`,
+`forcePrime`) exists for tests only (B6).
+
+**Counter scope (R1).** `factorCombinations` and `henselSteps` count across the whole call, like
+`polynomialWork`: the Hensel pre-check compares (r−1)(k−1) with the steps still left before each
+part is lifted. A boundary test uses two Yun parts that each need recombination, where the combined
+count crosses the cap but neither part does alone.
+
+**Limit precedence (Q2).** The Yun parts are processed in order of multiplicity; every part
+must complete or the whole call is a `limit`, the first one encountered in that fixed order.
+
+**Algorithm.**
+1. Content and sign; Yun decomposition (E2.2 core).
+2. A part of degree 1 is irreducible. Otherwise (B2) `factorPrimes = 0` is `limit:
+   'factor-primes'`; a bounded search returns the good primes found (`goodPrimes`, up to
+   `factorPrimes`; fewer than requested is allowed); none at all is `limit: 'factor-primes'`.
+   `factorModP` with the fixed seed for each; keep the fewest-factors prime, ties to the
+   smallest p. One modular factor for some prime proves the part irreducible over ℚ (a
+   factorization over ℚ reduces to one over 𝔽ₚ with the same degrees, because p ∤ lc and the
+   reduction is square-free), so stop trying primes early (A2).
+3. *Degree sets (B1, decision 4).* For each tried prime, the set of subset sums of its modular
+   factor degrees; D is their intersection. A factor of the part over ℚ has degree in D.
+   D = {0, n} also proves irreducibility.
+4. *Hensel lifting (B2, B4).* M = p^k with k minimal such that M > 2·|lc(g)|·B, B the Mignotte
+   bound of the part g. Arithmetic mod p^j uses integer polynomials with explicit reduction,
+   never `FpPolynomial`. The monic modular factors form a balanced binary tree. The root lifts
+   g with l = lc(g) (an integer); every child pair lifts its parent's already lifted value with
+   l = 1. Per internal node, the Bézout cofactor t with s·u + t·v = 1 over 𝔽ₚ is computed once.
+   One step is one (internal node, j) lift, j = 1 … k−1, applied level by level: for u, v
+   monic with g ≡ l·u·v (mod p^j), e = (g − l·u·v)/p^j mod p (the division is checked exact),
+   a = (l⁻¹ e t) mod u, b = (l⁻¹ e − v a)/u over 𝔽ₚ; u ← u + p^j a, v ← v + p^j b.
+   Checked invariants: deg a < deg u, deg b < deg v, u and v stay monic. The total (r−1)(k−1)
+   is compared with `henselSteps` before lifting: more is `limit: 'hensel-steps'`.
+5. *Zassenhaus recombination (B1, B3, A1).* Subsets of the remaining modular factors by size
+   s = 1, 2, …, in lexicographic order, while 2s ≤ r′ (the remaining count); at 2s = r′ only
+   subsets containing the first remaining factor are tried (the complement is the same
+   split). A subset is *tested* only if its degree sum is in D. One unit of
+   `factorCombinations` is one tested subset (pruned subsets do not count); the (N+1)-th is
+   `limit: 'factor-combinations'`, even where the next test would succeed. Test: candidate
+   G = pp(sym_M(lc(f′)·∏_S H_i)); then the cheap filter (when f′(0) ≠ 0: reject if G(0) = 0, else require G(0) | f′(0); the
+   lc filter is vacuous and omitted), then a **non-throwing** division `tryExactDivide(f′, G, B)` that returns the
+   quotient or null, aborting at the first inexact step or any quotient coefficient above B (a
+   true quotient divides the part, so it obeys the Mignotte bound). On acceptance: f′ ← f′/G,
+   the subset is removed, and enumeration continues at the same s over the remaining
+   factors (smaller sizes already failed). When 2s > r′ the remainder is irreducible. That
+   exhaustion is the irreducibility argument; it needs M > 2·|lc(g)|·B so every true factor is
+   recovered exactly.
+6. Different Yun parts are coprime, so factors are distinct (asserted, never merged).
+
+**Failure behaviour.** An invariant failure (inexact e, a lifted tree that does not multiply
+back, degree invariants) is a `RangeError`. `PolynomialWorkExceeded` becomes
+`limit: 'polynomial-work'`. Neither returns a factorization.
+
+**Acceptance (independent oracles).**
+1. *Pool multiset.* Random products (fast-check, fixed seed) of a pool known irreducible by
+   theory (Eisenstein: x^n − 2, 3x^4 − 6x + 2... each checked Eisenstein; Φ_n for n ≤ 60 built
+   by exact division), multiplicities ≤ 3, random content and sign: the output multiset
+   equals the selection. Includes x^n − 1 = ∏_{d|n} Φ_d, x·Φ_8, and products of two or more
+   non-monic factors (composite lc) in which an accepted subset of size ≥ 2 precedes further
+   acceptances (exercising the lc(f′) update and the continue path).
+2. *Order and prime independence (B6).* With the hooks, permuting the modular factors and forcing
+   each of the tried primes yields identical output.
+3. *Swinnerton-Dyer.* S₃ and S₄ irreducible (they factor into degree ≤ 2 modulo every prime).
+   For S₅ (degree 32, r = 16 quadratics, 32,767 candidate subsets under the half-size rule (D prunes none: every modular factor is quadratic)), measure: the
+   chosen prime, r, k, Hensel steps against 10,000, `work.used` after lifting, `work.used` per
+   tested subset and at the 4,096th test (must be below `DEFAULT_POLYNOMIAL_WORK`), S₄'s
+   completion work, and the raised-limit S₅ cost. The result that actually fires is pinned; if it
+   is not `factor-combinations` the divisibility filter is improved, not the expectation.
+4. *Hensel invariants.* lc·∏H_i ≡ g (mod p^k), H_i ≡ h_i (mod p), H_i monic of the same degree,
+   p^k > 2·|lc|·B with k minimal (computed independently), for degrees up to 40 and a 2^70
+   coefficient.
+5. *Boundaries.* `factorCombinations` N completes and N−1 is the limit (N measured for a fixed
+   input); `henselSteps` exact boundary; `factorPrimes: 0` on a part of degree ≥ 2; a
+   `polynomialWork` limit and the retry; the limit kind never accompanies factors.
+6. *Representation (principle 3).* Factored vs expanded input; the maps x → −x and the
+   reciprocal xⁿ·f(1/x) (x ∤ f) give the same factors up to the corresponding map and sign
+   normalization; different seeds give identical factors; the same seed gives identical `work.used`.
+7. *Edge cases.* Degree 1, constants (content only), zero (`RangeError`), negative leading
+   coefficient with content, coefficients above 2^53, high multiplicity, x⁴ + 1 (reducible mod
+   every prime), a part with f(0) = 0.
+8. Targeted: `test/factor-rational.spec.ts`, `test/modular.spec.ts`,
+   `test/migration-baseline.spec.ts`, `npm run typecheck`, then the full gate. Coverage of
+   invariant branches is by the hooks or accepted under the global thresholds.
+   Epic-close attribution: Zassenhaus (1969), Hensel, Mignotte, Abbott/Collins.
 
 ### E2.5 Public `expand`, `factor`, `cancel`, `together`, `apart`
 
@@ -882,6 +986,8 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.7b plan (`12127fb`) | symbolicjs `architect`, Claude Code | revise (B1–B4, wording; one more pass) | folded: refine before attaching, separate `enclosure` field, post-pass budget, independent acceptance |
 | 2026-11-29 | E2.7b second pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no third pass) | R1 (`RangeError` isolation) and advisories folded |
 | 2026-11-29 | E2.3 plan (`547ea11`) | symbolicjs `architect`, Claude Code | revise (B1–B7; no further pass if folded) | folded: Musser loop, EDF stop rule, generator policy, prime-selection bound, independent oracles, 2^32−5 evidence, normalization |
+| 2026-11-29 | E2.4a plan (`5b68340`) | symbolicjs `architect`, Claude Code | revise (B1–B6; one focused pass) | folded: degree-sum check, limit semantics, non-throwing division, Hensel tree, hooks, boundary tests |
+| 2026-11-29 | E2.4a focused pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no further pass) | R1 (counters are per call) and advisories folded |
 
 ## Review decisions (binding)
 

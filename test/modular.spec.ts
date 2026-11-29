@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {factorModP, reduceMod, selectPrimes} from '../src/algebra/modular.js';
+import {factorModP, goodPrimes, reduceMod, selectPrimes} from '../src/algebra/modular.js';
 import type {ModularFactorization} from '../src/algebra/modular.js';
 import {exactQuotient, multiply, PolynomialWork, PolynomialWorkExceeded, trim} from '../src/algebra/univariate.js';
 import type {IntegerPolynomial} from '../src/algebra/univariate.js';
@@ -228,5 +228,14 @@ describe('prime selection (E2.3)', () => {
 
   it('charges the search to the work budget', () => {
     expect(() => selectPrimes(trim([-2n, 0n, 1n]), 3, new PolynomialWork(5))).toThrow(PolynomialWorkExceeded);
+  });
+
+  it('goodPrimes returns fewer than requested instead of throwing, and selectPrimes agrees', () => {
+    const f = trim([-2n, 0n, 1n]);
+    expect(goodPrimes(f, 3)).toEqual(selectPrimes(f, 3));
+    expect(goodPrimes(f, 0)).toEqual([]);
+    expect(goodPrimes(f, 20_000).length).toBeLessThan(20_000);
+    expect(() => selectPrimes(f, 20_000)).toThrow(RangeError);
+    expect(() => goodPrimes(trim([4n, -4n, 1n]), 1)).toThrow(RangeError);
   });
 });

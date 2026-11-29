@@ -59,6 +59,7 @@ export function reduceMod(coefficients: readonly bigint[], p: bigint): FpPolynom
 const deg = (f: readonly bigint[]): number => f.length - 1;
 const UNLIMITED = new PolynomialWork(Number.POSITIVE_INFINITY);
 
+export {addMod as fpAdd};
 function addMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWork): FpPolynomial {
   work.charge(Math.max(a.length, b.length) + 1);
   const out: bigint[] = [];
@@ -66,6 +67,7 @@ function addMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWor
   return brand(out);
 }
 
+export {subMod as fpSubtract};
 function subMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWork): FpPolynomial {
   work.charge(Math.max(a.length, b.length) + 1);
   const out: bigint[] = [];
@@ -73,6 +75,7 @@ function subMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWor
   return brand(out);
 }
 
+export {mulMod as fpMultiply};
 function mulMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWork): FpPolynomial {
   if (a.length === 0 || b.length === 0) return brand([]);
   work.charge(a.length * b.length);
@@ -94,6 +97,7 @@ function inverse(value: bigint, p: bigint): bigint {
   return result;
 }
 
+export {makeMonic as fpMonic};
 function makeMonic(f: FpPolynomial, p: bigint, work: PolynomialWork): FpPolynomial {
   if (f.length === 0) return f;
   const lead = f[f.length - 1]!;
@@ -103,6 +107,7 @@ function makeMonic(f: FpPolynomial, p: bigint, work: PolynomialWork): FpPolynomi
   return brand(f.map((c) => (c * factor) % p));
 }
 
+export {divModMod as fpDivide};
 function divModMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWork): {quotient: FpPolynomial; remainder: FpPolynomial} {
   if (b.length === 0) throw new RangeError('Division by the zero polynomial');
   const remainder = [...a];
@@ -126,6 +131,29 @@ function gcdMod(a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWor
     [x, y] = [y, divModMod(x, y, p, work).remainder];
   }
   return makeMonic(x, p, work);
+}
+
+/** s·a + t·b = g over 𝔽ₚ, with g the monic gcd (Bézout cofactors). */
+export function fpExtendedGcd(
+  a: FpPolynomial, b: FpPolynomial, p: bigint, work: PolynomialWork = UNLIMITED
+): {readonly g: FpPolynomial; readonly s: FpPolynomial; readonly t: FpPolynomial} {
+  requireOddPrime(p);
+  let r0 = a; let r1 = b;
+  let s0: FpPolynomial = brand([1n]); let s1: FpPolynomial = brand([]);
+  let t0: FpPolynomial = brand([]); let t1: FpPolynomial = brand([1n]);
+  while (r1.length > 0) {
+    const {quotient, remainder} = divModMod(r0, r1, p, work);
+    [r0, r1] = [r1, remainder];
+    [s0, s1] = [s1, subMod(s0, mulMod(quotient, s1, p, work), p, work)];
+    [t0, t1] = [t1, subMod(t0, mulMod(quotient, t1, p, work), p, work)];
+  }
+  if (r0.length === 0) return Object.freeze({g: r0, s: s0, t: t0});
+  const scale = brand([inverse(r0[r0.length - 1]!, p)]);
+  return Object.freeze({
+    g: makeMonic(r0, p, work),
+    s: mulMod(s0, scale, p, work),
+    t: mulMod(t0, scale, p, work)
+  });
 }
 
 function derivativeMod(f: FpPolynomial, p: bigint, work: PolynomialWork): FpPolynomial {
@@ -296,17 +324,23 @@ function* oddPrimes(): Generator<bigint, void, undefined> {
   }
 }
 
-/**
- * The `count` smallest odd primes p that do not divide the leading coefficient and
- * keep f mod p square-free. f must be primitive, square-free over ℚ and of degree ≥ 1.
- */
-export function selectPrimes(f: IntegerPolynomial, count: number, work: PolynomialWork = UNLIMITED): readonly bigint[] {
+function checkSelectable(f: IntegerPolynomial, work: PolynomialWork): void {
   if (integerDegree(f) < 1) throw new RangeError('Prime selection needs a polynomial of positive degree');
   const content = f.reduce((total, c) => { let a = total < 0n ? -total : total; let b = c < 0n ? -c : c; while (b !== 0n) [a, b] = [b, a % b]; return a; }, 0n);
   if (content !== 1n) throw new RangeError('Prime selection needs a primitive polynomial');
   if (integerDegree(integerGcd(f, integerDerivative(f, work), work)) !== 0) {
     throw new RangeError('Prime selection needs a square-free polynomial');
   }
+}
+
+/**
+ * Up to `count` smallest odd primes that do not divide the leading coefficient and keep
+ * f mod p square-free, searched among the first 10,000 odd primes. Fewer than `count` is
+ * allowed (the caller decides what that means). f must be primitive, square-free over ℚ
+ * and of degree ≥ 1.
+ */
+export function goodPrimes(f: IntegerPolynomial, count: number, work: PolynomialWork = UNLIMITED): readonly bigint[] {
+  checkSelectable(f, work);
   const lead = f[f.length - 1]!;
   const selected: bigint[] = [];
   for (const p of oddPrimes()) {
@@ -315,6 +349,12 @@ export function selectPrimes(f: IntegerPolynomial, count: number, work: Polynomi
     const reduced = reduceMod(f, p);
     if (deg(gcdMod(reduced, derivativeMod(reduced, p, work), p, work)) === 0) selected.push(p);
   }
-  if (selected.length < count) throw new RangeError('Fewer good primes than requested were found');
   return Object.freeze(selected);
+}
+
+/** Exactly `count` such primes, or a `RangeError` when the search list holds fewer. */
+export function selectPrimes(f: IntegerPolynomial, count: number, work: PolynomialWork = UNLIMITED): readonly bigint[] {
+  const selected = goodPrimes(f, count, work);
+  if (selected.length < count) throw new RangeError('Fewer good primes than requested were found');
+  return selected;
 }
