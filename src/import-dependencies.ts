@@ -1,4 +1,5 @@
 import type {MathJsInstance} from 'mathjs';
+import {isSymbolicjsValue} from './core/brand.js';
 import type {SymbolicDependencies} from './dependencies/core.js';
 import type {symbolicjsInstance} from './types.js';
 
@@ -53,6 +54,17 @@ export function importDependencies(
     }
   }
   const namespace = math as unknown as Record<string, unknown>;
+  // A name already on the instance is skipped only when symbolicjs created it
+  // (through importDependencies or a plain math.import); a foreign function of
+  // the same name is never shadowed or silently kept.
+  for (const factory of requested.values()) {
+    if (Object.hasOwn(namespace, factory.fn) && !isSymbolicjsValue(namespace[factory.fn])) {
+      throw new TypeError(
+        `Cannot install symbolicjs "${factory.fn}": the MathJS instance already ` +
+        `defines a different "${factory.fn}"`
+      );
+    }
+  }
   const added = [...requested.values()].filter((factory) => !Object.hasOwn(namespace, factory.fn));
   const known = installed.get(math) ?? new Map<string, Factory>();
   const addedNames = new Set(added.map((factory) => factory.fn));

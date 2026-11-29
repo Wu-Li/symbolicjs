@@ -69,6 +69,11 @@ skips factories already present and re-imports the dispatchers it installed
 solver. It throws rather than silently ignore a new solver when `solveEquation`
 was installed some other way.
 
+`importDependencies` also refuses name collisions. A function already on the
+instance is skipped only when symbolicjs created it (by any install route). A
+foreign function of the same name, such as one a future MathJS version adds, makes
+`importDependencies` throw a `TypeError` instead of being silently kept.
+
 The package declares `"sideEffects": false`, so a bundler also drops unused
 exports of the main entry.
 

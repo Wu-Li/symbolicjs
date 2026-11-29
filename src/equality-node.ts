@@ -1,3 +1,4 @@
+import {brand} from './core/brand.js';
 import {factory} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {EQUALITY_NODE_NAME, EQUALITY_OPERATOR} from './constants.js';
@@ -127,7 +128,7 @@ export const createEqualityNode = factory(
       }
     }
 
-    return EqualityNodeImpl;
+    return brand(EqualityNodeImpl);
   },
   {isClass: true, isNode: true}
 );

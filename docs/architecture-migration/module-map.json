@@ -12,6 +12,7 @@
     {"path":"src/budget.ts","currentRole":"legacy solver adapter over operation-neutral budgets","targetLayer":"core.operation-context","migrationChapter":1,"action":"adapted"},
     {"path":"src/compound-trigonometric.ts","currentRole":"compound trigonometric solving with the shared rule pack, shared linear forms, and hygienic atom binding","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuilt"},
     {"path":"src/constants.ts","currentRole":"equation syntax constants","targetLayer":"integration.equality","migrationChapter":1,"action":"preserve"},
+    {"path":"src/core/brand.ts","currentRole":"brand on values created by symbolicjs factories, used to refuse foreign name collisions at install","targetLayer":"integration.install","migrationChapter":14,"action":"new"},
     {"path":"src/core/assumptions.ts","currentRole":"immutable assumptions and implication closure","targetLayer":"core.assumptions","migrationChapter":2,"action":"new"},
     {"path":"src/core/canonicalize/engine.ts","currentRole":"assumption-aware deterministic MathJS canonicalization","targetLayer":"core.canonicalization","migrationChapter":4,"action":"new"},
     {"path":"src/core/canonicalize/index.ts","currentRole":"canonicalization module boundary","targetLayer":"core.canonicalization","migrationChapter":4,"action":"new"},

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `importDependencies` (and `importsymbolicjs`) now throw a `TypeError` when the
+  MathJS instance already defines a function of the same name that symbolicjs did
+  not create, instead of silently keeping the foreign function. Functions created
+  by symbolicjs, including through a plain `math.import`, are still skipped.
+
 ## 0.7.0 - 2026-11-28
 
 Generic solutions (breaking; see `docs/upgrading-to-0.7.md`):

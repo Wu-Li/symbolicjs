@@ -150,6 +150,24 @@ describe('install groups', () => {
       .toThrow(TypeError);
   });
 
+  it('skips symbolicjs functions installed by a plain math.import', () => {
+    const math = fresh();
+    math.import({...solve.solverBaseDependencies, ...polynomial.polynomialSolveDependencies} as never);
+    // Re-installing groups that overlap the plain import is harmless.
+    expect(() => importDependencies(math, core.coreDependencies, solve.solverBaseDependencies)).not.toThrow();
+    expect(importDependencies(math, core.coreDependencies).solveEquation('x^2 =:= 4', 'x').kind).toBe('finite');
+  });
+
+  it('refuses to shadow or silently keep a foreign function of the same name', () => {
+    const math = fresh();
+    math.import({parseEquation: () => 'foreign'} as never);
+    expect(() => importDependencies(math, core.coreDependencies))
+      .toThrow(/already defines a different "parseEquation"/);
+    // MathJS's own functions are foreign too.
+    const named = {createDerivative: Object.assign(() => () => 0, {fn: 'derivative', dependencies: []})};
+    expect(() => importDependencies(fresh(), named as never)).toThrow(/different "derivative"/);
+  });
+
   it('keeps instances independent', () => {
     expect(importsymbolicjs(fresh()).symbolic).not.toBe(importsymbolicjs(fresh()).symbolic);
   });
