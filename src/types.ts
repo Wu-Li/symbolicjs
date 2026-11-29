@@ -34,6 +34,11 @@ export interface EqualityNodeJSON {
 export interface symbolicjsInstance extends MathJsInstance {
   EqualityNode: EqualityNodeConstructor;
   parseEquation(expression: string): EqualityNode;
+  /** Simplifies under assumptions (real domain); see `docs/api.md`, *refine*. */
+  refine(
+    expression: MathNode | string,
+    options?: import('./core/refine.js').RefineOptions
+  ): import('./core/refine.js').RefineResult;
   equationSymbols(equation: EqualityNode): readonly string[];
   readonly symbolic: SymbolicContext;
   readonly symbolicKernel: SymbolicKernel;

@@ -41,7 +41,7 @@ describe('install groups', () => {
       ...names(solve.solverBaseDependencies),
       ...SOLVERS.flatMap(([, collection]) => names(collection))
     ])].sort());
-    expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'symbolic']);
+    expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
     expect(names(compound.compoundTrigonometricSolveDependencies)).toEqual(expect.arrayContaining([
       'polynomialSolve', 'trigonometricSolve', 'compoundTrigonometricSolve'

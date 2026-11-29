@@ -3,6 +3,7 @@ import {createEquationSymbols} from '../analysis.js';
 import {createSymbolicContext} from '../core/symbolic-context.js';
 import {createEqualityNode} from '../equality-node.js';
 import {createParseEquation} from '../parse-equation.js';
+import {createRefine} from '../core/refine.js';
 
 /**
  * A MathJS dependency collection: an object of `create*` factories holding one
@@ -33,9 +34,15 @@ export const parseEquationDependencies: SymbolicDependencies = {
 
 export const equationSymbolsDependencies: SymbolicDependencies = {createEquationSymbols};
 
-/** Core install: equations, `=:=` parsing, equation symbols, and `math.symbolic`. No solvers. */
+export const refineDependencies: SymbolicDependencies = /* @__PURE__ */ combine(
+  symbolicDependencies,
+  {createRefine}
+);
+
+/** Core install: equations, `=:=` parsing, equation symbols, `math.symbolic` and `refine`. No solvers. */
 export const coreDependencies: SymbolicDependencies = /* @__PURE__ */ combine(
   symbolicDependencies,
+  refineDependencies,
   parseEquationDependencies,
   equationSymbolsDependencies
 );

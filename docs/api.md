@@ -170,6 +170,36 @@ math.solveEquation('x =:= y^2', 'y');
   `solveEquation` dispatches in `'all'` form internally and presents the result
   once.
 
+## refine
+
+`math.refine(expression, options?)` simplifies an expression under assumptions,
+in the real domain, to a bounded fixpoint. It returns the shared
+`ExpressionResult`:
+
+```ts
+math.refine('sqrt(x^2)');                                // abs(x)
+math.refine('sqrt(x^2)', {assumptions: ['x >= 0']});     // x
+math.refine('exp(log(u))');                              // u, conditions [positive u]
+math.refine('(x^(1/2))^2');                              // x, conditions [nonnegative x]
+math.refine('log(a*b)', {expandLogs: true, assumptions: ['a > 0', 'b > 0']});  // log(a) + log(b)
+```
+
+- Each rule is a trusted identity with an exact side condition, listed in
+  `REFINE_RULES`. A rewrite carries the left side's definedness into
+  `conditions`, so the domain never widens.
+- In `conditional` mode (the default), a side condition implied by the left
+  side's own definedness may be returned unproven. A rule whose side condition
+  would narrow the domain (`log(x^2) → 2*log(x)`, `(x^2)^(1/2) → x`, log
+  expansion) applies only when the condition is proven.
+- `abs(u)` becomes `u` or `-u` only when the sign is proven.
+- `strict` mode rewrites only proven cases.
+- `conditions: 'generic'` moves generic nonzero conditions to `assumed`.
+- `limits.refineSteps` (default 500) bounds the rewrites; exhaustion returns
+  `{kind: 'limit', limit: 'refine-steps'}`.
+- The complex domain returns `{kind: 'unsupported', reason: 'complex-domain'}`.
+- `diagnostics: true` lists the applied rules in `steps`.
+- `refine` is part of the `symbolicjs/core` install group.
+
 ## Assumptions
 
 `assumptions` declares facts about the symbols. It takes MathJS relations as

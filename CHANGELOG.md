@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New `math.refine(expression, options?)` simplifies under assumptions in the
+  real domain, for example `sqrt(x^2)` → `abs(x)` (or `x` under `x >= 0`),
+  `exp(log(u))` → `u` with `u > 0`, and `(x^(1/2))^2` → `x` with `x >= 0`.
+  Rewrites never widen or narrow the domain. It returns the new shared
+  `ExpressionResult` type and is part of the `symbolicjs/core` group. See
+  `docs/api.md`, *refine*.
 - Fix `math.symbolic.verifySubstitution` counting samples outside the caller's
   assumptions as counterexamples: with `x > 0` assumed, `y = abs(x)` at `y = x` was
   rejected by the sample `x = -3`. Samples must now satisfy the assumptions, and
