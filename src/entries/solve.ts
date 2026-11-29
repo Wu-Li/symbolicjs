@@ -61,6 +61,7 @@ export type {
   PartialResult,
   PeriodicFamilyCertificate,
   PolynomialConstructionCertificate,
+  RootEnclosure,
   QuarticConstructionBranch,
   QuarticConstructionCertificate,
   RealInterval,

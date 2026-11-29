@@ -3,6 +3,8 @@ import type {MathNode} from 'mathjs';
 import {exactRationalValue} from '../../core/exact-rational.js';
 import {normalizeRadicals} from '../../core/radicals.js';
 import type {ExactRational} from '../../core/exact-rational.js';
+import {isolateRealRoots, refineRootInterval} from '../../algebra/real-roots.js';
+import type {RealRootInterval} from '../../algebra/real-roots.js';
 import {rationalRoots, squareFreeDecomposition} from '../../algebra/squarefree.js';
 import {
   degree as polynomialDegree,
@@ -24,6 +26,7 @@ import {createSearchScope, DEFAULT_SOLVE_TOLERANCE, limitResult} from '../../sol
 import type {
   Condition,
   PolynomialConstructionCertificate,
+  RootEnclosure,
   Solution,
   SolveOptions,
   SolveResult,
@@ -44,6 +47,15 @@ interface FactorPiece {
   readonly remaining: IntegerPolynomial;
 }
 
+/** A numeric-routed real factor and the range of its solutions in the stage's list. */
+interface NumericFactor {
+  readonly factor: IntegerPolynomial;
+  readonly factorNode: MathNode;
+  readonly multiplicity: number;
+  readonly first: number;
+  readonly end: number;
+}
+
 /** The stage's outcome: a result, or the reason the pre-E2.2 path takes over. */
 export interface StageOutcome {
   readonly result?: SolveResult;
@@ -54,6 +66,12 @@ export interface StageOutcome {
 }
 
 const NOT_RATIONAL: StageOutcome = Object.freeze({});
+
+/** Whether a rational value lies in the closed interval [lower, upper]. */
+function within(value: ExactRational, interval: RealRootInterval): boolean {
+  const atLeast = (a: ExactRational, b: ExactRational) => a.numerator * b.denominator >= b.numerator * a.denominator;
+  return atLeast(value, interval.lower) && atLeast(interval.upper, value);
+}
 
 function samePolynomial(left: IntegerPolynomial, right: IntegerPolynomial): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
@@ -156,6 +174,8 @@ export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialS
     const solutions: Solution[] = [];
     let gap: UnsupportedReason | null = null;
     const components: SolveResult[] = [];
+    // Numeric-routed real factors, for the enclosure post-pass (E2.7b).
+    const numericFactors: NumericFactor[] = [];
 
     // Distinct rational roots are branches, as for every other construction.
     const rootCount = pieces.reduce((count, piece) => count + piece.roots.length, 0);
@@ -300,6 +320,7 @@ export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialS
         // exact kind: no roots from this factor.
         continue;
       }
+      const firstSolution = solutions.length;
       for (const solution of component.solutions) {
         solutions.push(Object.freeze({
           ...solution,
@@ -307,6 +328,9 @@ export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialS
           ...(piece.multiplicity > 1 || solution.multiplicity !== undefined ? {multiplicity: piece.multiplicity} : {}),
           ...(solution.certificate ? {certificate: this.#wrap(solution.certificate, factorNode, piece.multiplicity)} : {})
         }));
+      }
+      if (!complexDomain && (!exactRoute || factorDegree >= 3) && solutions.length > firstSolution) {
+        numericFactors.push({factor: remaining, factorNode, multiplicity: piece.multiplicity, first: firstSolution, end: solutions.length});
       }
       if (component.kind === 'partial') {
         // Coverage reasons are gaps; a proof reason (verification-inconclusive,
@@ -317,6 +341,8 @@ export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialS
         }
       }
     }
+
+    this.#attachEnclosures(numericFactors, solutions, tolerance, work, steps, exactNode);
 
     // R7: with nothing accepted, a single unsupported factor keeps its own shape.
     if (solutions.length === 0 && components.length === 1 && components[0]!.kind === 'unsupported') {
@@ -343,6 +369,86 @@ export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialS
       solutions: Object.freeze(ordered),
       ...(complexDomain ? {scope: createSearchScope('complex', 'complete')} : {})
     }), steps: Object.freeze(steps)});
+  }
+
+  /**
+   * E2.7b post-pass. Attaches a certified `enclosure` to numeric solutions that can
+   * be matched one-to-one with the isolating intervals of their factor. It never
+   * changes a value, status or completeness; any failure (budget, invariant)
+   * leaves the solutions exactly as the stage built them.
+   */
+  #attachEnclosures(
+    numericFactors: readonly NumericFactor[],
+    solutions: Solution[],
+    tolerance: number,
+    work: PolynomialWork,
+    steps: string[],
+    exactNode: (value: ExactRational) => MathNode
+  ): void {
+    if (numericFactors.length === 0) {
+      return;
+    }
+    const replacements = new Map<number, Solution>();
+    const notes: string[] = [];
+    try {
+      for (const entry of numericFactors) {
+        const roots = isolateRealRoots(entry.factor, work);
+        const values: (ExactRational | null)[] = [];
+        for (let index = entry.first; index < entry.end; index += 1) {
+          values.push(exactRationalValue(solutions[index]!.value));
+        }
+        if (roots.length !== entry.end - entry.first) {
+          notes.push(`isolation-count-mismatch (certified ${roots.length}, found ${entry.end - entry.first})`);
+        }
+        // Unrefined matching: each value in exactly one closed interval, each interval
+        // holding exactly one value.
+        const holders = new Map<number, number[]>();
+        values.forEach((value, offset) => {
+          if (value === null) return;
+          const inside = roots.flatMap((root, rootIndex) => within(value, root) ? [rootIndex] : []);
+          if (inside.length === 1) {
+            holders.set(inside[0]!, [...(holders.get(inside[0]!) ?? []), offset]);
+          }
+        });
+        for (const [rootIndex, offsets] of holders) {
+          if (offsets.length !== 1) continue;
+          const offset = offsets[0]!;
+          const value = values[offset]!;
+          const magnitude = Math.max(1, Math.abs(Number(value.numerator) / Number(value.denominator)));
+          const exponent = Math.max(-200, Math.floor(Math.log2(tolerance * magnitude)));
+          const width = exponent >= 0
+            ? {numerator: 2n ** BigInt(exponent), denominator: 1n}
+            : {numerator: 1n, denominator: 2n ** BigInt(-exponent)};
+          const refined = refineRootInterval(entry.factor, roots[rootIndex]!, width, work);
+          if (refined.exact) {
+            throw new RangeError('A factor without rational roots reported an exact root');
+          }
+          if (!within(value, refined)) continue;
+          const enclosure: RootEnclosure = Object.freeze({
+            kind: 'isolating-interval',
+            factor: entry.factorNode,
+            multiplicity: entry.multiplicity,
+            lower: exactNode(refined.lower),
+            upper: exactNode(refined.upper)
+          });
+          replacements.set(entry.first + offset, Object.freeze({...solutions[entry.first + offset]!, enclosure}));
+        }
+      }
+    } catch (error) {
+      if (error instanceof PolynomialWorkExceeded) {
+        steps.push('isolation-polynomial-work');
+        return;
+      }
+      if (error instanceof RangeError) {
+        steps.push('isolation-invariant');
+        return;
+      }
+      throw error;
+    }
+    steps.push(...notes);
+    for (const [index, solution] of replacements) {
+      solutions[index] = solution;
+    }
   }
 
   /** Routes one exact square-free factor (B1, B6). */

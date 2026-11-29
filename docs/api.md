@@ -131,6 +131,16 @@ a rational polynomial is wrapped in a `factorization` certificate,
 primitive integer factor the inner construction solved and `multiplicity` is the
 multiplicity of each of its roots in the input (see *Exact factorization*).
 
+A numeric real root of an exactly rational factor (degree 5 and up, and a cubic
+or quartic with no exact route) may carry an `enclosure`,
+`{kind: 'isolating-interval', factor, multiplicity, lower, upper}`. It is a
+certified enclosure of an approximation, not a construction: exactly one real
+root of `factor` lies in `[lower, upper]`, the endpoints are not roots, and the
+solution's `value` lies in the interval, so `|value - root| <= upper - lower`.
+It never changes the value, `exact`, the status or completeness. A root with no
+unique match to an interval, or a result whose isolation exceeded the work
+budget, has no `enclosure` (the diagnostics step records why).
+
 ## Conditions and generic solutions
 
 Like Mathematica's `Solve`, the solvers return the *generic* solution set by

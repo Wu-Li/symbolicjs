@@ -38,6 +38,7 @@ import type {
   EquivalenceCertificate,
   EquivalenceStageRecord,
   PolynomialConstructionCertificate,
+  RootEnclosure,
   VerificationDefinednessPolicy,
   QuarticConstructionCertificate,
   ParametricSolutions,
@@ -107,7 +108,9 @@ declare const parametric: ParametricSolutions;
 declare const cubicCertificate: CubicConstructionCertificate;
 declare const quarticCertificate: QuarticConstructionCertificate;
 declare const polynomialCertificate: PolynomialConstructionCertificate;
+declare const rootEnclosure: RootEnclosure;
 
+void rootEnclosure.lower;
 void EQUALITY_NODE_NAME;
 void EQUALITY_OPERATOR;
 void CIRCULAR_FUNCTIONS.sin;

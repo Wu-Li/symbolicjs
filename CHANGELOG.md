@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Numeric real roots of exactly rational factors can carry an `enclosure`, a
+  certified rational interval with exactly one real root of the factor and the
+  displayed value inside. The new `RootEnclosure` type is exported. Values,
+  `exact`, statuses and completeness are unchanged.
 - Exactly rational polynomials are now made square-free (Yun's decomposition) and
   every rational root is found exactly, with its exact multiplicity, before the
   degree dispatch. `(x-1)^40 = 0` and `x^5 - x = 0` are solved exactly, and rational

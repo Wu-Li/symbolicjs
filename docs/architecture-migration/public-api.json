@@ -130,6 +130,7 @@
     "RewriteSearchState",
     "RewriteStep",
     "RewriteStrategy",
+    "RootEnclosure",
     "ScalarDomain",
     "SearchCompleteness",
     "SearchScope",

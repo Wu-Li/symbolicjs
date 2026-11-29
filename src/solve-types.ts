@@ -153,6 +153,22 @@ interface DiagnosableResult {
   readonly scope?: SearchScope;
 }
 
+/**
+ * A certified enclosure of the exact root that a numeric solution approximates
+ * (E2.7b): exactly one real root of `factor` lies in [lower, upper], the
+ * endpoints are not roots, and the solution's `value` lies in the interval, so
+ * |value − root| ≤ upper − lower. The value stays an approximation.
+ */
+export interface RootEnclosure {
+  readonly kind: 'isolating-interval';
+  /** The exact primitive square-free factor of the equation's polynomial. */
+  readonly factor: MathNode;
+  /** The factor's Yun index: the multiplicity of its roots in the equation. */
+  readonly multiplicity: number;
+  readonly lower: MathNode;
+  readonly upper: MathNode;
+}
+
 export interface Solution {
   readonly value: MathNode;
   readonly conditions: readonly Condition[];
@@ -160,6 +176,7 @@ export interface Solution {
   readonly verification: VerificationResult;
   readonly multiplicity?: number;
   readonly certificate?: PolynomialConstructionCertificate;
+  readonly enclosure?: RootEnclosure;
 }
 
 export interface IntegerParameter {

@@ -88,6 +88,10 @@ explicitly, with the reason. Re-baselines so far:
 - E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
   214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
   216 KB, as the E2 risk register anticipated.
+- E2.7b: the real-root isolation module joined the polynomial solver, growing
+  `base + polynomial` to 218.9 KB, `base + compound-trigonometric` to 238.7 KB and
+  `all` to 254.4 KB. Budgets moved to 221 KB, 241 KB and 257 KB (measurement plus
+  about 1%, the same small margin as E2.2b); other groups are unchanged.
 
 ## When the suites run
 

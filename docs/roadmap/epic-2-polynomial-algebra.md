@@ -678,14 +678,106 @@ reflection `x → −x` compares root sets and multiplicities, not endpoints. Co
 `sturmRealRootCount`. Budget: determinism of intervals and `work.used`, exhaustion then
 retry. Refinement: width met, root stays inside, error cases of B3.
 
-#### E2.7b `isolating-interval` certificate (solver, next commit)
+#### E2.7b Certified enclosures for numeric-routed real roots (solver; revised after review 1)
 
-Specified when E2.7a lands; it will not change a status (a numeric-routed factor stays
-`partial`, E2 decision 2). It adds per-root `isolating-interval` evidence to real
-roots of numeric-routed rational factors without changing the displayed
-approximate value, and an acceptance case where two numeric candidates share an
-interval or one interval has none (the numeric search disagrees with the
-certified count). That plan gets its own review.
+The first review (2026-11-29, `12127fb`) returned *revise* (B1–B4, wording). They are folded below.
+
+**Behaviour.** In the real domain, a numeric-routed rational factor already returns
+approximate solutions in a `partial` result with reason `numeric-search-incomplete`
+(decision 2). E2.7b adds to each such solution that can be matched an **`enclosure`**:
+
+```ts
+interface RootEnclosure {
+  readonly kind: 'isolating-interval';
+  readonly factor: MathNode;       // exact primitive square-free factor, lossless
+  readonly multiplicity: number;   // the factor's Yun index, never taken from the interval
+  readonly lower: MathNode;        // exact rational endpoints, lower < upper
+  readonly upper: MathNode;
+}
+```
+
+- **A separate optional field (B2, option a).** `Solution.enclosure?: RootEnclosure`. It is
+  additive: `certificate` keeps meaning "how an exact value was built" (quartic
+  construction certificates on numeric quartics are untouched, and so is the trace rule
+  `numeric-quartic`); `enclosure` means "certified enclosure of an approximation"
+  (principle 5). `PolynomialConstructionCertificate` and `FactorizationCertificate` do not
+  change. The type is exported from the solve entry.
+- **Public guarantee.** Exactly one real root of `factor` lies in the closed interval
+  [lower, upper], f(lower) and f(upper) are nonzero with opposite signs, and the
+  solution's `value` lies in the interval, so |value − root| ≤ upper − lower. Every
+  attached enclosure is a true enclosure whichever root the numeric search was
+  approximating. There is no `exact` field: the stage removed every rational root, so
+  an exact point cannot occur, and one that does is an invariant failure (no enclosure,
+  step `isolation-invariant`).
+- **No status change** (principles 1, 5). Value, `exact: false`, verification,
+  multiplicity, completeness and the `partial` reason are unchanged. Reasons: the values are
+  approximations, not the roots, and domain and hole conditions at those values were checked
+  in floating point, not exactly (decision 2 requires exact accounting). A one-to-one
+  matching could support a future certified-enclosure completeness tier, which is a
+  separate roadmap entry.
+- **Scope.** Real domain only. Every numeric-routed factor: degree ≥ 5, quartics with no
+  exact route, and a cubic whose exact route is declined under assumptions on the target
+  (all set the same gap). Complex-domain results are untouched.
+
+**Matching and refinement (B1).** After the factor loop, a post-pass (B3) handles each
+numeric-routed factor:
+1. Convert each solution's value to an exact rational through the displayed decimal
+   (`exactRationalValue`, not the binary64 expansion); a symbolic or unconvertible value
+   gets no enclosure.
+2. `isolateRealRoots(factor, work)`.
+3. Choose a width w = tolerance · max(1, |value|) rounded to a dyadic, and refine the
+   interval containing the value with `refineRootInterval`.
+4. Attach only if the value lies in the refined closed interval, in exactly one interval
+   of the factor, and exactly one solution of the factor falls in it. A value on a shared
+   endpoint (in two closed intervals) gets nothing.
+5. A count mismatch (certified roots ≠ numeric solutions) is recorded as the neutral
+   step `isolation-count-mismatch` with both counts; found < certified is expected when
+   conditions filter candidates.
+
+**Failure isolation (R1, principles 7, 8).** The post-pass catches `RangeError` as well as
+`PolynomialWorkExceeded`: any failure inside it leaves the result with no enclosures,
+identical to the pre-E2.7b result, and records step `isolation-invariant` (a test forces
+it with a stubbed isolation that throws).
+
+**Matching order.** Both uniqueness checks use the *unrefined* isolating intervals: the
+value lies in exactly one interval, and exactly one solution of the factor lies in that
+interval; only then is the interval refined. The width is rounded down to a power of two,
+so w ≤ tolerance · max(1, |value|) and the result is reproducible. Acceptance 4 is
+conditional on a numeric (not symbolic) quartic candidate; a symbolic one gets no
+enclosure. Tests also run through public `solve` and `solveDetailed`.
+
+**Budget (B3, principle 8).** The post-pass runs after the loop on the same `work`, with
+whatever budget remains, and catches `PolynomialWorkExceeded` locally: the result without
+enclosures is exactly the pre-E2.7b result, and a step `isolation-polynomial-work`
+records it. No stage-level `limit` can arise from isolation.
+
+**Impact map.** `src/solve-types.ts` (`Solution.enclosure`, `RootEnclosure`),
+`src/entries/solve.ts`, `docs/architecture-migration/public-api.json`,
+`test/public-api.types.ts`, `src/solve/polynomial/factorization.ts` (record numeric-routed
+factors and the post-pass; the `#wrap` signature is untouched), `docs/api.md` (an
+enclosure with an error bound, not a construction), CHANGELOG, snapshots that print
+solutions. `strategies.ts` is unchanged. `base + polynomial` gains `real-roots.ts`
+(re-measure; re-baseline only if exceeded). `real-roots.ts` stays internal.
+
+**Acceptance (B4).**
+1. Independent known answers: `(x^2 − 2)(x^3 − 3)`-style products pinned to the numeric
+   route, and the Eisenstein `x^5 − 4x + 2` (three real roots): enclosure checked by
+   exact squaring or cubing, never by the E2.7a sign rule alone.
+2. On every attached enclosure: width ≤ w, value ∈ [lower, upper], and
+   `countRealRootsIn` = 1.
+3. A stub numeric owner placing a root's approximation just past a shared endpoint:
+   no enclosure, or a refined one that contains the value.
+4. A numeric quartic with an irrational resolvent keeps its construction certificate and
+   the `numeric-quartic` trace, with an added enclosure.
+5. The ordering case `(x^5 − x − 1)(x^3 − 2)^2` with a budget that covers the stage but
+   not isolation: result identical to the pre-E2.7b result, step
+   `isolation-polynomial-work`, and `work.used` deterministic on replay.
+6. A BigNumber instance gets no enclosure or an exact documented conversion.
+7. Scaling the equation by a negative constant, and a renamed target (the `factor`
+   node renames correspondingly); multiplicity: `(x^5 − x − 1)^2` roots carry multiplicity
+   2.
+8. A real factor in a complex-domain equation gets no enclosure; a numerator above 2^53
+   in an endpoint round-trips losslessly.
 
 ## Verification and release
 
@@ -724,6 +816,8 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.2b plan | symbolicjs `architect`, Claude Code | revise (amendments 1–8; 1–3 blocking) | folded; the E2.2 quadratic hole it surfaced fixed in `dfe0cef` |
 | 2026-11-29 | E2.2b focused pass | symbolicjs `architect`, Claude Code | revise (A blocking; B, C) | A remedy (a) taken (no further pass needed per reviewer); B closed-form discriminant; C test constraint; nits 1–6 folded. E2.2b implemented |
 | 2026-11-29 | E2.7a plan (`bdf3ffb`) | symbolicjs `architect`, Claude Code | revise (B1–B6; no further pass if folded as written) | Sturm instead of VCA accepted; split accepted; B1–B6 folded; A1, A3, A4, A6 taken, A2, A5, A7 deferred |
+| 2026-11-29 | E2.7b plan (`12127fb`) | symbolicjs `architect`, Claude Code | revise (B1–B4, wording; one more pass) | folded: refine before attaching, separate `enclosure` field, post-pass budget, independent acceptance |
+| 2026-11-29 | E2.7b second pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no third pass) | R1 (`RangeError` isolation) and advisories folded |
 
 ## Review decisions (binding)
 

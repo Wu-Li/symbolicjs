@@ -55,9 +55,9 @@ const CASES = [
   },
   ...[
     ['isolation', 'isolateEquationDependencies', [], 193_000],
-    ['polynomial', 'polynomialSolveDependencies', [], 216_000],
+    ['polynomial', 'polynomialSolveDependencies', [], 221_000],
     ['trigonometric', 'trigonometricSolveDependencies', [], 190_000],
-    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 236_000],
+    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 241_000],
     ['numeric', 'numericSolveDependencies', [], 186_000]
   ].map(([name, collection, keep, budget]) => ({
     name: `base + ${name}`,
@@ -72,7 +72,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 254_000
+    budget: 257_000
   },
   {
     name: 'main entry, one helper',
