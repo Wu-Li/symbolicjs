@@ -44,6 +44,10 @@
       "types": "./dist/entries/solve.d.ts",
       "import": "./dist/entries/solve.js"
     },
+    "./algebra": {
+      "types": "./dist/entries/algebra.d.ts",
+      "import": "./dist/entries/algebra.js"
+    },
     "./solvers/isolation": {
       "types": "./dist/entries/isolation.d.ts",
       "import": "./dist/entries/isolation.js"

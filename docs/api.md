@@ -383,6 +383,63 @@ rational root, such as `x^4 - x - 1`, stays numeric and `partial`. Factorization
 into irreducible factors of degree two and above is planned; until then only
 rational roots are split off.
 
+## Polynomial algebra: `expand`, `factor`, `cancel`, `together`, `apart`
+
+Install with `symbolicjs/algebra` (`algebraDependencies`, also part of `all`). The group
+needs only the core install; it carries no solver. Every function accepts an expression
+string or a MathJS node and returns the shared expression result:
+
+```ts
+import {all, create} from 'mathjs';
+import {algebraDependencies, importDependencies} from 'symbolicjs/algebra';
+
+const math = importDependencies(create(all), algebraDependencies);
+math.cancel('(x^2-1)/(x-1)');   // value x + 1, assumed: x - 1 ≠ 0
+math.factor('x^6-1');           // (x - 1) * (x + 1) * (x^2 - x + 1) * (x^2 + x + 1)
+math.apart('1/(x^2*(x+1))');    // -1/x + 1/x^2 + 1/(x+1)
+```
+
+| Function | Result |
+|---|---|
+| `expand(e)` | polynomial input expanded (parameters allowed); rational input is `unsupported` (`not-polynomial`) |
+| `factor(e, {variable?})` | lowest terms, then content × irreducible factors with multiplicities over ℚ, numerator and denominator separately |
+| `cancel(e)`, `together(e)` | the single fraction in lowest terms (the same function on rational input) |
+| `apart(e, {variable?})` | polynomial part plus partial fractions over ℚ; irreducible quadratic and higher factors keep polynomial numerators |
+
+`factor`, `cancel`, `together` and `apart` work in one variable (the only free symbol, or
+`variable`) with exact rational coefficients. Two free symbols give `unsupported`
+`multivariate-unsupported` (before any view is built), other coefficients such as `pi`,
+`sqrt(2)` or a parameter give `non-rational-coefficients`, an expression that is not a rational
+function gives `not-polynomial`, `domain: 'complex'` gives `complex-domain`. A result that fails
+its independent exact check is `verification-failed`, never a wrong value.
+
+`value` equals the input wherever every condition holds and the domain is never widened:
+every original denominator, including inner ones, and the combined denominator are
+conditions, and a cancelled factor is recorded as `nonzero`. With `conditions: 'generic'` (the
+default) polynomial `nonzero` conditions are reported in `assumed`; with `'all'` they are in
+`conditions`. `excluded` is never present. Proven `assumptions` remove their conditions. Free
+symbols denote real scalars, as for `refine`. Decimal literals are read as the exact decimal
+(`0.1` is 1/10); integers above 2^53 are emitted losslessly.
+
+Limits (`limits: {...}`; each key exhausts as its own `limit` kind, and a bad value is a
+`RangeError`):
+
+| Key | Default | `limit` kind |
+|---|---|---|
+| `polynomialWork` | 5,000,000 | `polynomial-work` |
+| `factorPrimes` | 8 | `factor-primes` |
+| `factorCombinations` | 4,096 | `factor-combinations` |
+| `henselSteps` | 10,000 | `hensel-steps` |
+| `maximumNodes` | 100,000 | `algebra-nodes` |
+| `maximumDepth` | 1,000 | `algebra-depth` |
+| `maximumDegree` | 128 | `algebra-degree` |
+| `maximumMonomials` | 10,000 | `algebra-monomials` |
+| `maximumConvolutions` | 100,000 | `algebra-convolutions` |
+| `maximumRebuildNodes` | 100,000 | `algebra-rebuild-nodes` |
+
+`ALGEBRA_OPERATION_LIMIT_DEFAULTS` exports these defaults. `factor` and `apart` have no
+fallback: a limit is returned, never a partial factorization.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

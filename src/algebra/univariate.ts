@@ -319,3 +319,115 @@ export function toNode(
   }
   return nodes.parse(terms.length === 0 ? '0' : terms.join(' + ').replaceAll('+ -', '- '));
 }
+
+// ---------------------------------------------------------------------------
+// Polynomials over the rationals (E2.5): dense ascending ExactRational arrays,
+// the zero polynomial the empty array. Charged to the work budget.
+
+export type RationalPolynomial = readonly ExactRational[];
+
+const rationalZero: ExactRational = {numerator: 0n, denominator: 1n};
+
+export function normalizeRational(numerator: bigint, denominator: bigint): ExactRational {
+  return rational(numerator, denominator);
+}
+
+export function trimRational(coefficients: readonly ExactRational[]): RationalPolynomial {
+  let end = coefficients.length;
+  while (end > 0 && coefficients[end - 1]!.numerator === 0n) end -= 1;
+  return Object.freeze(coefficients.slice(0, end));
+}
+
+/** content × primitive as a dense rational polynomial. */
+export function toRationalPolynomial(p: QPolynomial): RationalPolynomial {
+  return trimRational(p.primitive.map((c) => rational(c * p.content.numerator, p.content.denominator)));
+}
+
+export function addRational(a: RationalPolynomial, b: RationalPolynomial, work = UNLIMITED): RationalPolynomial {
+  const length = Math.max(a.length, b.length);
+  work.charge(length);
+  return trimRational(Array.from({length}, (_, i) => {
+    const x = a[i] ?? rationalZero;
+    const y = b[i] ?? rationalZero;
+    return rational(x.numerator * y.denominator + y.numerator * x.denominator, x.denominator * y.denominator);
+  }));
+}
+
+export function scaleRational(a: RationalPolynomial, factor: ExactRational, work = UNLIMITED): RationalPolynomial {
+  work.charge(a.length);
+  return trimRational(a.map((c) => rational(c.numerator * factor.numerator, c.denominator * factor.denominator)));
+}
+
+export function subtractRational(a: RationalPolynomial, b: RationalPolynomial, work = UNLIMITED): RationalPolynomial {
+  return addRational(a, scaleRational(b, {numerator: -1n, denominator: 1n}, work), work);
+}
+
+export function multiplyRational(a: RationalPolynomial, b: RationalPolynomial, work = UNLIMITED): RationalPolynomial {
+  if (a.length === 0 || b.length === 0) return Object.freeze([]);
+  work.charge(a.length * b.length * 2);
+  const out = new Array<ExactRational>(a.length + b.length - 1).fill(rationalZero);
+  for (let i = 0; i < a.length; i += 1) {
+    for (let j = 0; j < b.length; j += 1) {
+      const x = out[i + j]!;
+      const num = a[i]!.numerator * b[j]!.numerator;
+      const den = a[i]!.denominator * b[j]!.denominator;
+      out[i + j] = rational(x.numerator * den + num * x.denominator, x.denominator * den);
+    }
+  }
+  return trimRational(out);
+}
+
+export function equalRational(a: RationalPolynomial, b: RationalPolynomial): boolean {
+  const x = trimRational(a);
+  const y = trimRational(b);
+  return x.length === y.length && x.every((c, i) => c.numerator === y[i]!.numerator && c.denominator === y[i]!.denominator);
+}
+
+/** a = q·b + r with deg r < deg b, over ℚ. */
+export function divideRational(
+  a: RationalPolynomial, b: RationalPolynomial, work = UNLIMITED
+): {readonly quotient: RationalPolynomial; readonly remainder: RationalPolynomial} {
+  const divisor = trimRational(b);
+  if (divisor.length === 0) throw new RangeError('Division by the zero polynomial');
+  let remainder: RationalPolynomial = trimRational(a);
+  const lead = divisor[divisor.length - 1]!;
+  const quotient = new Array<ExactRational>(Math.max(remainder.length - divisor.length + 1, 0)).fill(rationalZero);
+  while (remainder.length >= divisor.length) {
+    const top = remainder[remainder.length - 1]!;
+    const shift = remainder.length - divisor.length;
+    const factor = rational(top.numerator * lead.denominator, top.denominator * lead.numerator);
+    quotient[shift] = factor;
+    const term = new Array<ExactRational>(shift).fill(rationalZero).concat(divisor.map((c) =>
+      rational(c.numerator * factor.numerator, c.denominator * factor.denominator)));
+    remainder = subtractRational(remainder, trimRational(term), work);
+  }
+  const q = trimRational(quotient);
+  if (!equalRational(addRational(multiplyRational(q, divisor, work), remainder, work), a)) {
+    throw new RangeError('Division identity failed');
+  }
+  return {quotient: q, remainder};
+}
+
+/** s·a + t·b = g with g the monic gcd, over ℚ. Zero inputs give g = 0 or the monic other. */
+export function extendedGcdRational(
+  a: RationalPolynomial, b: RationalPolynomial, work = UNLIMITED
+): {readonly g: RationalPolynomial; readonly s: RationalPolynomial; readonly t: RationalPolynomial} {
+  const one: RationalPolynomial = Object.freeze([{numerator: 1n, denominator: 1n}]);
+  const zero: RationalPolynomial = Object.freeze([]);
+  let [r0, r1] = [trimRational(a), trimRational(b)];
+  let [s0, s1] = [one, zero];
+  let [t0, t1] = [zero, one];
+  while (r1.length > 0) {
+    const {quotient, remainder} = divideRational(r0, r1, work);
+    [r0, r1] = [r1, remainder];
+    [s0, s1] = [s1, subtractRational(s0, multiplyRational(quotient, s1, work), work)];
+    [t0, t1] = [t1, subtractRational(t0, multiplyRational(quotient, t1, work), work)];
+  }
+  if (r0.length === 0) return {g: r0, s: s0, t: t0};
+  const lead = r0[r0.length - 1]!;
+  const inverse = rational(lead.denominator, lead.numerator);
+  const result = {g: scaleRational(r0, inverse, work), s: scaleRational(s0, inverse, work), t: scaleRational(t0, inverse, work)};
+  const check = addRational(multiplyRational(result.s, trimRational(a), work), multiplyRational(result.t, trimRational(b), work), work);
+  if (!equalRational(check, result.g)) throw new RangeError('Bezout identity failed');
+  return result;
+}

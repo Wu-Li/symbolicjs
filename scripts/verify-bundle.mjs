@@ -20,6 +20,7 @@ const SOLVER_MODULES = {
   numeric: ['numeric-solve.js']
 };
 const BASE_MODULES = ['kernel.js', 'solve.js', 'solve-all.js', 'parametric.js'];
+const ALGEBRA_OPERATION_MODULES = ['algebra/operations.js', 'algebra/factor-rational.js', 'algebra/modular.js'];
 const allSolvers = Object.values(SOLVER_MODULES).flat();
 const except = (...keep) => Object.entries(SOLVER_MODULES)
   .filter(([name]) => !keep.includes(name)).flatMap(([, modules]) => modules);
@@ -43,8 +44,16 @@ const CASES = [
     name: 'core',
     source: `import {coreDependencies, importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, coreDependencies);`,
-    excludes: [...BASE_MODULES, ...allSolvers],
+    excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES],
     budget: 148_000
+  },
+  {
+    name: 'algebra',
+    source: `import {algebraDependencies} from ${entry('entries/algebra.js')};
+      import {importDependencies} from ${entry('entries/core.js')};
+      export default (math) => importDependencies(math, algebraDependencies);`,
+    excludes: [...BASE_MODULES, ...allSolvers],
+    budget: 150_000
   },
   {
     name: 'solver base',
@@ -72,7 +81,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 272_000
+    budget: 281_000
   },
   {
     name: 'main entry, one helper',

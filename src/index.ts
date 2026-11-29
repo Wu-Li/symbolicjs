@@ -9,5 +9,6 @@ export * from './entries/polynomial.js';
 export * from './entries/trigonometric.js';
 export * from './entries/compound-trigonometric.js';
 export * from './entries/numeric.js';
+export * from './entries/algebra.js';
 export {all} from './dependencies/all.js';
 export {importsymbolicjs, symbolicjsFactories} from './install.js';

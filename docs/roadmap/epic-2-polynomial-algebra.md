@@ -30,11 +30,11 @@ in `all`:
 
 | Function | Returns | Notes |
 |---|---|---|
-| `expand(expression, options?)` | `ExpressionResult` | distributes products and integer powers over the rationals; parameters allowed |
-| `factor(expression, variable?, options?)` | `ExpressionResult` | univariate over ℚ: content × irreducible factors with multiplicity; other symbols are not factored |
+| `expand(expression, options?)` | `ExpressionResult` | polynomial input: distributes products and integer powers; parameters allowed; rational input is `not-polynomial` |
+| `factor(expression, options?)` | `ExpressionResult` | univariate over ℚ, lowest terms first: content × irreducible factors with multiplicity; other symbols are not factored |
 | `cancel(expression, options?)` | `ExpressionResult` | numerator and denominator divided by their gcd; the cancelled factor is recorded as `nonzero` |
-| `together(expression, options?)` | `ExpressionResult` | one fraction with the lowest common denominator |
-| `apart(expression, variable, options?)` | `ExpressionResult` | partial fractions over ℚ for univariate rational functions; irreducible quadratic and higher factors stay as polynomial numerators |
+| `together(expression, options?)` | `ExpressionResult` | one fraction in lowest terms (the lowest common denominator, reduced) |
+| `apart(expression, options?)` | `ExpressionResult` | partial fractions over ℚ for univariate rational functions; irreducible quadratic and higher factors stay as polynomial numerators |
 
 All five return the shared `ExpressionResult` (see *Review decisions*).
 
@@ -858,18 +858,136 @@ plus a small margin; the measured numbers per row go in the CHANGELOG.
    `test/factorization-integration.spec.ts`, `npm run test:benchmark` (every irreducible degree ≥ 5 input
    now pays for the attempt), `npm run test:bundle`, `npm run typecheck`, then the full gate.
 
-### E2.5 Public `expand`, `factor`, `cancel`, `together`, `apart`
+### E2.5 Public `expand`, `factor`, `cancel`, `together`, `apart` (implemented)
 
-- Factories in `src/algebra/operations.ts`, a new install group and subpath
-  `symbolicjs/algebra`, and a bundle-check entry.
-- `factor` works univariately over ℚ in the chosen variable, defaulting to the only
-  free symbol.
-- `apart` uses the extended Euclidean algorithm over the square-free and
-  irreducible factorization (Hermite form for repeated factors).
-- `cancel` and `together` use the univariate gcd. Their multivariate forms arrive in
-  E2.6; before that they return `unsupported`.
-- Verify the exact polynomial identity (cross-multiply rational forms) and preserve the original expression domain as a separate obligation. Use the shared equivalence engine when it proves the claim. Unknown proof or sampled agreement cannot certify equivalence on the original domain.
-- Docs, CHANGELOG, `public-api.json` and conformance fixtures.
+The first review (2026-11-29, working tree on `cc596b4`) returned *revise* (items 1–10). This revision
+conforms to the binding *Review decisions* instead of amending them, except for three recorded amendments
+(A1–A3 below). The focused pass (review 2) returned *revise*, items 1–7 folded here (no further pass).
+
+**Owners.** New `src/algebra/operations.ts` (factories through `customFactory`, dependency `symbolic`),
+ℚ polynomial division and extended Euclid in `src/algebra/univariate.ts` (item 10),
+`src/dependencies/algebra.ts` (`algebraDependencies`, added to `all`), `src/entries/algebra.ts`, the
+`symbolicjs/algebra` export in `package.json`, `src/index.ts` types, `scripts/verify-bundle.mjs`,
+`docs/architecture-migration/public-api.json` and `module-map.json`, `docs/api.md`, CHANGELOG. Reader: the
+existing `algebra.rational(node, {generators})` view; this chapter does not change the engine.
+
+**Result type.** `ExpressionResult<Reason>`, `Reason = 'not-polynomial' | 'non-rational-coefficients' |
+'multivariate-unsupported' | 'verification-failed' | 'complex-domain'`. **A1 (amendment of decision 1):**
+`complex-domain` is added, as `refine` already does (`domain: 'complex'` is declined). **A2 (amendment of
+decision 4; E2.4b left `LimitKind` untouched):** E2.5 extends the `ExpressionLimitKind` union with `factor-primes`,
+`factor-combinations`, `hensel-steps` and one kind per algebra budget, not the solver `LimitKind`. **A3 (amendment of
+decision 1):** `expand` accepts polynomial input only in E2.5; rational input (numerator-only expansion) is
+deferred, and `apart(e, x)` in decision 1 is notation for `apart(e, {variable: 'x'})`.
+
+**Total mapping from the view (item 2).**
+- `AlgebraNotRepresentableReason`: `zero-denominator` and every other non-representable reason map to
+  `not-polynomial` (the expression is not a rational function over the stated generators); a scalar-domain
+  failure (non-scalar atom) also `not-polynomial`.
+- `OperationLimitExceeded.limit` to `ExpressionLimitKind`, one kind per budget the caller can raise (never the
+  solver's `total-work`): `limits` keys and kinds are one-to-one (key → kind, default): `polynomialWork` →
+  `polynomial-work` (5,000,000), `factorPrimes` → `factor-primes` (8), `factorCombinations` →
+  `factor-combinations` (4,096), `henselSteps` → `hensel-steps` (10,000), `maximumNodes` → `algebra-nodes`,
+  `maximumDepth` → `algebra-depth`, `maximumDegree` → `algebra-degree`, `maximumMonomials` →
+  `algebra-monomials`, `maximumConvolutions` → `algebra-convolutions`, `maximumRebuildNodes` →
+  `algebra-rebuild-nodes` (the algebra defaults of `DEFAULT_ALGEBRA_LIMITS`). The table and defaults go in
+  `docs/api.md`; all keys validated as nonnegative safe integers (`RangeError`, before any work). A test per key
+  exhausts it and checks its documented kind.
+- View requirements: `nonzero` predicates become conditions with `predicateToCondition`. The scalar-domain
+  predicates (`scalar`/`real` on free symbols) are discharged under the documented contract that free symbols
+  denote real scalars (as `refine` does through `includeLeafDefinedness: false`; the solver drops every view
+  requirement). A test over the whole acceptance corpus asserts the requirements are exactly `nonzero` plus
+  `scalar`/`real` on free symbols, so a new predicate kind fails a test instead of turning inputs into
+  `not-polynomial`. The view is called with `domain: 'real'`, `mode: 'conditional'`. Any other requirement that is not a
+  `Condition` returns `unsupported 'not-polynomial'`; nothing is dropped silently.
+- **Order of evaluation (review 2, item 1):** (1) option validation (`RangeError`); (2) `complex-domain`; (3) the
+  multivariate check from `freeSymbols` alone (constants such as `pi` excluded): more than one free symbol
+  without `variable` for `factor`, a second free symbol for `cancel`/`together`/`apart`, gives
+  `multivariate-unsupported` before any view is built (`expand` keeps all free symbols as generators and has no
+  such check); (4) the view over the chosen generators only: a `limit` or `not-polynomial`; (5)
+  `non-rational-coefficients`; (6) factorization and gcd limits; (7) `verification-failed`, including any
+  `RangeError` thrown by the computation (the solver's precedent; the one documented `RangeError` is bad
+  options). `cancel((a+b+c)^60/(x-1))` with tight limits is `multivariate-unsupported`, not `limit`. A
+  limit reached while reading the emitted node back is a `limit`, not `verification-failed`.
+- Zero free symbols: `factor`, `cancel`, `together` and `apart` give the exact rational constant (a non-rational
+  constant such as `pi` or `sqrt(2)` is `non-rational-coefficients`); a `variable` that does not occur is
+  allowed (the expression is constant in it). `expand` ignores `variable`; `expand(pi*(x+1))` and
+  `expand(sqrt(2)*(x+1))` are `non-rational-coefficients`.
+
+**Options (item 4).** `{variable?, assumptions?, conditions?, domain?, diagnostics?, limits?}`. `variable` is a
+named option only (the positional form of the API table is dropped; one way to say it). `assumptions` is
+accepted as in `refine` and passed to the view and the condition filter (proven conditions are dropped).
+`diagnostics` records one `ExpressionStep` per stage (`rational-view`, `gcd`, `factor`, `apart`). One
+`PolynomialWork` and one `factorRational` `usage` counter are shared by every call inside one operation
+(numerator, denominator, apart pieces).
+
+**Meaning of every result (principles 1, 4, 5).** `value` equals the input at every point where every
+condition in `conditions` and `assumed` holds, and nowhere is the domain widened: the conditions carry the
+view's requirements (every original denominator `nonzero`, including inner ones such as `x-1` in
+`x/(x/(x-1))`, and the combined denominator) and, when a gcd g of degree ≥ 1 is removed, `nonzero(g)`
+(minimal: dropped when proven under the given assumptions). **Generic mode (item 3):** every polynomial `nonzero`
+condition, including on the variable, moves to `assumed`, exactly as `refine` does through
+`isGenericCondition`; `conditions: 'all'` keeps them in `conditions`. `excluded` is never emitted (the input is
+undefined at every hole). `cancel((x^2-1)/(x-1))` is `x+1` with `x-1 ≠ 0` in `assumed` (generic) or `conditions`
+(`all`). Constants are emitted through `toNode`/`exactIntegerSource` (lossless bigint source, item 8); decimal
+literals are read exactly as in the solver (shortest-decimal, `0.1` is 1/10); a coefficient that has no
+`exactRationalValue` is `non-rational-coefficients` (never rounded).
+
+**Operations (binding decisions 1 and 6).**
+- `expand(e)`: generators = all free symbols; **polynomial** input (parameters allowed) returns the expanded
+  sum; any input whose view has a nonconstant denominator is `unsupported 'not-polynomial'` (smallest sound
+  reading of decision 1 "numerator only": a rational input has no unambiguous numerator-only form here; recorded
+  in the docs). Atoms such as `sin(x)` are not generators in E2.5 and give `not-polynomial`.
+- `factor(e)`: single free symbol (or `variable`); more than one free symbol without `variable` is
+  `unsupported 'multivariate-unsupported'`; zero free symbols: the exact constant. Coefficients must be exact
+  rationals. **`factor` cancels** (decision 1): lowest terms by gcd first (recording `nonzero(g)`), then the
+  numerator and the denominator as content × irreducible factors with multiplicities by `factorRational`.
+  The zero polynomial (`factor(0)`, `factor(x-x)`) is the constant `0`; a constant is its exact value.
+  A `factorRational` limit is `{kind: 'limit', limit}`, never a partial factorization.
+- `cancel(e)`, `together(e)`: one free symbol with exact rational coefficients; reduced fraction N/D by exact
+  univariate gcd, primitive with positive denominator leading coefficient and the scalar in the numerator.
+  They are the same function on this domain (a fraction over a lowest common denominator need not be in lowest
+  terms: `x/(x-1) - 1/(x-1)` → `1`); the API table says "lowest terms". Multivariate input is
+  `unsupported 'multivariate-unsupported'` until E2.6. `cancel(0/(x-1))` is `0` with `x ≠ 1` (gcd(0, D) = D).
+- `apart(e, {variable})`: univariate rational function over ℚ: lowest terms (with `nonzero(g)`), polynomial
+  part by exact division, D = c ∏ qᵢ^{mᵢ} by `factorRational`, partial fractions over the coprime qᵢ^{mᵢ} by
+  extended Euclid over ℚ, then the qᵢ-adic expansion Σₖ Bᵢₖ/qᵢᵏ with deg Bᵢₖ < deg qᵢ. `apart((x^2-1)/(x-1))`
+  is `x+1` with the hole at 1.
+- **Verification (decision 1).** The code reads the **emitted node** back through `algebra.rational` and checks
+  the exact identity by cross-multiplication over ℚ **against the input view's N₀ and D₀** (so the gcd step is
+  covered too; factor: n·D₀ = N₀·d; cancel: n·D₀ = N₀·d; apart: the recombined sum, read back, times D₀ equals N₀), and checks the arithmetic invariants (`a = q·b + r`,
+  `s·a + t·b = 1`). Any failure is `unsupported 'verification-failed'`, never a wrong value (this replaces the
+  earlier `RangeError` proposal; the E2.4a style `RangeError` stays for internal invariants of `factorRational`).
+
+**ℚ arithmetic (item 10).** `divideRational(a, b)` (quotient and remainder over ℚ) and `extendedGcdRational`
+in `src/algebra/univariate.ts`, charged to `PolynomialWork`, with unit tests for the two identities.
+
+**Packaging (item 9).** The `algebra` group depends on `core` only; `verify-bundle.mjs` gets an `algebra` row
+that excludes the base and every solver module, the `core` row excludes `algebra/operations.js`, `algebra/factor-rational.js` and `algebra/modular.js`, the `all`
+budget is re-baselined, `public-api.json` lists the names, a collision test imports the group into `create(all)`.
+
+**Acceptance (independent oracles).** Expected holes are listed by hand in each test and every hole must fail
+some condition in `conditions ∪ assumed`; evaluation is on both sides of and exactly at each hole.
+1. `expand`: `(x+1)^5`, `(a+b)^3*(a-b)`, `(x-1)*(x+1)`; a rational input and `sin(x)*(x+1)` give
+   `not-polynomial`. A coefficient above 2^53 round-trips through print and parse in a Number instance.
+2. `factor`: `x^4-1`, `6*x^2-6`, `x^6-1`, `(x^2-2)*(x^2-3)`, `(x^3-1)/(x^2-1)` (cancels to
+   `(x^2+x+1)/(x+1)`, hole at 1), `x^4+1`; `factor(0)`, `factor(x-x)`, `factor(6)`; `a*x^2-a` with `variable: 'x'`
+   gives `non-rational-coefficients`, without `variable` `multivariate-unsupported`; limits give `limit`.
+3. `cancel` and `together`: `(x^2-1)/(x-1)`, `1/x+1/(x+1)`, `1/x+1/x^2`, `x/(x-1)-1/(x-1)` → `1`,
+   `(x^2-2*x+1)/(x^2-1)`, `x/x` → `1` with `x ≠ 0`, `1/(1/x)` → `x` with `x ≠ 0`, `x/(x/(x-1))` → `x-1` with
+   `x ≠ 0` and `x ≠ 1`, `0/(x-1)` → `0` with `x ≠ 1`, `(1/(x-1))^0` → `1` with `x ≠ 1`.
+4. `apart`: known answers `1/(x^2*(x+1)) = -1/x + 1/x^2 + 1/(x+1)`, `1/(x^2-1)`, `(x^3+1)/(x^2-1)`,
+   `(x^2+1)/(x^3-x)`, `1/(x^4+1)`, `x/(x^2+x+1)^2`, `1/((2x+1)(x-3))`, `1/(2x^2+2)`,
+   `(x^2-1)/(x-1)`, a non-lowest-terms input. Shape assertions on the emitted terms: each denominator is qᵢ^k with
+   qᵢ irreducible and 1 ≤ k ≤ mᵢ, deg Bᵢₖ < deg qᵢ, polynomial part of degree deg N − deg D. The test oracle reads
+   the emitted nodes back through `algebra.rational` (or exact evaluation), not internal polynomials.
+5. Generic vs `all` placement of conditions asserted per case; expanded vs factored input gives the same emitted value
+   (structurally) and the same zero sets of conditions; `cancel((a+b+c)^60/(x-1))` with tight limits is
+   `multivariate-unsupported`; a test hook that breaks a `factorRational` invariant gives `verification-failed`
+   without throwing; `cancel(cancel(e))` is the identity on value and conditions; `apart` then `together`
+   equals `cancel(e)`; scaling by a constant scales only the scalar; renaming the variable renames the result.
+6. (Implementation note: the conformance corpus is equation-only, so the algebra cases are the independent-oracle
+   corpus in `test/algebra-operations.spec.ts`.) Public-api inventory, `factory-groups`, collision test (MathJS 15.2), `npm run
+   test:bundle`, `npm run test:pack`, `npm run typecheck`, then the full gate.
 
 ### E2.6 Multivariate gcd
 
@@ -1093,6 +1211,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.4a plan (`5b68340`) | symbolicjs `architect`, Claude Code | revise (B1–B6; one focused pass) | folded: degree-sum check, limit semantics, non-throwing division, Hensel tree, hooks, boundary tests |
 | 2026-11-29 | E2.4a focused pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no further pass) | R1 (counters are per call) and advisories folded |
 | 2026-11-29 | E2.4b plan (working tree on `cd758b0`), reviews 1–3 | symbolicjs `architect`, Claude Code | revise ×3, then ready once two mechanical fixes folded | folded: child-budget allowance, per-stage counters, invariant on the child budget, degree gate (2–4 real, 2 complex), min(used, cap) accounting |
+| 2026-11-29 | E2.5 plan (working tree on `cc596b4`), reviews 1–2 | symbolicjs `architect`, Claude Code | revise ×2 (items 1–10, then 1–7); no further pass once folded | folded: conform to decisions, A1–A3, total view mapping, evaluation order, limit-key table, RangeError boundary, verification against N₀/D₀ |
 
 ## Review decisions (binding)
 

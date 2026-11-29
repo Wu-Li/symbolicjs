@@ -9,6 +9,7 @@ import * as polynomial from '../src/entries/polynomial.js';
 import * as trigonometric from '../src/entries/trigonometric.js';
 import * as compound from '../src/entries/compound-trigonometric.js';
 import * as numeric from '../src/entries/numeric.js';
+import * as algebra from '../src/entries/algebra.js';
 import type {SymbolicDependencies} from '../src/index.js';
 
 const {all, importDependencies, importsymbolicjs, symbolicjsFactories} = everything;
@@ -39,7 +40,8 @@ describe('install groups', () => {
       (factory as unknown as {fn: string}).fn))].sort());
     expect(names(all)).toEqual([...new Set([
       ...names(solve.solverBaseDependencies),
-      ...SOLVERS.flatMap(([, collection]) => names(collection))
+      ...SOLVERS.flatMap(([, collection]) => names(collection)),
+      ...names(algebra.algebraDependencies)
     ])].sort());
     expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
@@ -49,11 +51,20 @@ describe('install groups', () => {
   });
 
   it('re-exports every subpath entry from the main entry', () => {
-    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric]) {
+    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra]) {
       for (const [name, value] of Object.entries(entry)) {
         expect((everything as Record<string, unknown>)[name], name).toBe(value);
       }
     }
+  });
+
+  it('installs the algebra group alone, without solvers', () => {
+    const math = fresh();
+    importDependencies(math, algebra.algebraDependencies);
+    for (const name of ['expand', 'factor', 'cancel', 'together', 'apart', 'symbolic']) expect(has(math, name), name).toBe(true);
+    expect(has(math, 'solveEquation')).toBe(false);
+    expect(has(math, 'polynomialSolve')).toBe(false);
+    expect(names(algebra.algebraDependencies)).toEqual(['apart', 'cancel', 'expand', 'factor', 'symbolic', 'together', 'EqualityNode'].sort());
   });
 
   it('installs the core group alone', () => {

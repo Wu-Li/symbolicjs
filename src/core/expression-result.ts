@@ -2,7 +2,18 @@ import type {MathNode} from 'mathjs';
 import type {Condition, ExcludedCase, LimitKind} from '../solve-types.js';
 
 /** Budgets an expression operation can exhaust: the solver limits plus its own. */
-export type ExpressionLimitKind = LimitKind | 'refine-steps';
+export type ExpressionLimitKind =
+  | LimitKind
+  | 'refine-steps'
+  | 'factor-primes'
+  | 'factor-combinations'
+  | 'hensel-steps'
+  | 'algebra-nodes'
+  | 'algebra-depth'
+  | 'algebra-degree'
+  | 'algebra-monomials'
+  | 'algebra-convolutions'
+  | 'algebra-rebuild-nodes';
 
 /** One applied rewrite, recorded when diagnostics are requested. */
 export interface ExpressionStep {

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "baselineCommit": "f37f1636689c382cc514d29cc168d0aa010baee7",
   "valueExports": [
+    "ALGEBRA_OPERATION_LIMIT_DEFAULTS",
     "CIRCULAR_FUNCTIONS",
     "CompoundTrigonometricEngine",
     "DEFAULT_SOLVER_LIMITS",
@@ -17,6 +18,7 @@
     "ReadonlyResultMap",
     "SymbolicKernel",
     "TrigonometricEngine",
+    "algebraDependencies",
     "all",
     "allocateIntegerParameter",
     "canonicalizeParametricFamiliesDependencies",
@@ -72,6 +74,10 @@
     "verifyParametricFamilyDependencies"
   ],
   "typeExports": [
+    "AlgebraOperationLimits",
+    "AlgebraOperationOptions",
+    "AlgebraOperationReason",
+    "AlgebraOperationResult",
     "CircularFunctionDefinition",
     "Condition",
     "ConditionDisclosure",
@@ -157,6 +163,10 @@
     "symbolicjsInstance"
   ],
   "subpathExports": {
+    "./algebra": [
+      "ALGEBRA_OPERATION_LIMIT_DEFAULTS",
+      "algebraDependencies"
+    ],
     "./core": [
       "EQUALITY_NODE_NAME",
       "EQUALITY_OPERATOR",
@@ -211,10 +221,20 @@
       "symbolicKernelDependencies",
       "verifyParametricFamilyDependencies"
     ],
+    "./solvers/compound-trigonometric": [
+      "CompoundTrigonometricEngine",
+      "compoundTrigonometricSolveDependencies",
+      "createCompoundTrigonometricSolve"
+    ],
     "./solvers/isolation": [
       "IsolationEngine",
       "createIsolateEquation",
       "isolateEquationDependencies"
+    ],
+    "./solvers/numeric": [
+      "NumericSolveEngine",
+      "createNumericSolve",
+      "numericSolveDependencies"
     ],
     "./solvers/polynomial": [
       "PolynomialEngine",
@@ -226,16 +246,6 @@
       "TrigonometricEngine",
       "createTrigonometricSolve",
       "trigonometricSolveDependencies"
-    ],
-    "./solvers/compound-trigonometric": [
-      "CompoundTrigonometricEngine",
-      "compoundTrigonometricSolveDependencies",
-      "createCompoundTrigonometricSolve"
-    ],
-    "./solvers/numeric": [
-      "NumericSolveEngine",
-      "createNumericSolve",
-      "numericSolveDependencies"
     ]
   }
 }

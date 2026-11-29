@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- New install group `symbolicjs/algebra` (`algebraDependencies`, also in `all`) with
+  `expand`, `factor`, `cancel`, `together` and `apart` over exact rationals. Results are
+  the shared expression result; the domain is never widened (every original denominator
+  and every cancelled factor is a condition, in `assumed` under `conditions: 'generic'`);
+  every result is verified by an exact identity before it is returned. New
+  `ExpressionLimitKind` members: `factor-primes`, `factor-combinations`, `hensel-steps`
+  and one `algebra-*` kind per algebra budget. See `docs/api.md`, *Polynomial algebra*.
+  Multivariate input is `multivariate-unsupported` until E2.6. Bundle: the `algebra` group is
+  146,479 bytes minified (budget 150,000) and `all` grew from 267,386 to 278,345 (budget 281,000).
+
 - Exactly rational polynomials whose remaining factor (after rational roots) has
   degree five or more (real) or four or more (complex) are split into irreducible
   factors over the rationals (Hensel lifting with Zassenhaus recombination, E2.4)
