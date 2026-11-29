@@ -563,14 +563,77 @@ in Q(sqrt(m)) are all charged to `polynomialWork`. Only its exhaustion gives
 
 ### E2.3 Factorization modulo p (internal)
 
-- `src/algebra/modular.ts`: arithmetic in 𝔽ₚ[x], all in bigints (decision 4):
-  - distinct-degree factorization;
-  - Cantor–Zassenhaus equal-degree factorization, with a seeded deterministic
-    generator.
-- Prime selection: the smallest primes that keep the polynomial square-free and
-  preserve its degree mod p.
-- Tests: products of known irreducible factors reconstruct; deterministic output
-  for a fixed seed.
+The review (2026-11-29, `547ea11`) returned *revise* (B1–B7, no further pass if folded). Folded below.
+
+`src/algebra/modular.ts`, charged to `PolynomialWork`, no public export (`src/algebra/index.ts`
+is unchanged), imported only by its test until E2.4. No solver, package or snapshot
+surface changes, and no bundle delta (nothing imports it); bundle measurement starts in E2.4.
+
+**Claim (principles 1, 2, 5).** For an odd prime p (a `bigint` below 2^32) and a polynomial
+over 𝔽ₚ, `factorModP(f, p, options?)` returns the content (the leading coefficient; 0 for the
+zero polynomial) and the monic irreducible factors with multiplicities, sorted by degree and
+then by coefficients from the highest degree down, each as integers in [0, p). The result is
+independent of the seed (unique factorization). Polynomials over 𝔽ₚ use a distinct branded
+type, so a reduced array cannot reach the ℤ/ℚ helpers. Coefficients are normalized as
+`((c % p) + p) % p` (bigint `%` keeps the sign), so negative and above-2^53 inputs reduce exactly.
+
+**Failure behaviour (principle 7).** An even, composite, or ≥ 2^32 modulus is a `RangeError`
+(checked by deterministic trial division), never an answer. p = 2 is excluded (its
+equal-degree step needs the trace map); the prime selection skips it. Budget exhaustion
+throws `PolynomialWorkExceeded`, never a partial list. Failure to split after 200 random trials
+is an invariant `RangeError` (per trial the failure probability is at most 5/9, so the
+residual is at most about 2^-170).
+
+**Algorithm.**
+1. *Square-free splitting (B1).* Musser's gcd-only loop (von zur Gathen–Gerhard Alg. 14.21),
+   not Yun's: c = gcd(f, f′), w = f/c, i = 1; while deg w > 0: y = gcd(w, c), emit (w/y, i),
+   w = y, c = c/y, i++. A remaining c with deg c > 0 is a p-th power: take its p-th root (the
+   coefficients at multiples of p; a^p = a in 𝔽ₚ), recurse, and multiply the multiplicities by p.
+   The emitted parts are pairwise coprime, so a duplicate factor is an invariant failure
+   (`RangeError`), never merged.
+2. *Distinct-degree factorization.* h monic square-free; keep t = x^(p^d) mod h by repeated
+   p-th powering (reduced whenever h shrinks), g_d = gcd(h, t − x), divide g_d out, stop
+   when 2d > deg h; a remaining h with deg h > 0 is irreducible of degree deg h.
+3. *Equal-degree splitting (B2).* A part g with deg g = d is irreducible and returned as is.
+   Otherwise (Cantor–Zassenhaus): draw a of degree < deg g; if gcd(a, g) is nontrivial use it,
+   else u = gcd(a^((p^d−1)/2) − 1, g); a trial succeeds when 0 < deg u < deg g. Recurse on u
+   and g/u, lower degree first (ties: u first).
+4. *Generator (B3).* A documented constant default seed; never time, `Math.random` or input
+   order. The state is splitmix64(seed), never zero (seed 0 is valid); each 64-bit
+   xorshift64 output reduced mod p is one coefficient, a trial draws deg g coefficients.
+   Draws are consumed in a fixed order: multiplicity classes ascending, then d ascending,
+   then depth-first. `work.used` is a function of (f, p, seed); the factors are not, so E2.4
+   passes a fixed seed. An internal `maxTrials` option reaches the invariant branch in a test.
+
+**Prime selection (B4).** `selectPrimes(f, count, work?)` takes a primitive integer polynomial
+of degree ≥ 1 that is square-free over ℚ (else `RangeError`), and returns the `count`
+smallest odd primes that do not divide the leading coefficient and keep f mod p square-free
+(so the degree is preserved). Bad primes divide lc·disc, so there are at most
+log₂|lc·disc| of them; the search covers the first 10,000 odd primes, charged to the budget,
+and an exhausted list is a `RangeError`. E2.4 owns the extended gcd, Bézout cofactors and
+modular inverses it needs for Hensel lifting, and the smallest-p tie-break for the
+fewest-factors heuristic.
+
+**Impact map.** New file; imports `univariate.ts` only. `module-map.json` gains the module
+(enforced by `test/migration-baseline.spec.ts`). Coverage: the 200-trial branch is reached
+by `maxTrials`. Epic-close attribution: Musser (1975) and Knuth for square-free
+factorization, Cantor–Zassenhaus (1981), Marsaglia xorshift.
+
+**Acceptance.** (B5) Oracles are independent of `modular.ts`: a multiplication-only sieve
+marks products of lower-degree monic polynomials, its irreducible counts are checked
+against Gauss's formula (1/d)·Σ μ(d/k) p^k, and factorizations are compared as multisets
+for every monic polynomial of degree ≤ 6 at p = 3, ≤ 4 at p = 5, ≤ 3 at p = 7. Φₙ is built
+over ℤ with `univariate.ts` and reduced mod p ∤ n: φ(n)/ord_n(p) factors of degree ord_n(p).
+x^p − x has p linear factors. (B1) At p = 3: (x+1)^4, x^3(x+1), (x+1)^9, (x^2+1)^3.
+(B6) At p = 4294967291 = 2^32 − 5: Φₙ with p ≡ 1 mod n splits linearly, and a product of
+x² − a for non-residues a (Euler's criterion by bigint modPow) returns those quadratics;
+2^32 − 5 is accepted; 2^32, 2, 4, 9 and 561 are `RangeError`. (B7) Negative and >2^53
+coefficients; f and f + p·h agree; c·f gives the same factors with content scaled.
+(B3) Eight seeds including 0 agree on factors, replay gives identical `work.used`.
+(B4) `3x² + x + 3` (lc 3, disc −35): `selectPrimes(f, 2) = [11, 13]`, checked by b² − 4ac mod p;
+non-square-free, constant and non-primitive inputs are `RangeError`. Budget: a tiny
+budget throws `PolynomialWorkExceeded`, the retry matches. Inputs are not mutated and
+results are frozen.
 
 ### E2.4 Factorization over the rationals
 
@@ -818,6 +881,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.7a plan (`bdf3ffb`) | symbolicjs `architect`, Claude Code | revise (B1–B6; no further pass if folded as written) | Sturm instead of VCA accepted; split accepted; B1–B6 folded; A1, A3, A4, A6 taken, A2, A5, A7 deferred |
 | 2026-11-29 | E2.7b plan (`12127fb`) | symbolicjs `architect`, Claude Code | revise (B1–B4, wording; one more pass) | folded: refine before attaching, separate `enclosure` field, post-pass budget, independent acceptance |
 | 2026-11-29 | E2.7b second pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no third pass) | R1 (`RangeError` isolation) and advisories folded |
+| 2026-11-29 | E2.3 plan (`547ea11`) | symbolicjs `architect`, Claude Code | revise (B1–B7; no further pass if folded) | folded: Musser loop, EDF stop rule, generator policy, prime-selection bound, independent oracles, 2^32−5 evidence, normalization |
 
 ## Review decisions (binding)
 
