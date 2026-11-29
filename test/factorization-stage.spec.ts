@@ -287,3 +287,18 @@ describe('previous dispatch limits and exact complex divisor edges', () => {
       .toEqual(['-1 - i', '-1', '-1 + i']);
   });
 });
+
+describe('holes at irrational roots are decided exactly', () => {
+  it('rejects every root of a quadratic factor that also divides a denominator', () => {
+    // The condition kernel cannot decide nonzero(sqrt(2)^2 - 2) exactly; the
+    // stage decides it by gcd(x^2 - 2, x^2 - 2) = x^2 - 2.
+    for (const domain of ['real', 'complex'] as const) {
+      expect(polynomialSolve('(x^2-2)^2/(x^2-2) =:= 0', {domain}).kind, domain).toBe('contradiction');
+      expect(polynomialSolve('(3*x^2-7)^2/(3*x^2-7) =:= 0', {domain}).kind, domain).toBe('contradiction');
+      expect(printed(polynomialSolve('(x-1)*(x^2-2)^2/(x^2-2) =:= 0', {domain})), domain).toEqual(['1']);
+    }
+    expect(math.solveEquation('(x^2-2)^2/(x^2-2) =:= 0', 'x').kind).toBe('contradiction');
+    // A divisor coprime to the factor keeps both roots.
+    expect(numeric(polynomialSolve('(x^2-2)/(x^2-3) =:= 0'))).toEqual([-Math.SQRT2, Math.SQRT2].map((v) => expect.closeTo(v, 12)));
+  });
+});

@@ -323,18 +323,97 @@ Amended after the epic-start review (B1–B8) and the focused pass (R1–R7). Fo
 
 ### E2.2b Exact cubic and quartic branches for rational factors
 
-Added after the third E2.2 pass (item A). Rational degree-3 factors go to the
-symbolic cubic construction, with the branch taken from the exact sign of the
-discriminant computed on the bigint factor. Rational quartic factors get an exact
-Ferrari/biquadratic mode with exact branch decisions (q = 0 exactly; the resolvent
-root chosen exactly), or stay numeric-routed if no exact choice exists. The exact
-Ferrari path's `verification-inconclusive` is reclassified only when every candidate
-is exactly verified. Its constructions use the E2.2 `factorization` wrapper. The
-E2.2 test of a `verification-inconclusive` cubic factor times a numeric factor,
-staying `partial` under an assumption that proves the cubic roots, lives here.
-Tests: three exact roots for `x^3 - 3x + 1`; exact `contradiction` for real
-`x^4 + 1`; a cubic whose exact discriminant is negative but below the Number
-tolerance returns three roots. Needs its own architect review before implementation.
+Added after the third E2.2 pass (item A). It must land on `main` together with
+E2.2, so no published version reports real rational cubics and quartics as
+`partial` (E2.2 nit 10).
+
+**Input.** A real-domain square-free factor q of degree 3 or 4, with integer
+coefficients, primitive, and no rational root: the remainder the E2.2 stage
+leaves after the rational-root search. Non-rational coefficients and the complex
+domain keep their E2.2 routes.
+
+**Cubic (degree 3).**
+- *Claim.* The discriminant Δ = 18abcd − 4b³d + b²c² − 4ac³ − 27a²d² is computed
+  exactly in bigint. Δ ≠ 0, because q is square-free. Δ > 0 means three distinct
+  real roots, given by the trigonometric form (`three-real` branch). Δ < 0 means
+  exactly one real root, given by Cardano with real cube roots (`one-real`
+  branch). The branch is decided by the exact sign, never by `numericValue`
+  (principles 1 and 5). The root count is a theorem of the exact branch, so the
+  set is complete (principle 7).
+- *Construction.* `symbolicCubicSolutions` on exact coefficient nodes
+  (`exactIntegerSource`), with the branch forced by the exact sign. The
+  existing tolerance comparison is bypassed for this input class.
+- *Verification.* Each candidate goes through `solution()` against the original
+  equation. A candidate that is not proven makes the result `partial` with
+  `verification-inconclusive`. That is a proof gap about a listed root, not a
+  coverage gap. An assumption may then promote it, which is correct because
+  coverage is established.
+- *Certificate.* The `cubic` certificate is wrapped in `factorization`, and its
+  coefficients are the primitive factor's.
+- *Undecided input.* None: Δ's sign is always decided for integer input. On
+  `polynomial-work` exhaustion the result is `limit`.
+
+**Quartic (degree 4).**
+- *Claim: exact real-root count.* The count comes from exact bigint invariants of
+  q: the discriminant Δ, and P = 8ac − 3b² and D = 64a³e − 16a²c² + 16ab²c −
+  16a²bd − 3b⁴ (standard quartic root classification, to be checked against a
+  reference before implementation). With Δ ≠ 0 (square-free):
+  - Δ < 0: two real roots;
+  - Δ > 0 with P < 0 and D < 0: four real roots;
+  - Δ > 0 otherwise: no real root.
+
+  A count of zero is an exact `contradiction` (real `x^4 + 1`).
+- *Biquadratic* (b = d = 0 after scaling: a x⁴ + c x² + e). The roots are
+  ±sqrt(y) for the roots y of a y² + c y + e. The sign and zero of each y are
+  decided exactly; y lies in Q(sqrt(c² − 4ae)), whose sign is decided by exact
+  squaring. Values are built with reduced nested radicals.
+- *Ferrari with a rational resolvent root.* The resolvent cubic is searched for a
+  rational root with the E2.2 rational-root search. If one exists, q splits into
+  two quadratics over Q(sqrt(m)). Each quadratic's discriminant sign is decided
+  exactly by squaring in Q(sqrt(m)), and roots come only from the real-root
+  quadratics. The number of roots must equal the exact count; on a mismatch, the
+  factor is numeric-routed and the mismatch is recorded as a diagnostics step.
+- *Otherwise* (no rational resolvent root, and not biquadratic), the factor stays
+  numeric-routed and `partial`. E2.7's isolation is the later fix. The exact
+  count is not used to claim completeness for approximations, because their
+  distinctness is not proven (principle 5).
+- *Certificate.* The `quartic` certificate is wrapped in `factorization`.
+
+**Owners.**
+- `src/solve/polynomial/factorization.ts`: routing; exact invariants in a new
+  `src/algebra/real-roots.ts`.
+- `src/solve/polynomial/cubic.ts`: a forced-branch entry.
+- `src/solve/polynomial/quartic.ts`: exact biquadratic and Ferrari modes.
+
+**Tests (acceptance).**
+- **Cubic three-real:** real `x^3 - 3x + 1` gives three exact `three-real`
+  roots, `finite` and complete, matching the numeric values to 1e-12.
+- **Cubic one-real:** `x^3 - 2` (at the `polynomialSolve` level) gives exactly
+  `nthRoot(2, 3)`.
+- **Below the tolerance:** a cubic whose exact Δ is positive but below the old
+  float tolerance (three close real roots, for example (x−1)(x−1−ε)(x−1+ε)
+  scaled to integers with no rational root) returns three roots.
+- **Quartic counts:** real `x^4 + 1` is an exact `contradiction`. `x^4 − 4x² + 2`
+  (biquadratic) gives four exact roots ±sqrt(2 ± sqrt(2)). A Ferrari quartic with
+  a rational resolvent root gives its exact real roots. A quartic with no rational
+  resolvent root stays `partial`.
+- **Classification property:** the exact real-root count agrees with Sturm
+  sequences over generated square-free integer quartics. Sturm is an independent
+  exact method, written for the test only.
+- **Assumptions:** a `verification-inconclusive` cubic factor times a numeric
+  factor stays `partial` (`numeric-search-incomplete`) under an assumption that
+  proves the cubic roots (moved from E2.2).
+- **Certificates:** they are wrapped, and their coefficients equal the primitive
+  factor.
+- **Churn:** real rational cubic and quartic results return from `partial` to
+  `finite` where exact, and the CHANGELOG interim note is removed.
+
+**Principles.**
+- §1: exact branches only; approximations never claim coverage.
+- §2: fixed bounds.
+- §3 and §4: same route for a factor alone or beside rational roots.
+- §5: no float thresholds for branch decisions.
+- §7: an undecided case stays `partial` with its reason.
 
 ### E2.3 Factorization modulo p (internal)
 
@@ -427,7 +506,8 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.2 with B1–B8 | symbolicjs `architect`, Claude Code | revise (R1–R7) | R1–R7 folded; R2 option (a) taken (no principle exception) |
 | 2026-11-29 | R2–R4 focused pass | symbolicjs `architect`, Claude Code | revise (items 1–7; R3 blocking) | numeric factors partial in both domains; exact-accounting completeness; reason precedence; compound-trig pass-through; zero-root stripping |
 | 2026-11-29 | third E2.2 pass | symbolicjs `architect`, Claude Code | revise (A blocking; B, C) | A: rational cubic/quartic numeric-routed in E2.2, numeric cubic/quartic owners partial on every route; exact quadratic discriminant; exact branches moved to new E2.2b. B, C and nits folded |
-| 2026-11-29 | fourth E2.2 pass | symbolicjs `architect`, Claude Code | revise (Q only; no further pass needed once folded) | Q folded (exact quadratic sign on every route, B7 wording, test); nits 1–8, 10, 11 folded; nit 9 (Miller–Rabin) not taken. E2.2 implemented |
+| 2026-11-29 | fourth E2.2 pass | symbolicjs `architect`, Claude Code | revise (Q only; no further pass needed once folded) | Q folded (exact quadratic sign on every route, B7 wording, test); nits 1–8, 10, 11 folded; nit 9 (Miller–Rabin) not taken. E2.2 implemented (`04f3fdd`) |
+| 2026-11-29 | E2.2b plan | symbolicjs `architect`, Claude Code | pending | — |
 
 ## Review decisions (binding)
 

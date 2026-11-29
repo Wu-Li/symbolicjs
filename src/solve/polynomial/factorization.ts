@@ -13,7 +13,6 @@ import {
   multiply,
   power,
   primitivePart,
-  pseudoDivide,
   PolynomialWork,
   PolynomialWorkExceeded,
   toNode
@@ -179,6 +178,20 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
       if (factorDegree < 1) {
         continue;
       }
+      // An exact route (a quadratic factor) is gated exactly: every divisor of the
+      // target in the equation is decided against the factor by an exact gcd,
+      // never by evaluating a condition at an irrational root (E2.2b review:
+      // (x^2-2)^2/(x^2-2) = 0 must reject both roots).
+      const exactRoute = factorDegree === 2;
+      if (exactRoute) {
+        const gate = this.#divisorGate(equation, target, piece.remaining);
+        if (gate === 'undecided') {
+          return Object.freeze({skipped: 'factorization-check-failed'});
+        }
+        if (gate === 'rejected') {
+          continue; // every root of the factor is a hole, rejected exactly
+        }
+      }
       const factorResidual: Polynomial = new Map(piece.remaining.map((coefficient, index) =>
         [index, exactNode({numerator: coefficient, denominator: 1n})]
       ));
@@ -199,6 +212,13 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
       }
       if (component.kind === 'limit') {
         return Object.freeze({result: component});
+      }
+      if (exactRoute && this.#exactRootCount(piece.remaining, complexDomain) !==
+        (component.kind === 'finite' ? component.solutions.length : component.kind === 'contradiction' ? 0 : -1)) {
+        // The owner dropped or added a root against the exact count (a float
+        // verification at large coefficients, for example): no claim rests on
+        // the stage, the pre-E2.2 path decides.
+        return Object.freeze({skipped: 'factorization-check-failed'});
       }
       components.push(component);
       const factorNode = toNode(fromRationals(piece.remaining.map((numerator) => ({numerator, denominator: 1n}))), target, nodes);
@@ -297,13 +317,10 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
    * as re ± im i with exact rational parts and reduced radicals. Each is a root of
    * the residual by construction, and the two account for the factor's degree.
    *
-   * Domain conditions are decided exactly, not by the condition kernel, whose
-   * sign reasoning is real-domain (it would read `i` as a real symbol and
-   * discharge nonzero(i^2 + 1)). q has no rational root, so it is irreducible over
-   * Q: a root of q is a root of an exactly rational P exactly when q divides P,
-   * and then so is the other root. So each nonzero(P) on the target is decided by
-   * the exact remainder of P mod q. Returns null when a condition on the target is
-   * not of that form; target-free conditions are carried on the solutions.
+   * Conditions on the target were decided exactly by the divisor gate before
+   * this route (the condition kernel's sign reasoning is real-domain and would
+   * read `i` as a real symbol); target-free conditions are carried on the
+   * solutions.
    */
   #exactComplexQuadratic(
     equation: EqualityNode,
@@ -316,29 +333,6 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
     const kernel = this.dependencies.symbolicKernel;
     // Target-free conditions (on parameters) are carried on the solutions.
     const kept = domainConditions.filter((condition) => !algebra.dependsOn(condition.expression, [target]));
-    // Conditions on the target come from the equation itself: the condition
-    // kernel's definedness and normalization are real-domain judgments (they drop
-    // nonzero(x^2 + 1)), so every divisor is collected from the tree.
-    const divisors = this.#divisors([equation.lhs, equation.rhs], target);
-    if (!divisors) {
-      return null;
-    }
-    for (const divisor of divisors) {
-      const view = algebra.polynomial(divisor, {
-        generators: [target],
-        domain: 'complex',
-        mode: 'conditional',
-        algebraLimits: this.algebraLimits()
-      });
-      const polynomial = view.kind === 'view' ? fromSparse(view.view.terms) : null;
-      if (!polynomial) {
-        return null;
-      }
-      if (pseudoDivide(polynomial.primitive, [c0!, c1!, c2!]).remainder.length === 0) {
-        // q divides the divisor: both roots make it vanish, both are rejected exactly.
-        return contradiction(target, domainConditions);
-      }
-    }
     const conditions = kernel.normalizeConditions(kept);
     if (conditions.contradictory) {
       return contradiction(target, domainConditions);
@@ -395,6 +389,47 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
       }));
     }
     return Object.freeze({kind: 'finite', target, solutions: Object.freeze(solutions), scope: createSearchScope('complex', 'complete')});
+  }
+
+  /**
+   * Decides the equation's divisors on the target at the roots of an exact
+   * square-free factor q with no rational root, exactly. For a quadratic q
+   * (irreducible over Q), gcd(q, P) is 1 or q: either no root of q makes P
+   * vanish, or both do. 'undecided' when a divisor is not an exactly rational
+   * polynomial or the target occurs under a function.
+   */
+  #divisorGate(equation: EqualityNode, target: string, q: IntegerPolynomial): 'accepted' | 'rejected' | 'undecided' {
+    const algebra = this.dependencies.symbolicKernel.symbolic.algebra;
+    const divisors = this.#divisors([equation.lhs, equation.rhs], target);
+    if (!divisors) {
+      return 'undecided';
+    }
+    for (const divisor of divisors) {
+      const view = algebra.polynomial(divisor, {
+        generators: [target],
+        domain: 'complex',
+        mode: 'conditional',
+        algebraLimits: this.algebraLimits()
+      });
+      const polynomial = view.kind === 'view' ? fromSparse(view.view.terms) : null;
+      if (!polynomial) {
+        return 'undecided';
+      }
+      const common = polynomialDegree(gcd(q, polynomial.primitive));
+      if (common === polynomialDegree(q) || polynomial.primitive.length === 0) {
+        return 'rejected';
+      }
+      if (common > 0) {
+        return 'undecided'; // impossible for an irreducible q; never guessed
+      }
+    }
+    return 'accepted';
+  }
+
+  /** The exact number of roots of a square-free quadratic factor in the domain. */
+  #exactRootCount(q: IntegerPolynomial, complexDomain: boolean): number {
+    const [c0, c1, c2] = q as [bigint, bigint, bigint];
+    return complexDomain || c1 * c1 - 4n * c2 * c0 > 0n ? 2 : 0;
   }
 
   /**
