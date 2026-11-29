@@ -612,12 +612,80 @@ in Q(sqrt(m)) are all charged to `polynomialWork`. Only its exhaustion gives
 
 ### E2.7 Real-root isolation
 
-- Descartes-rule bisection (Vincent–Collins–Akritas) on square-free integer
-  polynomials gives disjoint rational isolating intervals.
-- Exact root counting on an interval.
-- A real polynomial root associated with a unique certified interval gains an `isolating-interval` certificate. Keep an approximate displayed value distinct from the exact algebraic root identified by the polynomial and bracket.
-- E4's sign charts use these intervals.
-- Tests: counts against known roots, close roots, large degree within budget.
+Split into E2.7a (internal core) and E2.7b (solver certificate). The first review (2026-11-29, `bdf3ffb`) returned *revise* (B1–B6); they are folded below. The Sturm design and the split were accepted.
+
+#### E2.7a Isolation, counting and refinement (internal)
+
+`src/algebra/real-roots.ts`, charged to `PolynomialWork`, with no public export yet (E4 consumes it).
+
+- **Claim (principles 1, 5).** For a nonzero integer polynomial f of positive degree, the
+  result is a list of pairwise disjoint intervals, ascending, one per distinct real
+  root, covering every real root, each with its multiplicity. A zero or constant
+  polynomial is a `RangeError`. It isolates no complex roots (non-goal).
+- **Result type (B1).** `{lower, upper: ExactRational, exact: boolean, multiplicity}`, frozen.
+  - `exact: true`: `lower = upper` is the root and f(root) = 0 was checked exactly.
+  - `exact: false`: `lower < upper`, the root is the only root in the closed interval,
+    and f(lower), f(upper) are nonzero with opposite signs for the radical.
+    It does not mean the root is irrational; 1/3, for example, is never a bisection
+    point and is reported `exact: false`.
+  - Counting over `(lower, upper]` is half-open, so a root on a bisection point
+    belongs to exactly one interval.
+- **Certificate: Sturm counts (accepted deviation from VCA).** The claim and the
+  result contract are fixed; the certificate is the exact Sturm count over
+  `(lower, upper]` (Sturm 1829; Basu–Pollack–Roy Thm 2.50), reusing the chain E2.2b
+  already ships. VCA's certificate would be a Descartes sign-variation count; it stays
+  an optimization if measurement warrants it. This is an algorithm choice, not a
+  principle exception.
+- **Algorithm.**
+  1. Radical r = primitive product of the Yun factors; Sturm chain of r once (`sturmChain`
+     extracted from `sturmRealRootCount`, whose results and charges are pinned by a
+     test). The chain must end in a nonzero constant, else `RangeError` (invariant).
+  2. Bound (B2): a power of two B with every real root strictly inside (−B, B), from an
+     exact test of Fujiwara's bound on the primitive radical, so scaling the input
+     cannot change the grid and every dyadic root is eventually a bisection point.
+  3. Bisect `(a, b]`, evaluating the chain once per new point (exact rational signs,
+     charged through `evaluate`, B5). Count 0 drops, count 1 emits, otherwise split.
+  4. Normalize an emitted interval: root at `upper` gives an exact point; a root at
+     `lower` (another interval's end) is moved off by further bisection.
+  5. Multiplicity: the Yun factor that is zero at the exact point or changes sign over
+     the interval.
+- **Operations.** `isolateRealRoots(f, work?)`, `countRealRootsIn(f, lower, upper, work?)`
+  (distinct roots in `(lower, upper]`; `lower ≥ upper` is a `RangeError`), and
+  `refineRootInterval(f, interval, width, work?)` (B3). Refinement requires width > 0 and
+  exactly one root in the given interval, else `RangeError`, never `limit`; an exact
+  interval is returned unchanged; refinement bisects on the sign of the radical, and a
+  root met at a bisection point collapses to the exact point.
+- **Failure behaviour (principles 7, 8).** Budget exhaustion throws
+  `PolynomialWorkExceeded`; no partial list is returned.
+- **Measured budget (A1).** Wilkinson degree 20: 280,340 work units (inside the 5,000,000
+  default). `x^60 − 1`: 52,665. Sixty distinct rational roots (degree 60): 64.7 million
+  units, which exceeds the default and returns a limit; it completes under 100 million.
+  The test states all three.
+- **Impact map.** New file; `root-count.ts` refactored to share the chain. No public API,
+  serialization, package or bundle surface change; only `test/real-roots.spec.ts`
+  imports the module until E2.7b/E4. Regression guards: `root-count.spec.ts`,
+  `exact-roots.spec.ts`, and the pinned charges (16, 58, 26) of `sturmRealRootCount`.
+
+**Acceptance (B4).** Known answers by exact containment, never floats: constructed
+products with roots at bisection points and at 1/3; ±√2 by squaring, ∛2 by cubing;
+`x^5 − x − 1` has one real root (f′ = 5x⁴ − 1, f < 0 at both critical points);
+multiplicity `(x−1)²(x+1)³(x²−2)²`; no-root cases `x²+1`, `x⁴+1`; degree one; a
+negative leading coefficient; coefficients above 2^53; close roots 1/1000 apart; a
+Mignotte-type `x⁷ − 2(5x−1)²`. Every interval is checked exactly: `exact` has f = 0,
+`!exact` has f(lower)·f(upper) ≠ 0, count 1, and disjointness. Representation: scaling
+by any nonzero constant (including negative) gives identical intervals;
+reflection `x → −x` compares root sets and multiplicities, not endpoints. Counts equal
+`sturmRealRootCount`. Budget: determinism of intervals and `work.used`, exhaustion then
+retry. Refinement: width met, root stays inside, error cases of B3.
+
+#### E2.7b `isolating-interval` certificate (solver, next commit)
+
+Specified when E2.7a lands; it will not change a status (a numeric-routed factor stays
+`partial`, E2 decision 2). It adds per-root `isolating-interval` evidence to real
+roots of numeric-routed rational factors without changing the displayed
+approximate value, and an acceptance case where two numeric candidates share an
+interval or one interval has none (the numeric search disagrees with the
+certified count). That plan gets its own review.
 
 ## Verification and release
 
@@ -625,7 +693,7 @@ in Q(sqrt(m)) are all charged to `polynomialWork`. Only its exhaustion gives
 - Epic close:
   - CHANGELOG `0.9.0`;
   - `docs/api.md` "Polynomial algebra";
-  - `docs/algorithms.md` (Yun, Cantor–Zassenhaus, Hensel/Zassenhaus, VCA);
+  - `docs/algorithms.md` (Yun, Cantor–Zassenhaus, Hensel/Zassenhaus, Sturm bisection);
   - `docs/algorithm-sources.md` attribution;
   - bundle budgets for the new group.
 
@@ -655,6 +723,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | fourth E2.2 pass | symbolicjs `architect`, Claude Code | revise (Q only; no further pass needed once folded) | Q folded (exact quadratic sign on every route, B7 wording, test); nits 1–8, 10, 11 folded; nit 9 (Miller–Rabin) not taken. E2.2 implemented (`04f3fdd`) |
 | 2026-11-29 | E2.2b plan | symbolicjs `architect`, Claude Code | revise (amendments 1–8; 1–3 blocking) | folded; the E2.2 quadratic hole it surfaced fixed in `dfe0cef` |
 | 2026-11-29 | E2.2b focused pass | symbolicjs `architect`, Claude Code | revise (A blocking; B, C) | A remedy (a) taken (no further pass needed per reviewer); B closed-form discriminant; C test constraint; nits 1–6 folded. E2.2b implemented |
+| 2026-11-29 | E2.7a plan (`bdf3ffb`) | symbolicjs `architect`, Claude Code | revise (B1–B6; no further pass if folded as written) | Sturm instead of VCA accepted; split accepted; B1–B6 folded; A1, A3, A4, A6 taken, A2, A5, A7 deferred |
 
 ## Review decisions (binding)
 

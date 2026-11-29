@@ -11,6 +11,7 @@
     {"path":"src/algebra/univariate.ts","currentRole":"exact dense univariate polynomials over Z and Q with a weighted work budget","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/algebra/squarefree.ts","currentRole":"Yun square-free decomposition and the bounded rational-root search","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/algebra/root-count.ts","currentRole":"exact cubic and quartic discriminants, real-root counts and Sturm counts","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
+    {"path":"src/algebra/real-roots.ts","currentRole":"certified real-root isolation, exact counting and refinement by Sturm bisection","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/analysis.ts","currentRole":"legacy equation-symbol facade over shared configured free-symbol discovery","targetLayer":"core.analysis","migrationChapter":5,"action":"adapt"},
     {"path":"src/budget.ts","currentRole":"legacy solver adapter over operation-neutral budgets","targetLayer":"core.operation-context","migrationChapter":1,"action":"adapted"},
     {"path":"src/compound-trigonometric.ts","currentRole":"compound trigonometric solving with the shared rule pack, shared linear forms, and hygienic atom binding","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuilt"},

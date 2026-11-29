@@ -87,12 +87,13 @@ function signChanges(signs: readonly number[]): number {
 }
 
 /**
- * The number of distinct real roots by Sturm's theorem, exactly: the chain
- * p0 = q, p1 = q', p(k+1) = −rem(p(k−1), p(k)), counted by sign changes at −∞
- * and +∞. Pseudo-remainders are corrected by the sign of lc^δ, and contents are
- * removed by positive divisors only, so every sign is the true remainder's.
+ * The Sturm chain of q: p0 = q, p1 = q', p(k+1) = −rem(p(k−1), p(k)). Pseudo-
+ * remainders are corrected by the sign of lc^δ, and contents are removed by
+ * positive divisors only, so every element is a positive multiple of the true
+ * remainder and keeps its sign. For a square-free q the chain ends in a nonzero
+ * constant.
  */
-export function sturmRealRootCount(q: IntegerPolynomial, work?: PolynomialWork): number {
+export function sturmChain(q: IntegerPolynomial, work?: PolynomialWork): readonly IntegerPolynomial[] {
   const chain: IntegerPolynomial[] = [positiveContent(q), positiveContent(derivative(q, work))];
   while (degree(chain[chain.length - 1]!) > 0) {
     const a = chain[chain.length - 2]!;
@@ -103,6 +104,18 @@ export function sturmRealRootCount(q: IntegerPolynomial, work?: PolynomialWork):
     const leadingSign = b[b.length - 1]! < 0n && exponent % 2 === 1 ? -1n : 1n;
     chain.push(positiveContent(trim(remainder.map((coefficient) => -coefficient * leadingSign))));
   }
+  return Object.freeze(chain);
+}
+
+/** Sign changes of a Sturm chain's signs, skipping zeros. */
+export {signChanges as sturmVariations};
+
+/**
+ * The number of distinct real roots by Sturm's theorem, exactly: sign changes of
+ * the chain at −∞ minus those at +∞.
+ */
+export function sturmRealRootCount(q: IntegerPolynomial, work?: PolynomialWork): number {
+  const chain = sturmChain(q, work);
   const atPositive = chain.map((p) => (p[p.length - 1]! > 0n ? 1 : -1));
   const atNegative = chain.map((p) => {
     const sign = p[p.length - 1]! > 0n ? 1 : -1;
