@@ -157,7 +157,8 @@ describe('symbolic registry', () => {
       name: 'log',
       minimumArguments: 1,
       maximumArguments: 2,
-      semantic: 'logarithm'
+      semantic: 'logarithm',
+      sign: expect.any(Function)
     });
     expect(registry.getFunction('unknown')).toBeUndefined();
     expect(registry.operatorNames()).toEqual([

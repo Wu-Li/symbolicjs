@@ -215,7 +215,7 @@ x/(x - 1) =:= 1 | x => {"kind":"contradiction","target":"x","conditionKinds":["n
 x/x =:= 1 | x | {"domain":"complex"} => {"kind":"identity","target":"x","conditionKinds":["nonzero"],"values":[]}
 x/x =:= 1 | x => {"kind":"identity","target":"x","conditionKinds":["nonzero"],"values":[]}
 x^(-2) =:= 1 | x | {"domain":"complex"} => {"kind":"finite","target":"x","solutionCount":2,"exactCount":0,"approximateCount":2,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":2,"scope":{"domain":"complex","completeness":"complete"},"values":["-1","1"]}
-x^(-2) =:= 1 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonzero"],"multiplicityTotal":2,"values":["-1","1"]}
+x^(-2) =:= 1 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":2,"values":["-1","1"]}
 x^0 =:= 1 | x | {"domain":"complex"} => {"kind":"identity","target":"x","conditionKinds":[],"values":[]}
 x^0 =:= 1 | x => {"kind":"identity","target":"x","conditionKinds":[],"values":[]}
 x^101 - 1 =:= 0 | x | {"domain":"complex"} => {"kind":"limit","target":"x","values":[]}

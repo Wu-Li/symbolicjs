@@ -624,6 +624,7 @@ export class PredicateEngine {
       ask: (predicate, context) => this.ask(predicate, context),
       predicates: this.#predicates,
       operatorSemantic: (fn) => this.#registry.getOperator(fn)?.semantic ?? 'opaque',
+      signFacet: (name) => this.#registry.getFunction(name)?.sign,
       isResolved: (name, context) => this.#isResolved(name, context)
     };
   }
@@ -787,6 +788,9 @@ export class PredicateEngine {
       );
     }
 
+    // In the real domain, signs of calls come from the registry sign facets
+    // (compositional inference, above). These rules carry explicit realness or
+    // radicand requirements, so they also hold in other domains.
     if (predicate.property === 'positive' && semantics === 'exponential') {
       return this.#requirements(
         [this.#predicates.real(argument)],

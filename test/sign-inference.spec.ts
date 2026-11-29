@@ -3,6 +3,8 @@ import {all, create} from 'mathjs';
 import {describe, expect, it} from 'vitest';
 import {importsymbolicjs} from '../src/index.js';
 import {exactRationalValue} from '../src/core/exact-rational.js';
+import {SymbolicRegistry} from '../src/core/registry.js';
+import {POSITIVE} from '../src/core/sign.js';
 
 const math = importsymbolicjs(create(all!));
 const {symbolic} = math;
@@ -80,6 +82,64 @@ describe('compositional sign inference', () => {
     expect(real('a', 'complex')).not.toBe('proven');
     expect(symbolic.ask(predicates.real(math.parse('a')), {mode: 'conditional', domain: 'real', scope: {a: math.complex(0, 1)}}).truth)
       .toBe('disproven');
+  });
+});
+
+describe('registry sign facets', () => {
+  it('gives function calls their signs under the stated requirements', () => {
+    expect(truth('negative', '-sqrt(x)', {x: 'positive'})).toBe('proven');
+    expect(truth('positive', 'sqrt(x)', {x: 'positive'})).toBe('proven');
+    expect(truth('positive', 'exp(a)')).toBe('proven');
+    expect(truth('nonnegative', 'abs(a)')).toBe('proven');
+    expect(truth('positive', 'cosh(a) + exp(b)')).toBe('proven');
+    expect(truth('positive', 'x*exp(-x)', {x: 'positive'})).toBe('proven');
+    expect(truth('negative', 'nthRoot(x, 3)', {x: 'negative'})).toBe('proven');
+    expect(truth('nonnegative', 'nthRoot(x, 4)', {x: 'nonnegative'})).toBe('proven');
+    expect(truth('negative', 'atan(x) + sinh(x) + tanh(x) + cbrt(x) + cube(x)', {x: 'negative'})).toBe('proven');
+    expect(truth('nonnegative', 'square(a) + abs(b)')).toBe('proven');
+    expect(truth('positive', 'sign(x)', {x: 'positive'})).toBe('proven');
+    expect(truth('positive', 'asin(x)', {x: 'positive'})).not.toBe('disproven');
+  });
+
+  it('compares logarithm arguments with 1 and needs the one-argument form', () => {
+    const greaterThanOne = symbolic.assumptions().with(predicates.positive(math.parse('x - 1')));
+    const ask = (property: 'positive' | 'negative', source: string, set = greaterThanOne) =>
+      symbolic.ask(predicates.property(property, math.parse(source)), {mode: 'conditional', domain: 'real', assumptions: set}).truth;
+    expect(ask('positive', 'log(x)')).toBe('proven');
+    expect(ask('positive', 'log10(x) + log2(x)')).toBe('proven');
+    expect(truth('positive', 'log(x)', {x: 'positive'})).toBe('unknown');
+    expect(truth('negative', 'log(x)', {x: 'positive'})).toBe('unknown');
+    const unit = symbolic.assumptions().with(predicates.positive(math.parse('x'))).with(predicates.negative(math.parse('x - 1')));
+    expect(ask('negative', 'log(x)', unit)).toBe('proven');
+    // log(x, b) depends on its base.
+    expect(ask('positive', 'log(x, 2)')).toBe('unknown');
+  });
+
+  it('derives symbol signs from assumed bounds', () => {
+    const bound = (source: string) => symbolic.assumptions().with(predicates.positive(math.parse(source)));
+    const positive = (set: ReturnType<typeof bound>) =>
+      symbolic.ask(predicates.positive(math.parse('x')), {mode: 'conditional', domain: 'real', assumptions: set}).truth;
+    expect(positive(bound('x - 1'))).toBe('proven');
+    expect(positive(bound('x - 0'))).toBe('proven');
+    expect(positive(bound('x + 1'))).toBe('unknown');
+  });
+
+  it('returns the requirements it cannot prove', () => {
+    const judgment = symbolic.ask(predicates.positive(math.parse('exp(f(x))')), {mode: 'conditional', domain: 'real'});
+    expect(judgment.truth).toBe('unknown');
+    expect(judgment.requirements.map((requirement) => String(requirement.expression))).toEqual(['f(x)']);
+    expect(symbolic.ask(predicates.nonnegative(math.parse('acos(x)')), {mode: 'conditional', domain: 'real'})
+      .requirements.map((requirement) => String(requirement.expression))).toContain('1 - x ^ 2');
+  });
+
+  it('validates and stores caller sign facets', () => {
+    const registry = new SymbolicRegistry().withFunction({
+      name: 'softplus', minimumArguments: 1, maximumArguments: 1, sign: () => POSITIVE
+    });
+    expect(registry.getFunction('softplus')?.sign?.([], {} as never)).toBe(POSITIVE);
+    expect(() => new SymbolicRegistry().withFunction({
+      name: 'bad', minimumArguments: 1, maximumArguments: 1, sign: 1 as never
+    })).toThrow(TypeError);
   });
 });
 

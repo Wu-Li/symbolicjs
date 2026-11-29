@@ -1,3 +1,5 @@
+import {DEFAULT_SIGN_FACETS, SIGN_ONLY_FUNCTIONS} from './sign-facets.js';
+import type {SignFacet} from './sign.js';
 export type SymbolicOperatorProperty =
   | 'always'
   | 'scalar'
@@ -49,6 +51,8 @@ export interface FunctionSemantics {
   readonly maximumArguments: number;
   readonly semantic?: FunctionSemantic;
   readonly circular?: CircularSemantics;
+  /** Experimental: the possible real signs of a call (see `src/core/sign.ts`). */
+  readonly sign?: SignFacet;
 }
 
 /** Built-in circular-function facts, installed in every default registry. */
@@ -153,12 +157,16 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
     throw new RangeError(`Function ${value.name} argument range is reversed`);
   }
   const circular = freezeCircular(value.circular);
+  if (value.sign !== undefined && typeof value.sign !== 'function') {
+    throw new TypeError(`Function ${value.name} sign facet must be a function`);
+  }
   return Object.freeze({
     name: name(value.name, 'Function name'),
     minimumArguments,
     maximumArguments,
     semantic: functionSemantic(value.semantic),
-    ...(circular ? {circular} : {})
+    ...(circular ? {circular} : {}),
+    ...(value.sign ? {sign: value.sign} : {})
   });
 }
 
@@ -298,6 +306,20 @@ const DEFAULT_FUNCTIONS: readonly FunctionSemantics[] = Object.freeze([
   })
 ]);
 
+/** The default functions with their sign facets, plus sign-only functions. */
+const DEFAULT_FUNCTIONS_WITH_FACETS: readonly FunctionSemantics[] = Object.freeze([
+  ...DEFAULT_FUNCTIONS.map((entry) => DEFAULT_SIGN_FACETS[entry.name]
+    ? Object.freeze({...entry, sign: DEFAULT_SIGN_FACETS[entry.name]!})
+    : entry),
+  ...SIGN_ONLY_FUNCTIONS.map((entry) => Object.freeze({
+    name: entry.name,
+    minimumArguments: 1,
+    maximumArguments: entry.maximumArguments,
+    semantic: 'opaque' as const,
+    sign: DEFAULT_SIGN_FACETS[entry.name]!
+  }))
+]);
+
 export function createDefaultSymbolicRegistry(): SymbolicRegistry {
-  return new SymbolicRegistry(DEFAULT_OPERATORS, DEFAULT_FUNCTIONS);
+  return new SymbolicRegistry(DEFAULT_OPERATORS, DEFAULT_FUNCTIONS_WITH_FACETS);
 }

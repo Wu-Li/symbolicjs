@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Function signs come from registry sign facets (experimental
+  `FunctionSemantics.sign`). They cover `exp`, `abs`, `sqrt`, `nthRoot`, the
+  one-argument `log`, `log10`, `log2`, `atan`, `asin`, `acos`, `sinh`, `cosh`,
+  `tanh`, `cbrt`, `square`, `cube` and `sign`, and each states its requirement (a
+  real argument, a nonnegative radicand, a positive logarithm argument, an
+  inverse-sine argument in [-1, 1]). For example, `-sqrt(x) < 0` under `x > 0`,
+  `log(x) > 0` under `x > 1`, and `x*exp(-x) > 0` under `x > 0` are proven.
+  Symbol signs are also derived from assumed bounds such as `x > 1`, stored as
+  `positive(x - 1)`.
 - The experimental predicate engine no longer proves properties of closed
   compound expressions from rounded evaluation. `sin(1) > 0` and `sin(pi) = 0` are
   now undecided rather than proven or disproven from a float, and `exp(-1000) > 0`

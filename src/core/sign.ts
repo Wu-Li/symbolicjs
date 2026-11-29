@@ -32,9 +32,27 @@ export interface SignHost {
   ask(predicate: SymbolicPredicate, context: OperationContext): Judgment;
   readonly predicates: PredicateFactory;
   operatorSemantic(fn: string): OperatorSemantic;
+  /** The registry sign facet of a function, if any. */
+  signFacet(name: string): SignFacet | undefined;
   /** Whether a symbol is resolved by the instance namespace or the scope. */
   isResolved(name: string, context: OperationContext): boolean;
 }
+
+/** What a registry sign facet may use. */
+export interface SignFacetHelpers {
+  /** The inferred sign set of an argument (or of an expression built from one). */
+  sign(node: MathNode): SignSet;
+  /** Records a requirement under which the facet's answer holds. */
+  require(predicate: SymbolicPredicate): void;
+  readonly predicates: PredicateFactory;
+  readonly nodes: OperationContext['nodes'];
+}
+
+/**
+ * A registry sign facet: the possible real signs of a call, given its arguments,
+ * or null when the facet does not apply (for example a two-argument log).
+ */
+export type SignFacet = (args: readonly MathNode[], helpers: SignFacetHelpers) => SignSet | null;
 
 /** Nodes visited per top-level query; exhaustion gives an unknown sign. */
 export const SIGN_NODE_BUDGET = 20000;
@@ -131,7 +149,67 @@ export function signOf(
     return exactConstants.has(current);
   };
 
-  const visit = (current: MathNode, root: boolean): SignSet => {
+  const helpers: SignFacetHelpers = {
+    sign: (argument) => visit(argument, false),
+    require,
+    predicates: host.predicates,
+    nodes: context.nodes
+  };
+
+  /** Signs the assumptions state directly about this exact expression. */
+  const assumed = (current: MathNode): SignSet => {
+    if (context.assumptions.size === 0) return ANY_SIGN;
+    let set = ANY_SIGN;
+    for (const [property, signs] of ORDERED) {
+      const truth = context.assumptions.ask(host.predicates.property(property, current)).truth;
+      if (truth === 'proven') set &= signs;
+      else if (truth === 'disproven') set &= ~signs & ANY_SIGN;
+    }
+    return set === 0 ? ANY_SIGN : set;
+  };
+
+  /**
+   * Signs of a symbol implied by assumed bounds of the form x - c or x + c with an
+   * exact constant c (x > 1 is stored as positive(x - 1)).
+   */
+  const bounded = (name: string): SignSet => {
+    let set = ANY_SIGN;
+    for (const entry of context.assumptions.entries()) {
+      const predicate = entry.predicate;
+      if (entry.truth !== 'proven' || predicate.kind !== 'property') continue;
+      let expression = predicate.expression;
+      while (isParenthesisNode(expression)) expression = expression.content;
+      if (!isOperatorNode(expression) || expression.args.length !== 2) continue;
+      const [left, right] = expression.args as [MathNode, MathNode];
+      if (!isSymbolNode(left) || left.name !== name) continue;
+      const offset = exactRationalValue(right);
+      if (offset === null || (expression.fn !== 'subtract' && expression.fn !== 'add')) continue;
+      // x - c with c the bound.
+      const c = expression.fn === 'subtract' ? offset.numerator : -offset.numerator;
+      switch (predicate.property) {
+        case 'positive': if (c >= 0n) set &= POSITIVE; break;
+        case 'nonnegative': set &= c > 0n ? POSITIVE : c === 0n ? ZERO | POSITIVE : ANY_SIGN; break;
+        case 'negative': if (c <= 0n) set &= NEGATIVE; break;
+        case 'nonpositive': set &= c < 0n ? NEGATIVE : c === 0n ? NEGATIVE | ZERO : ANY_SIGN; break;
+        case 'zero': set &= rationalSign(c); break;
+        case 'nonzero': if (c === 0n) set &= NEGATIVE | POSITIVE; break;
+        default: break;
+      }
+    }
+    return set === 0 ? ANY_SIGN : set;
+  };
+
+  function visit(current: MathNode, root: boolean): SignSet {
+    if (!isSymbolNode(current) && !isConstantNode(current) && !isParenthesisNode(current)) {
+      const stated = assumed(current);
+      const computed = visitStructure(current, root);
+      const both = stated & computed;
+      return both === 0 ? computed : both;
+    }
+    return visitStructure(current, root);
+  }
+
+  function visitStructure(current: MathNode, root: boolean): SignSet {
     visited += 1;
     if (visited > SIGN_NODE_BUDGET) {
       return ANY_SIGN;
@@ -147,15 +225,15 @@ export function signOf(
       if (host.isResolved(current.name, context)) {
         return root ? ANY_SIGN : judged(current);
       }
-      let set = ANY_SIGN;
-      for (const [property, signs] of ORDERED) {
-        const truth = context.assumptions.ask(host.predicates.property(property, current)).truth;
-        if (truth === 'proven') set &= signs;
-        else if (truth === 'disproven') set &= ~signs & ANY_SIGN;
-      }
-      return set === 0 ? ANY_SIGN : set;
+      return assumed(current) & bounded(current.name);
     }
     if (isFunctionNode(current)) {
+      const name = isSymbolNode(current.fn) ? current.fn.name : undefined;
+      const facet = name === undefined ? undefined : host.signFacet(name);
+      if (facet) {
+        const set = facet(current.args, helpers);
+        if (set !== null && set !== 0) return set;
+      }
       return root ? ANY_SIGN : judged(current);
     }
     if (!isOperatorNode(current)) {
