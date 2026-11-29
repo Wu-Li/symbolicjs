@@ -123,6 +123,20 @@ rational arithmetic, so cancellation in floating point cannot flip a sign. A
 property test checks every proven sign against exact evaluation at rational samples
 that satisfy the assumptions.
 
+## Exact radical presentation
+
+Exact numeric radicals are reduced before a candidate is verified:
+
+- **Perfect powers** are extracted by bounded trial division, `root(p/q, n) =
+  (A/q)·root(B, n)` where `p·q^(n−1) = A^n·B`. Each extraction is checked in
+  bigints.
+- **Denominators** are rationalized.
+- **Integer logarithm ratios** are evaluated exactly.
+- **Exact constant subtrees** fold to reduced rationals.
+
+Only nonnegative rational radicands within a size bound are rewritten. Larger
+ones are left as they are.
+
 ## Verification status
 
 - `symbolic` means substitution and simplification proved the equality.

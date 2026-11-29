@@ -33,6 +33,7 @@
     {"path":"src/core/presentation.ts","currentRole":"print-safe presentation of solver output so printed values re-parse to the same value","targetLayer":"core.presentation","migrationChapter":10,"action":"new"},
     {"path":"src/core/registry.ts","currentRole":"instance-local symbolic operator and function semantics, including circular-function facts","targetLayer":"core.registry","migrationChapter":1,"action":"new"},
     {"path":"src/core/refine.ts","currentRole":"refine: trusted-axiom rewrites under assumptions, carrying definedness","targetLayer":"core.transform","migrationChapter":14,"action":"new"},
+    {"path":"src/core/radicals.ts","currentRole":"exact presentation of numeric radicals and logarithms (perfect powers, rationalized denominators, exact folding)","targetLayer":"core.presentation","migrationChapter":14,"action":"new"},
     {"path":"src/core/expression-result.ts","currentRole":"shared ExpressionResult type for expression-valued operations","targetLayer":"core.contracts","migrationChapter":14,"action":"new"},
     {"path":"src/core/rewrite-engine.ts","currentRole":"bounded deterministic rewrite traversal, fixed-point, choice, branching, cost-guided strategies, and all-branch bounded search","targetLayer":"core.rewrite","migrationChapter":7,"action":"new"},
     {"path":"src/core/rewrite.ts","currentRole":"typed rewrite rules with side conditions and requirement builders, strategies, search contracts, traces, and limits","targetLayer":"core.rewrite","migrationChapter":7,"action":"new"},

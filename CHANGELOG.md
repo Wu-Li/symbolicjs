@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Solver results present exact numeric radicals and logarithms in reduced form,
+  before verification and deduplication, at every candidate-producing site:
+  `x^2 = 12` gives `±2*sqrt(3)`, `sqrt(8/9)` becomes `2*sqrt(2)/3`, `1/sqrt(2)`
+  becomes `sqrt(2)/2`, `log(8)/log(2)` and `log(8, 2)` become `3`, and exact
+  constant subtrees fold (`(5 - sqrt(1))/2` → `2`, `4/2` → `2`). Values are
+  unchanged; only exact, nonnegative rational radicands within a size bound are
+  touched, and cubic and quartic construction certificates are untouched.
+  `refine` applies the same normalization.
+  - Visible effects: printed solution values change; some conditions on numeric
+    constants become proven and disappear.
 - New `math.refine(expression, options?)` simplifies under assumptions in the
   real domain, for example `sqrt(x^2)` → `abs(x)` (or `x` under `x >= 0`),
   `exp(log(u))` → `u` with `u > 0`, and `(x^(1/2))^2` → `x` with `x >= 0`.

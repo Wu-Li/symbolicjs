@@ -5,6 +5,7 @@ import {nodeSymbols} from '../../analysis.js';
 import {SolverContext} from '../../budget.js';
 import type {SymbolicKernel} from '../../kernel.js';
 import {printSafe} from '../../core/presentation.js';
+import {normalizeRadicals} from '../../core/radicals.js';
 import {limitResult} from '../../solve-types.js';
 import {excludedZeroCase} from '../conditions.js';
 import type {
@@ -336,6 +337,10 @@ export abstract class PolynomialSolverCore {
     tolerance: number,
     exact = true
   ): Solution | null {
+    // Exact radicals are presented before verification and deduplication.
+    if (exact) {
+      candidate = normalizeRadicals(candidate, this.dependencies.symbolicKernel.symbolic.nodes);
+    }
     const rawConditions = [
       ...conditions.map((condition) => this.dependencies.symbolicKernel.condition(
         condition.kind,
@@ -385,7 +390,10 @@ export abstract class PolynomialSolverCore {
       value = this.constant(0);
     }
     // Solution values must print as source text that re-parses to the same value.
-    value = printSafe(value, this.dependencies.symbolicKernel.symbolic.nodes);
+    value = printSafe(
+      exact ? normalizeRadicals(value, this.dependencies.symbolicKernel.symbolic.nodes) : value,
+      this.dependencies.symbolicKernel.symbolic.nodes
+    );
     return verification.status === 'rejected' ? null : Object.freeze({
       value,
       conditions: normalized.conditions,

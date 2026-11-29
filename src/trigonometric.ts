@@ -11,6 +11,7 @@ import type {SymbolicKernel} from './kernel.js';
 import {presentResult} from './solve/conditions.js';
 import {allocateIntegerParameter} from './parametric.js';
 import {printSafe} from './core/presentation.js';
+import {normalizeRadicals} from './core/radicals.js';
 import {freshSymbolName, replaceSubtree} from './core/substitution.js';
 import {conditionToPredicate} from './core/legacy-condition.js';
 import {DEFAULT_CIRCULAR_SEMANTICS} from './core/registry.js';
@@ -451,7 +452,7 @@ export class TrigonometricEngine {
     if (this.#numericValue(value) === 0) {
       value = this.#constant(0);
     }
-    value = printSafe(value, symbolic.nodes);
+    value = printSafe(normalizeRadicals(value, symbolic.nodes), symbolic.nodes);
     const bind = (node: MathNode) => kernel.substitute(node, generator, value);
     const definedness = [
       ...kernel.conditionsForDefinedness(bind(lhs)),

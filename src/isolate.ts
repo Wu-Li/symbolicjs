@@ -3,6 +3,7 @@ import type {MathJsInstance, MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {predicateToCondition} from './core/legacy-condition.js';
 import {printSafe} from './core/presentation.js';
+import {normalizeRadicals} from './core/radicals.js';
 import type {SymbolicPredicate} from './core/predicate.js';
 import type {RewriteRule, RewriteSearchState, RewriteStep} from './core/rewrite.js';
 import {
@@ -126,7 +127,9 @@ export class IsolationEngine {
     if (isNumericZero(candidate)) {
       candidate = new this.#dependencies.ConstantNode(0);
     }
-    candidate = printSafe(candidate, kernel.symbolic.nodes);
+    // Exact radicals are presented before verification and deduplication, so the
+    // verified value is the reported one and sqrt(12) and 2*sqrt(3) merge.
+    candidate = printSafe(normalizeRadicals(candidate, kernel.symbolic.nodes), kernel.symbolic.nodes);
     const normalized = kernel.normalizeConditions([
       ...this.#conditions(state.requirements),
       ...kernel.conditionsForDefinedness(kernel.substitute(equation.lhs, target, candidate)),

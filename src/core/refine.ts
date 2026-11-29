@@ -2,6 +2,7 @@ import {isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'm
 import type {MathNode} from 'mathjs';
 import {conditionToPredicate, predicateToCondition} from './legacy-condition.js';
 import {exactRationalValue} from './exact-rational.js';
+import {normalizeRadicals} from './radicals.js';
 import {predicateKey} from './predicate.js';
 import type {SymbolicPredicate} from './predicate.js';
 import type {AssumptionSet} from './assumptions.js';
@@ -328,7 +329,8 @@ function refineWithin(expression: MathNode, options: RefineOptions, host: Refine
     return tryRule(rebuilt) ?? rebuilt;
   };
 
-  let current = expression;
+  // Exact numeric radicals and logarithms are reduced first (value-preserving).
+  let current = normalizeRadicals(expression, host.nodes);
   try {
     for (;;) {
       const next = pass(current);
