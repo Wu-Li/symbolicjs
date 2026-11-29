@@ -17,7 +17,7 @@ sin(x) + x =:= 0 | x => {"kind":"unsupported","target":"x","reason":"unsupported
 2*x + 1 =:= 7 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
 exp(x) =:= 3 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
 sin(x) =:= 1/2 | x => {"kind":"parametric","target":"x","exactCount":2,"verificationStatuses":["proven"],"conditionKinds":[],"parameterDomains":["integer"],"domain":"real","completeness":"complete"}
-2*sin(x) + 2*cos(x) =:= 1 | x => {"kind":"parametric","target":"x","exactCount":2,"verificationStatuses":["proven"],"conditionKinds":[],"parameterDomains":["integer"],"domain":"real","completeness":"complete"}
+2*sin(x) + 2*cos(x) =:= 1 | x => {"kind":"parametric","target":"x","exactCount":2,"verificationStatuses":["proven"],"conditionKinds":["nonnegative","nonzero","positive"],"parameterDomains":["integer"],"domain":"real","completeness":"complete"}
 2*sin(x)^2 - 3*sin(x) + 1 =:= 0 | x => {"kind":"parametric","target":"x","exactCount":3,"verificationStatuses":["proven"],"conditionKinds":[],"parameterDomains":["integer"],"domain":"real","completeness":"complete"}
 x^3 - 3*x + 1 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":3,"exactCount":0,"approximateCount":3,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":3}
 x^4 - 5*x^2 + 4 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":4,"exactCount":0,"approximateCount":4,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":4}

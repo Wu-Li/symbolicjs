@@ -3,7 +3,7 @@
 **Survey rows:** "Powers, radicals, logarithms and exact simplification" (3 → 4) and
 "Elementary algebra, expression simplification and scalar equations" (3 → 4).
 **Release:** 0.8.0. **Depends on:** nothing.
-**Progress.** E1.0 and the operator implementation of E1.1 landed on `roadmap`. E1.1 has an open correctness gate below. [Roadmap review](README.md#computational-principles-review)
+**Progress.** E1.0, E1.1 and the E1.1 proof gate (closed-expression judgments) landed on `roadmap`. E1.2a is next and must be rechecked against the gate. [Roadmap review](README.md#computational-principles-review)
 
 ## Goal
 

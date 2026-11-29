@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The experimental predicate engine no longer proves properties of closed
+  compound expressions from rounded evaluation. `sin(1) > 0` and `sin(pi) = 0` are
+  now undecided rather than proven or disproven from a float, and `exp(-1000) > 0`
+  is proven structurally. Literals and caller-bound values are judged in their
+  own representation: BigNumber and Fraction signs, finiteness and parity no
+  longer go through a lossy `toNumber`. Standard named constants (`pi`, `e`,
+  `phi`, `SQRT2`, …) have only their justified facts. Imported functions are no
+  longer called to decide a property.
+  - Visible effect: some solution conditions on numeric constants, such as
+    `nonzero(exp(2))` for `log(x) = 2`, are now reported instead of being
+    silently discharged by a float.
 - The experimental predicate engine infers signs compositionally in the real
   domain: `positive(F/m)` under `F > 0` and `m > 0`, `nonnegative(a^2)`,
   `positive(1 + a^2)` and `negative(x*y)` under `x > 0` and `y < 0` are proven.

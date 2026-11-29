@@ -208,19 +208,21 @@ describe('definedness analysis', () => {
       .toBe('disproven');
   });
 
-  it('keeps custom functions opaque unless assumed or successfully evaluated', () => {
+  it('keeps custom functions opaque unless assumed', () => {
     const math = createMath();
     math.import({twice: (value: number) => value * 2});
     const constant = math.parse('twice(2)');
     const symbolic = math.parse('twice(x)');
     const missing = math.parse('missing(x)');
 
+    // Closed compound expressions are never evaluated to prove a property: the
+    // call could round or have effects (computational principles 1, 5, 6).
     expect(math.symbolic.ask(math.symbolic.predicates.defined(constant)).truth)
-      .toBe('proven');
+      .toBe('unknown');
     expect(math.symbolic.ask(
       math.symbolic.predicates.defined(symbolic),
       {scope: {x: 3}}
-    ).truth).toBe('proven');
+    ).truth).toBe('unknown');
     expect(math.symbolic.ask(math.symbolic.predicates.defined(symbolic)).truth)
       .toBe('unknown');
     expect(math.symbolic.ask(math.symbolic.predicates.defined(missing)).truth)

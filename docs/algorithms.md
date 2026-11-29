@@ -84,6 +84,22 @@ with a safety margin, and the original equality must pass scaled verification.
 Adaptive sampling alone is not a root-count proof, so generic results remain
 `partial` even when every discovered candidate is proven.
 
+## Evidence for predicate judgments
+
+A predicate judgment may rest only on:
+
+- exact rational arithmetic;
+- the value of a literal or caller-bound scalar, read in its own representation
+  (number, bigint, Fraction, BigNumber, Complex);
+- the justified facts of a standard named constant (for example, `pi` is a
+  positive real; nothing about its integrality);
+- sound structural rules.
+
+A closed compound expression is never evaluated to decide a property, so underflow,
+overflow and cancellation cannot become proofs. Where no rule decides, the
+judgment is unknown and its requirement is returned. Candidate verification still
+samples numerically, as evidence only.
+
 ## Sign inference
 
 In the real domain, the predicate engine infers the possible signs of an
