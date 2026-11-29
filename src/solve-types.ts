@@ -14,6 +14,29 @@ export interface Condition {
   readonly expression: MathNode;
 }
 
+/**
+ * How solution conditions are reported. `generic` (the default) returns the
+ * generic solution set, like Mathematica's Solve: conditions that only exclude a
+ * lower-dimensional parameter set (m != 0) are dropped from solutions and
+ * disclosed in the result's `assumed`, and solutions valid only on such a set are
+ * omitted. `all` keeps every condition and records excluded cases.
+ */
+export type ConditionsMode = 'generic' | 'all';
+
+/** A parameter case the result does not cover, such as m = 0 for F = m*a. */
+export interface ExcludedCase {
+  readonly conditions: readonly Condition[];
+}
+
+/** Result-level disclosure shared by the solution-bearing result kinds. */
+export interface ConditionDisclosure {
+  /**
+   * Generic-mode assumptions: the result is complete where all of these hold.
+   * Present only when a condition was dropped.
+   */
+  readonly assumed?: readonly Condition[];
+}
+
 export type VerificationStatus = 'proven' | 'rejected' | 'inconclusive';
 
 export interface VerificationResult {
@@ -147,7 +170,7 @@ export interface ParametricFamily {
   readonly certificate?: PeriodicFamilyCertificate;
 }
 
-export interface ParametricSolutions extends DiagnosableResult {
+export interface ParametricSolutions extends DiagnosableResult, ConditionDisclosure {
   readonly kind: 'parametric';
   readonly target: string;
   readonly domain: 'real';
@@ -155,7 +178,7 @@ export interface ParametricSolutions extends DiagnosableResult {
   readonly completeness: 'complete';
 }
 
-export interface FiniteSolutions extends DiagnosableResult {
+export interface FiniteSolutions extends DiagnosableResult, ConditionDisclosure {
   readonly kind: 'finite';
   readonly target: string;
   readonly solutions: readonly Solution[];
@@ -184,15 +207,18 @@ export type UnsupportedReason =
   | 'unsupported-domain'
   | 'unsupported-trig-form'
   | 'numeric-search-incomplete'
-  | 'symbolic-expression-limit';
+  | 'symbolic-expression-limit'
+  | 'degenerate-case-excluded';
 
-export interface PartialResult extends DiagnosableResult {
+export interface PartialResult extends DiagnosableResult, ConditionDisclosure {
   readonly kind: 'partial';
   readonly target: string;
   readonly solutions: readonly Solution[];
   readonly families?: readonly ParametricFamily[];
   readonly remainder: import('./types.js').EqualityNode;
   readonly reason: UnsupportedReason;
+  /** Parameter cases the solutions do not cover (`conditions: 'all'`). */
+  readonly excluded?: readonly ExcludedCase[];
 }
 
 export interface UnsupportedResult extends DiagnosableResult {
@@ -256,6 +282,8 @@ export interface SolveOptions {
   readonly limits?: Partial<SolverLimits>;
   readonly tolerance?: number;
   readonly diagnostics?: boolean;
+  /** How solution conditions are reported; defaults to `generic`. */
+  readonly conditions?: ConditionsMode;
 }
 
 export const DEFAULT_SOLVER_LIMITS: SolverLimits = Object.freeze({
@@ -321,6 +349,9 @@ export function validateSolveOptions(options?: SolveOptions): void {
   }
   optionalBoolean(options.numericFallback, 'numericFallback');
   optionalBoolean(options.diagnostics, 'diagnostics');
+  if (options.conditions !== undefined && options.conditions !== 'generic' && options.conditions !== 'all') {
+    throw new TypeError('Solve option "conditions" must be "generic" or "all"');
+  }
   if (
     options.limits !== undefined &&
     (!options.limits || typeof options.limits !== 'object' || Array.isArray(options.limits))

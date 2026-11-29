@@ -214,4 +214,44 @@ describe('expression equivalence', () => {
 
     expect(result.truth).toBe('unknown');
   });
+
+  it('reduces radical powers in the normalized difference', () => {
+    const math = createMath();
+    const judge = (left: string, right: string) =>
+      math.symbolic.equivalent(math.parse(left), math.parse(right), {mode: 'conditional'});
+
+    for (const [left, right] of [
+      ['sqrt(x)^2', 'x'],
+      ['nthRoot(x, 2)^2', 'x'],
+      ['(-nthRoot(x, 2))^2', 'x'],
+      ['(1 + sqrt(x))^2 - 2*sqrt(x)', '1 + x'],
+      ['nthRoot(x, 3)^3', 'x'],
+      ['sqrt(x)^3', 'x*sqrt(x)'],
+      ['(2 + sqrt(y))^2 / 4', '(4 + 4*sqrt(y) + y) / 4'],
+      ['((-2 + sqrt(4 + 12*y)) / 6)^2 * 3', '(8 + 12*y - 4*sqrt(4 + 12*y)) / 12']
+    ]) {
+      expect(judge(left!, right!).truth, `${left} = ${right}`).toBe('proven');
+    }
+    // The reduced atom's definedness is kept as a requirement.
+    expect(judge('sqrt(x)^2', 'x').requirements.map((requirement) => String(requirement.expression)))
+      .toContain('sqrt(x)');
+    for (const [left, right] of [['sqrt(x^2)', 'x'], ['sqrt(x)', 'x'], ['sqrt(x)^2', 'x + 1'],
+      ['nthRoot(x, 2)^2', 'nthRoot(x, 3)^3 + 1']]) {
+      expect(judge(left!, right!).truth, `${left} = ${right}`).toBe('unknown');
+    }
+  });
+
+  it('bounds radical reduction work', () => {
+    const math = createMath();
+    // The same identity is proven when the rebuilt radicand power is small, and
+    // refused once it would exceed the reduction node budget.
+    const radicand = Array.from({length: 60}, () => 'a').join(' + ');
+    const judge = (power: number) => math.symbolic.equivalent(
+      math.parse(`sqrt(${radicand})^${2 * power}`),
+      math.parse(`(60*a)^${power}`),
+      {mode: 'conditional'}
+    ).truth;
+    expect(judge(2)).toBe('proven');
+    expect(judge(100)).toBe('unknown');
+  });
 });

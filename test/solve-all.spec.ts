@@ -34,7 +34,8 @@ describe('solveEquationForAll', () => {
     const math = createMath();
     const results = math.solveEquationForAll('x*x + sin(y) =:= 0');
 
-    expect(results.get('x')?.kind).toBe('partial');
+    // x = ±sqrt(-sin(y)) under -sin(y) >= 0 is a complete conditional set.
+    expect(results.get('x')?.kind).toBe('finite');
     expect(results.get('y')?.kind).toBe('parametric');
   });
 

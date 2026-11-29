@@ -102,7 +102,7 @@ describe('mutation-sensitive mathematical guards', () => {
       math.solveEquation('sin(x) =:= 0', 'x'),
       math.solveEquation('x =:= x', 'x'),
       math.solveEquation('x =:= x + 1', 'x'),
-      math.solveEquation('a*x =:= b', 'x'),
+      math.solveEquation('a*x =:= b', 'x', {conditions: 'all'}),
       math.solveEquation('sin(x) + cos(2*x) =:= 0', 'x'),
       math.solveEquation('x + 1 =:= 2', 'x', {limits: {inputNodes: 0}})
     ];

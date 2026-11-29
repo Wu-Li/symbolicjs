@@ -1,6 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-11-28
+
+Generic solutions (breaking; see `docs/upgrading-to-0.7.md`):
+
+- Solvers return the generic solution set by default, like Mathematica's `Solve`.
+  `F = m*a` solved for `a` is now `finite` with `a = F / m`, instead of `partial`.
+  Of 50 everyday solves (20 literal equations, every symbol), 50 are `finite`; in
+  0.6.0, 36 were `partial`.
+- New `conditions: 'generic' | 'all'` solve option. In `generic` (default) mode,
+  nonzero conditions and special-case branches that only concern a
+  lower-dimensional parameter set are removed from solutions and disclosed in a new
+  result-level `assumed` list. Sign and domain conditions stay on solutions. In
+  `all` mode, every condition stays and excluded parameter cases are listed in a
+  new `excluded` field on `partial` results.
+- New `partial` reason `degenerate-case-excluded`. `verification-inconclusive` is
+  no longer reported for candidates that verified; it now means a candidate is
+  actually unproven.
+- Generic mode omits the symbolic cubic's zero-discriminant branches.
+- Symbolic radical solutions now verify: `x = y^2` gives `±nthRoot(x, 2)` as a
+  proven, complete answer, and so do the symbolic quadratic formula and
+  `x = sqrt(y)` solved for `y`. A symbolic discriminant no longer makes a quadratic
+  partial.
+- New exported types `ConditionsMode`, `ConditionDisclosure`, and `ExcludedCase`.
 
 Install groups (architecture-migration Chapter 14):
 

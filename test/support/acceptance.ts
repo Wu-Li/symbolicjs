@@ -49,6 +49,8 @@ export interface AcceptanceSemanticAssertions {
   readonly multiplicities?: readonly number[];
   readonly familyCount?: number;
   readonly conditionKinds?: readonly string[];
+  /** Kinds of the result-level generic assumptions (`assumed`). */
+  readonly assumedKinds?: readonly string[];
   readonly completeness?: AcceptanceCompleteness;
   readonly serialize?: boolean;
 }
@@ -260,6 +262,13 @@ function parseSemanticAssertions(
   )) {
     throw new TypeError(`${context}.conditionKinds must contain nonempty strings`);
   }
+  const assumedKinds = value.assumedKinds;
+  if (assumedKinds !== undefined && (
+    !Array.isArray(assumedKinds) ||
+    assumedKinds.some((entry) => typeof entry !== 'string' || entry.length === 0)
+  )) {
+    throw new TypeError(`${context}.assumedKinds must contain nonempty strings`);
+  }
   const completeness = value.completeness;
   if (
     completeness !== undefined &&
@@ -286,6 +295,9 @@ function parseSemanticAssertions(
     ...(familyCount === undefined ? {} : {familyCount: familyCount as number}),
     ...(conditionKinds === undefined ? {} : {
       conditionKinds: Object.freeze([...(conditionKinds as string[])])
+    }),
+    ...(assumedKinds === undefined ? {} : {
+      assumedKinds: Object.freeze([...(assumedKinds as string[])])
     }),
     ...(completeness === undefined
       ? {}

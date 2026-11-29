@@ -11,6 +11,7 @@ import type {PredicateFactory, SymbolicPredicate} from './predicate.js';
 import {predicateKey} from './predicate.js';
 import {exactRationalValue} from './exact-rational.js';
 import {AlgebraEngine} from '../algebra/engine.js';
+import type {SparsePolynomialView} from '../algebra/types.js';
 import {CanonicalizationEngine} from './canonicalize/engine.js';
 import {StructuralEngine} from './structure.js';
 
@@ -323,11 +324,23 @@ export class EquivalenceEngine {
     context: OperationContext,
     profile: CanonicalizationProfile
   ): EquivalenceResult | null {
-    const difference = context.nodes.operator('-', 'subtract', [left, right]);
-    const free = Array.from(new Set([
-      ...this.#algebra.freeSymbols(left),
-      ...this.#algebra.freeSymbols(right)
-    ])).sort();
+    return this.#differenceOf(
+      context.nodes.operator('-', 'subtract', [left, right]),
+      context,
+      profile,
+      [],
+      0
+    );
+  }
+
+  #differenceOf(
+    difference: MathNode,
+    context: OperationContext,
+    profile: CanonicalizationProfile,
+    carried: readonly SymbolicPredicate[],
+    round: number
+  ): EquivalenceResult | null {
+    const free = [...this.#algebra.freeSymbols(difference)].sort();
     const atoms = new Map<string, MathNode>();
     const collect = (node: MathNode): void => {
       if (isParenthesisNode(node)) {
@@ -361,13 +374,12 @@ export class EquivalenceEngine {
       }
       atoms.set(this.#structure.key(node, {parentheses: 'transparent'}, context), node);
     };
-    collect(left);
-    collect(right);
+    collect(difference);
 
     if (free.length === 0 && atoms.size === 0) {
       const exact = exactRationalValue(difference);
       return exact !== null && exact.numerator === 0n
-        ? result('proven', profile, [], [{kind: 'polynomial-difference', detail: 'exact-rational'}])
+        ? result('proven', profile, carried, [{kind: 'polynomial-difference', detail: 'exact-rational'}])
         : null;
     }
 
@@ -379,30 +391,150 @@ export class EquivalenceEngine {
       scope: context.scope,
       mode: context.mode
     } as const;
-    const atomRequirements = [...atoms.values()].map((atom) => this.#predicates.finite(atom));
+    // Requirements of atoms from earlier rounds are kept: reducing sqrt(x)^2 to x
+    // removes the atom, but the identity still holds only where it was defined.
+    const atomRequirements = [
+      ...carried,
+      ...[...atoms.values()].map((atom) => this.#predicates.finite(atom))
+    ];
+    const radicals = generators.map((generator) =>
+      typeof generator === 'string' ? null : radicalOf(generator));
     const polynomial = this.#algebra.polynomial(difference, algebraOptions);
     if (polynomial.kind === 'view') {
-      return polynomial.view.terms.length === 0
-        ? result(
+      if (polynomial.view.terms.length === 0) {
+        return result(
           'proven',
           profile,
           [...polynomial.view.requirements, ...atomRequirements],
           [{kind: 'polynomial-difference', detail: `atoms:${atoms.size}`}]
-        )
+        );
+      }
+      const reduced = round < MAXIMUM_RADICAL_ROUNDS
+        ? this.#reduceRadicals(polynomial.view, radicals, context)
         : null;
+      return reduced === null
+        ? null
+        : this.#differenceOf(
+          reduced,
+          context,
+          profile,
+          [...polynomial.view.requirements, ...atomRequirements],
+          round + 1
+        );
     }
     // Division by an atom or symbol: the difference as a rational function. A zero
     // numerator proves the identity wherever the denominator is nonzero, and the
     // rational view carries that nonzero requirement. This is the ratio-style check
     // (for example 2*sin(x)/sin(x) = 2) without a separate product normal form.
     const rational = this.#algebra.rational(difference, algebraOptions);
-    return rational.kind === 'view' && rational.view.numerator.terms.length === 0
-      ? result(
+    if (rational.kind !== 'view') {
+      return null;
+    }
+    if (rational.view.numerator.terms.length === 0) {
+      return result(
         'proven',
         profile,
         [...rational.view.requirements, ...atomRequirements],
         [{kind: 'polynomial-difference', detail: `rational:atoms:${atoms.size}`}]
-      )
+      );
+    }
+    // Radicals are reduced in the numerator only when the denominator has none:
+    // the numerator vanishes exactly where the difference does, given the
+    // denominator's nonzero requirement, which is carried forward.
+    const denominatorHasRadical = rational.view.denominator.terms.some((term) =>
+      term.exponents.some((exponent, index) => exponent > 0 && radicals[index] !== null));
+    const reduced = round < MAXIMUM_RADICAL_ROUNDS && !denominatorHasRadical
+      ? this.#reduceRadicals(rational.view.numerator, radicals, context)
       : null;
+    return reduced === null
+      ? null
+      : this.#differenceOf(
+        reduced,
+        context,
+        profile,
+        [...rational.view.requirements, ...atomRequirements],
+        round + 1
+      );
   }
+
+  /**
+   * Rebuilds a polynomial over radical atoms with every power r^e of a radical
+   * r = nthRoot(u, n) (or sqrt(u), n = 2) with e >= n rewritten as
+   * u^floor(e/n) * r^(e mod n). This is an identity wherever r is defined:
+   * sqrt(u)^2 = u for every complex u, and MathJS's real nthRoot satisfies
+   * nthRoot(u, n)^n = u wherever it is defined. Returns null when nothing reduces
+   * or the rebuilt expression would exceed the node budget.
+   */
+  #reduceRadicals(
+    view: SparsePolynomialView,
+    radicals: readonly (Radical | null)[],
+    context: OperationContext
+  ): MathNode | null {
+    const nodes = context.nodes;
+    let changed = false;
+    let size = 0;
+    const terms = view.terms.map((term) => {
+      const factors: MathNode[] = [term.coefficient];
+      term.exponents.forEach((exponent, index) => {
+        if (exponent === 0) return;
+        const generator = view.generators[index]!;
+        const radical = radicals[index];
+        if (radical && exponent >= radical.index) {
+          changed = true;
+          const quotient = Math.floor(exponent / radical.index);
+          const remainder = exponent % radical.index;
+          factors.push(quotient === 1
+            ? nodes.parenthesis(radical.radicand)
+            : nodes.operator('^', 'pow', [nodes.parenthesis(radical.radicand), nodes.constant(quotient)]));
+          size += quotient * nodeCount(radical.radicand);
+          if (remainder > 0) {
+            factors.push(remainder === 1
+              ? generator
+              : nodes.operator('^', 'pow', [generator, nodes.constant(remainder)]));
+          }
+          return;
+        }
+        factors.push(exponent === 1 ? generator : nodes.operator('^', 'pow', [generator, nodes.constant(exponent)]));
+      });
+      size += factors.length;
+      return factors.reduce((product, factor) => nodes.operator('*', 'multiply', [product, factor]));
+    });
+    if (!changed || size > MAXIMUM_RADICAL_REDUCTION_NODES) {
+      return null;
+    }
+    return terms.reduce((sum, term) => nodes.operator('+', 'add', [sum, term]));
+  }
+}
+
+const MAXIMUM_RADICAL_ROUNDS = 4;
+const MAXIMUM_RADICAL_REDUCTION_NODES = 5000;
+
+interface Radical {
+  readonly radicand: MathNode;
+  readonly index: number;
+}
+
+/** sqrt(u) or nthRoot(u, n) with an integer literal n >= 2. */
+function radicalOf(node: MathNode): Radical | null {
+  const call = node as MathNode & {fn?: {name?: string}; args?: readonly MathNode[]};
+  if (call.type !== 'FunctionNode' || !call.args) return null;
+  const name = call.fn?.name;
+  if (name === 'sqrt' && call.args.length === 1) {
+    return {radicand: call.args[0]!, index: 2};
+  }
+  if (name === 'nthRoot' && call.args.length === 2) {
+    const index = exactRationalValue(call.args[1]!);
+    if (index !== null && index.denominator === 1n && index.numerator >= 2n && index.numerator <= 64n) {
+      return {radicand: call.args[0]!, index: Number(index.numerator)};
+    }
+  }
+  return null;
+}
+
+function nodeCount(node: MathNode): number {
+  let count = 0;
+  node.traverse(() => {
+    count += 1;
+  });
+  return count;
 }

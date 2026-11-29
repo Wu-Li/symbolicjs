@@ -100,13 +100,18 @@ if (result.kind === 'finite') {
 `solveEquation` accepts an `EqualityNode` or equation string. It solves over
 the real scalar domain by default and returns a discriminated union:
 
-- `finite`: a complete finite set within the supported solver family.
+- `finite`: a complete finite set within the supported solver family (in the
+  default `generic` mode, complete where the result's `assumed` conditions hold;
+  see *Conditions and generic solutions*).
 - `parametric`: a complete set of infinite integer-parameter families. The result
   contract is available in 0.2 development; trig chapters begin emitting it.
 - `identity`: every target value satisfying the returned conditions works.
 - `contradiction`: no real target value satisfying the returned conditions works.
-- `partial`: useful conditional candidates exist, but a parameter degeneration
-  or proof obligation remains.
+- `partial`: useful candidates exist, but the requested result could not be
+  established: a candidate is unproven (`verification-inconclusive`), part of the
+  equation is unsupported (`unsupported-function`), a numeric search is
+  incomplete (`numeric-search-incomplete`), or a parameter case is excluded
+  (`degenerate-case-excluded`, listed in `excluded`).
 - `unsupported`: the input is valid but outside the implemented solver families.
 - `limit`: a deterministic safety budget stopped the operation.
 
@@ -117,8 +122,51 @@ cubic and quartic solutions expose frozen construction certificates containing
 their original coefficients, depressed-polynomial coefficients, and selected
 construction branch.
 
+## Conditions and generic solutions
+
+Like Mathematica's `Solve`, the solvers return the *generic* solution set by
+default. Solving `F = m*a` for `a` gives `F / m`: it is the only solution whenever
+`m != 0`, and the `m = 0` case (every `a` when `F = 0`, none otherwise) is a
+lower-dimensional special case. The `conditions` option chooses how that is
+reported:
+
+| `conditions` | Behaviour |
+|---|---|
+| `'generic'` (default) | Zero and nonzero conditions whose expression is a rational function of the parameters (not identically zero) are generic: the set where they fail is lower-dimensional. Generic `nonzero` conditions are removed from solutions and families; solutions and families valid only under a generic `zero` condition (for example the cubic's `D = 0` branches) are omitted; excluded generic cases are dropped. Every removal is disclosed in the result-level `assumed` list. Sign and domain conditions (`x >= 0` on `±sqrt(x)`) always stay on the solution. |
+| `'all'` | Every condition stays on its solution, and parameter cases the result does not cover are listed in `excluded`. A result whose only gap is an excluded case is `partial` with reason `degenerate-case-excluded`. |
+
+```ts
+math.solveEquation('F =:= m*a', 'a');
+// {kind: 'finite', solutions: [{value: F / m, conditions: []}], assumed: [nonzero m]}
+math.solveEquation('F =:= m*a', 'a', {conditions: 'all'});
+// {kind: 'partial', reason: 'degenerate-case-excluded',
+//  solutions: [{value: F / m, conditions: [nonzero m]}], excluded: [{conditions: [zero m]}]}
+math.solveEquation('x =:= y^2', 'y');
+// {kind: 'finite', solutions: ±nthRoot(x, 2), each with conditions [nonnegative x]}
+```
+
+- `assumed` appears on `finite`, `parametric`, and `partial` results, only when a
+  condition was dropped. A consumer that binds parameter values must check them
+  against `assumed` as well as the solution conditions: binding `m = 0` into
+  `F / m` is outside the result.
+- A condition is generic only when it is provably lower-dimensional: a `nonzero`
+  on `abs(m) - m` (zero for every `m >= 0`), on a non-rational expression such as
+  `sin(m)`, or on a family's integer parameter is kept, and such an excluded case
+  keeps the result `partial` in either mode.
+- If generic presentation would remove every solution, the result is returned
+  unchanged.
+- In 0.7, excluded cases are recorded for isolation and polynomial solving
+  (including compound trigonometric equations that reduce to a polynomial in one
+  atom). Isolated trigonometric solving returns `parametric` results, which carry
+  their `a != 0` affine-coefficient condition on the families in `'all'` mode but
+  have no `excluded` field.
+- The public solver functions (`isolateEquation`, `polynomialSolve`,
+  `trigonometricSolve`, `compoundTrigonometricSolve`) apply the same option.
+  `solveEquation` dispatches in `'all'` form internally and presents the result
+  once.
+
 The options contract accepts `domain: 'real' | 'complex'`, a finite real
-`interval`, and `numericFallback`. Intervals use closed endpoints by default;
+`interval`, `numericFallback`, and `conditions: 'generic' | 'all'`. Intervals use closed endpoints by default;
 endpoint inclusion may be controlled with `includeLower` and `includeUpper`.
 An interval supplied with the complex domain returns the typed
 `unsupported-domain` result.

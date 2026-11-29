@@ -6,7 +6,9 @@ import {SolverContext} from '../../budget.js';
 import type {SymbolicKernel} from '../../kernel.js';
 import {printSafe} from '../../core/presentation.js';
 import {limitResult} from '../../solve-types.js';
+import {excludedZeroCase} from '../conditions.js';
 import type {
+  ExcludedCase,
   Condition,
   ContradictionResult,
   IdentityResult,
@@ -187,6 +189,15 @@ export abstract class PolynomialSolverCore {
     return this.operator('^', 'pow', [value, this.constant(exponent)]);
   }
 
+
+  /** The excluded a = 0 case when a leading coefficient is symbolic. */
+  protected leadingExclusion(coefficient: MathNode): ExcludedCase[] {
+    // A constant leading coefficient (including a complex one such as sqrt(-1))
+    // is a nonzero number, so it excludes nothing.
+    return this.numericValue(coefficient) === null && nodeSymbols(coefficient).length > 0
+      ? [excludedZeroCase(this.dependencies.symbolicKernel, coefficient)]
+      : [];
+  }
 
   protected numericValue(node: MathNode): number | null {
     const simplified = this.dependencies.symbolicKernel.simplify(node);

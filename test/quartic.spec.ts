@@ -158,7 +158,7 @@ describe('symbolic biquadratic solving', () => {
     [{a: 1, b: -2, c: 1}, [-1, 1]]
   ] as const)('selects the correct conditional roots under scope %#', (scope, expected) => {
     const math = createMath();
-    const result = math.solveEquation(source, 'x') as PartialResult;
+    const result = math.solveEquation(source, 'x', {conditions: 'all'}) as PartialResult;
     const active = activeSolutions(result, scope);
 
     expect(result.kind).toBe('partial');
@@ -167,7 +167,7 @@ describe('symbolic biquadratic solving', () => {
   });
 
   it('uses only the compact biquadratic certificate path', () => {
-    const result = createMath().solveEquation(source, 'x') as PartialResult;
+    const result = createMath().solveEquation(source, 'x', {conditions: 'all'}) as PartialResult;
 
     expect(result.solutions).toHaveLength(9);
     expect(result.solutions.every((solution) =>
@@ -184,7 +184,7 @@ describe('fully symbolic Ferrari construction', () => {
 
   beforeAll(() => {
     math = createMath();
-    result = math.solveEquation(source, 'x') as PartialResult;
+    result = math.solveEquation(source, 'x', {conditions: 'all'}) as PartialResult;
   }, 60_000);
 
   it('covers the biquadratic and nonzero-linear depressed branches', () => {

@@ -8,6 +8,7 @@ import type {
 } from '../../solve-types.js';
 import type {EqualityNode} from '../../types.js';
 import {PolynomialSolverCore} from './core.js';
+import {classifySolutions} from '../conditions.js';
 import {contradiction} from './core.js';
 import type {Polynomial} from './core.js';
 
@@ -69,6 +70,7 @@ export abstract class QuadraticPolynomialSolver extends PolynomialSolverCore {
       solutions: Object.freeze([...unique.values()]),
       remainder: equation,
       reason: 'verification-inconclusive',
+      excluded: Object.freeze(this.leadingExclusion(a)),
       scope: createSearchScope('complex', 'partial')
     });
   }
@@ -158,19 +160,9 @@ export abstract class QuadraticPolynomialSolver extends PolynomialSolverCore {
     if (solutions.length === 0) {
       return contradiction(target, domainConditions);
     }
-    const conditional =
-      aValue === null ||
-      discriminantValue === null ||
-      solutions.some((solution) => solution.verification.status !== 'proven');
-    if (conditional) {
-      return Object.freeze({
-        kind: 'partial',
-        target,
-        solutions,
-        remainder: equation,
-        reason: 'verification-inconclusive'
-      });
-    }
-    return Object.freeze({kind: 'finite', target, solutions});
+    // A symbolic discriminant is not a gap: each root carries nonnegative(D), so
+    // the conditional set is complete. A symbolic leading coefficient excludes
+    // the a = 0 (linear) case.
+    return classifySolutions({target, equation, solutions, excluded: this.leadingExclusion(a)});
   }
 }

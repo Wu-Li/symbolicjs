@@ -187,6 +187,11 @@ describe('framework-neutral public conformance corpus', () => {
       expect([...new Set(resultConditions(result).map((condition) => condition.kind))]
         .sort()).toEqual([...fixture.assertions.conditionKinds].sort());
     }
+    if (fixture.assertions.assumedKinds !== undefined) {
+      const assumed = 'assumed' in result ? result.assumed ?? [] : [];
+      expect([...new Set(assumed.map((condition) => condition.kind))].sort())
+        .toEqual([...fixture.assertions.assumedKinds].sort());
+    }
     if (fixture.assertions.completeness !== undefined) {
       expect(resultCompleteness(result)).toBe(fixture.assertions.completeness);
     }

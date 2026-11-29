@@ -38,9 +38,9 @@ describe('shared substitution verification', () => {
     const math = createMath();
     const result = math.symbolic.verifySubstitution(
       math.parse('x'),
-      math.parse('abs(a)'),
+      math.parse('exp(2*a)'),
       'x',
-      math.parse('sqrt(a^2)'),
+      math.parse('exp(a)^2'),
       {domain: 'real', mode: 'conditional'}
     );
 
@@ -51,13 +51,30 @@ describe('shared substitution verification', () => {
     const math = createMath();
     const result = math.symbolic.verifySubstitution(
       math.parse('x'),
-      math.parse('abs(a)'),
+      math.parse('exp(2*a)'),
       'x',
-      math.parse('sqrt(a^2)'),
+      math.parse('exp(a)^2'),
       {domain: 'real', mode: 'conditional', samples: [-2, 4]}
     );
 
     expect(result).toMatchObject({status: 'inconclusive', reason: 'numeric-evidence-only'});
+  });
+
+  it('proves radical identities, using the candidate requirements as assumptions', () => {
+    const math = createMath();
+    const verify = (lhs: string, rhs: string, candidate: string, requirements: string[] = []) =>
+      math.symbolic.verifySubstitution(math.parse(lhs), math.parse(rhs), 'x', math.parse(candidate), {
+        domain: 'real',
+        mode: 'conditional',
+        requirements: requirements.map((source) => math.symbolic.predicates.nonnegative(math.parse(source)))
+      }).status;
+
+    expect(verify('x', 'abs(a)', 'sqrt(a^2)')).toBe('proven');
+    expect(verify('a', 'x^2', 'nthRoot(a, 2)', ['a'])).toBe('proven');
+    expect(verify('a', 'x^2', '-sqrt(a)', ['a'])).toBe('proven');
+    expect(verify('a', 'sqrt(x)', 'a^2', ['a'])).toBe('proven');
+    // Without a >= 0, sqrt(a^2) = a is false for negative a.
+    expect(verify('a', 'sqrt(x)', 'a^2')).not.toBe('proven');
   });
 
   it('uses samples only to disprove parameterized false candidates', () => {
@@ -210,9 +227,9 @@ describe('shared substitution verification', () => {
     const math = createMath();
     const result = math.symbolic.verifySubstitution(
       math.parse('x'),
-      math.parse('abs(a)'),
+      math.parse('exp(2*a)'),
       'x',
-      math.parse('sqrt(a ^ 2)'),
+      math.parse('exp(a) ^ 2'),
       {
         domain: 'real',
         mode: 'conditional',

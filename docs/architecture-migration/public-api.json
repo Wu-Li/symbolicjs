@@ -71,7 +71,9 @@
   "typeExports": [
     "CircularFunctionDefinition",
     "Condition",
+    "ConditionDisclosure",
     "ConditionKind",
+    "ConditionsMode",
     "ContradictionResult",
     "CubicConstructionBranch",
     "CubicConstructionCertificate",
@@ -86,6 +88,7 @@
     "EquivalenceStage",
     "EquivalenceStageRecord",
     "EquivalenceTruth",
+    "ExcludedCase",
     "ExpressionVerificationResult",
     "FiniteSolutions",
     "IdentityResult",

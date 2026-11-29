@@ -36,10 +36,11 @@ describe('affine polynomial solving', () => {
 
   it('returns a conditional result for symbolic coefficients', () => {
     const math = createMath();
-    const result = math.solveEquation('a*x + b*x =:= c', 'x');
+    const result = math.solveEquation('a*x + b*x =:= c', 'x', {conditions: 'all'});
     const solved = solutions(result);
 
-    expect(result.kind).toBe('partial');
+    expect(result).toMatchObject({kind: 'partial', reason: 'degenerate-case-excluded'});
+    expect(math.solveEquation('a*x + b*x =:= c', 'x').kind).toBe('finite');
     expect(evaluateSolution(result, {a: 2, b: 3, c: 10})).toBe(2);
     expect(solved.solutions[0]!.conditions.some((condition) =>
       condition.kind === 'nonzero' && condition.expression.toString().includes('a + b')

@@ -1,6 +1,7 @@
 import type {MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
+import {classifySolutions, presentConditions} from './solve/conditions.js';
 import {DEFAULT_SOLVE_TOLERANCE, unsupportedResult} from './solve-types.js';
 import type {
   FiniteSolutions,
@@ -187,26 +188,12 @@ export class PolynomialEngine extends NumericPolynomialSolver {
     if (!solution) {
       return contradiction(target, domain.conditions);
     }
-    const solutions = Object.freeze([solution]);
-    if (
-      coefficientValue === null ||
-      solution.verification.status !== 'proven'
-    ) {
-      const partial: PartialResult = Object.freeze({
-        kind: 'partial',
-        target,
-        solutions,
-        remainder: equation,
-        reason: 'verification-inconclusive'
-      });
-      return partial;
-    }
-    const finite: FiniteSolutions = Object.freeze({
-      kind: 'finite',
+    return classifySolutions({
       target,
-      solutions
+      equation,
+      solutions: Object.freeze([solution]),
+      excluded: this.leadingExclusion(coefficient)
     });
-    return finite;
   }
 
 
@@ -241,6 +228,10 @@ export const createPolynomialSolve = customFactory(
       target: string,
       options?: SolveOptions,
       maximumDegree?: number
-    ) => engine.solve(equation, target, options, maximumDegree);
+    ) => presentConditions(
+      engine.solve(equation, target, options, maximumDegree),
+      options?.conditions,
+      (rawDependencies as unknown as PolynomialDependencies).symbolicKernel
+    );
   }
 );

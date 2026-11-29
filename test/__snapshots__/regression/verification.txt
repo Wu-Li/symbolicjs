@@ -2,7 +2,7 @@
 x + 1 =:= 2 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
 0*x =:= 0 | x => {"kind":"identity","target":"x","conditionKinds":[]}
 0*x =:= 1 | x => {"kind":"contradiction","target":"x","conditionKinds":[]}
-a*x =:= b | x => {"kind":"partial","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonzero"],"multiplicityTotal":1,"reason":"verification-inconclusive"}
+a*x =:= b | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1,"assumedKinds":["nonzero"]}
 sqrt(x) =:= -1 | x => {"kind":"contradiction","target":"x","conditionKinds":[]}
 abs(x) =:= 2 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":2}
 x + x =:= 2 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
@@ -10,9 +10,9 @@ x/x =:= 1 | x => {"kind":"identity","target":"x","conditionKinds":["nonzero"]}
 x/(x - 1) =:= 1 | x => {"kind":"contradiction","target":"x","conditionKinds":["nonzero"]}
 x*x - 1 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":2}
 x*x + 1 =:= 0 | x => {"kind":"contradiction","target":"x","conditionKinds":[]}
-a*x*x + b*x + c =:= 0 | x => {"kind":"partial","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["inconclusive"],"conditionKinds":["nonnegative","nonzero"],"multiplicityTotal":2,"reason":"verification-inconclusive"}
+a*x*x + b*x + c =:= 0 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonnegative"],"multiplicityTotal":2,"assumedKinds":["nonzero"]}
 x*x*x - x =:= 0 | x => {"kind":"finite","target":"x","solutionCount":3,"exactCount":0,"approximateCount":3,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":3}
-a*x*x*x - x =:= 0 | x => {"kind":"partial","target":"x","solutionCount":5,"exactCount":5,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["negative","nonnegative","nonpositive","nonzero","positive","zero"],"multiplicityTotal":7,"reason":"verification-inconclusive"}
+a*x*x*x - x =:= 0 | x => {"kind":"finite","target":"x","solutionCount":4,"exactCount":4,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["negative","nonnegative","nonpositive","positive"],"multiplicityTotal":4,"assumedKinds":["nonzero"]}
 sin(x) + x =:= 0 | x => {"kind":"unsupported","target":"x","reason":"unsupported-trig-form"}
 2*x + 1 =:= 7 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
 exp(x) =:= 3 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
@@ -26,17 +26,17 @@ sin(x) =:= x/2 | x => {"kind":"unsupported","target":"x","reason":"unsupported-t
 tan(x) + x =:= 0 | x => {"kind":"unsupported","target":"x","reason":"unsupported-trig-form"}
 x^2 + 1 =:= 0 | x => {"kind":"contradiction","target":"x","conditionKinds":[]}
 x^5 - 1 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
-a*x^2 + 1 =:= 0 | x => {"kind":"partial","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["inconclusive"],"conditionKinds":["nonnegative","nonzero"],"multiplicityTotal":2,"reason":"verification-inconclusive"}
+a*x^2 + 1 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonnegative"],"multiplicityTotal":2,"assumedKinds":["nonzero"]}
 sin(x) + cos(2*x) =:= 0 | x => {"kind":"unsupported","target":"x","reason":"unsupported-trig-form"}
 sin(x) =:= 0 | x => {"kind":"parametric","target":"x","exactCount":1,"verificationStatuses":["proven"],"conditionKinds":[],"parameterDomains":["integer"],"domain":"real","completeness":"complete"}
 theta_θ + 1 =:= 2 | theta_θ => {"kind":"finite","target":"theta_θ","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
 x =:= tauConstant + triple(2) | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
 x^2 - 1 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":2,"exactCount":2,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":2}
-a*x + b*x =:= c | x => {"kind":"partial","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonzero"],"multiplicityTotal":1,"reason":"verification-inconclusive"}
-x/a =:= b | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonzero"],"multiplicityTotal":1}
-a/x =:= b | x => {"kind":"partial","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":["nonzero"],"multiplicityTotal":1,"reason":"verification-inconclusive"}
+a*x + b*x =:= c | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1,"assumedKinds":["nonzero"]}
+x/a =:= b | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1,"assumedKinds":["nonzero"]}
+a/x =:= b | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1,"assumedKinds":["nonzero"]}
 (x-a)^3 =:= 0 | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}
-(x*x*x - 6*x*x + 11*x - 6)/a =:= 0 | x => {"kind":"finite","target":"x","solutionCount":3,"exactCount":0,"approximateCount":3,"verificationStatuses":["inconclusive","proven"],"conditionKinds":["nonzero"],"multiplicityTotal":3}
+(x*x*x - 6*x*x + 11*x - 6)/a =:= 0 | x => {"kind":"finite","target":"x","solutionCount":3,"exactCount":0,"approximateCount":3,"verificationStatuses":["inconclusive","proven"],"conditionKinds":[],"multiplicityTotal":3,"assumedKinds":["nonzero"]}
 sin(3*x - 1) =:= 1/2 | x => {"kind":"parametric","target":"x","exactCount":2,"verificationStatuses":["proven"],"conditionKinds":[],"parameterDomains":["integer"],"domain":"real","completeness":"complete"}
-log(x, b) =:= y | x => {"kind":"partial","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["inconclusive"],"conditionKinds":["nonzero","positive"],"multiplicityTotal":1,"reason":"verification-inconclusive"}
+log(x, b) =:= y | x => {"kind":"partial","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["inconclusive"],"conditionKinds":["positive"],"multiplicityTotal":1,"reason":"verification-inconclusive","assumedKinds":["nonzero"]}
 x =:= abs(a) | x => {"kind":"finite","target":"x","solutionCount":1,"exactCount":1,"approximateCount":0,"verificationStatuses":["proven"],"conditionKinds":[],"multiplicityTotal":1}

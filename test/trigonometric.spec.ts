@@ -122,7 +122,7 @@ describe('isolated sine, cosine, and tangent', () => {
 
   it('retains symbolic range and affine coefficient conditions', () => {
     const math = createMath();
-    const result = parametric(math.solveEquation('sin(a*x+b) =:= c', 'x'));
+    const result = parametric(math.solveEquation('sin(a*x+b) =:= c', 'x', {conditions: 'all'}));
     const conditions = result.families.flatMap((family) => family.conditions.map(
       (condition) => `${condition.kind}:${condition.expression.toString()}`
     ));
@@ -130,6 +130,12 @@ describe('isolated sine, cosine, and tangent', () => {
     expect(conditions.some((condition) => condition.startsWith('nonnegative:')))
       .toBe(true);
     expect(conditions).toContain('nonzero:a');
+
+    // Generic: the range condition stays on the families, a != 0 is assumed.
+    const generic = parametric(math.solveEquation('sin(a*x+b) =:= c', 'x'));
+    expect(generic.families.every((family) => family.conditions.every((condition) => condition.kind !== 'nonzero')))
+      .toBe(true);
+    expect(generic.assumed?.map((condition) => `${condition.kind}:${condition.expression}`)).toEqual(['nonzero:a']);
   });
 
   it('returns contradiction for numeric values outside sine/cosine range', () => {
@@ -193,7 +199,7 @@ describe('reciprocal circular functions', () => {
 
   it('preserves zero and nonzero conditional cotangent branches', () => {
     const math = createMath();
-    const result = parametric(math.solveEquation('cot(x) =:= a', 'x'));
+    const result = parametric(math.solveEquation('cot(x) =:= a', 'x', {conditions: 'all'}));
     const kinds = result.families.flatMap((family) =>
       family.conditions.map((condition) => condition.kind)
     );
@@ -201,6 +207,12 @@ describe('reciprocal circular functions', () => {
     expect(result.families).toHaveLength(2);
     expect(kinds).toContain('zero');
     expect(kinds).toContain('nonzero');
+
+    // Generic: the a = 0 family is dropped and a != 0 is assumed.
+    const generic = parametric(math.solveEquation('cot(x) =:= a', 'x'));
+    expect(generic.families).toHaveLength(1);
+    expect(generic.families[0]!.conditions).toEqual([]);
+    expect(generic.assumed?.map((condition) => `${condition.kind}:${condition.expression}`)).toEqual(['nonzero:a']);
   });
 });
 

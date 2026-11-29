@@ -1,5 +1,7 @@
 import {defaultSolverStrategies, dispatch} from './solve/strategies.js';
 import type {DefaultStrategyDependencies, SolverStrategy} from './solve/strategies.js';
+import {allConditions, presentConditions} from './solve/conditions.js';
+import type {ConditionKernel} from './solve/conditions.js';
 import {customFactory} from './custom-factory.js';
 import {SolverContext} from './budget.js';
 import {unsupportedResult, validateSolveOptions} from './solve-types.js';
@@ -17,7 +19,7 @@ import type {EqualityNode} from './types.js';
 interface SolveDependencies extends DefaultStrategyDependencies {
   /** Registered solver strategies; defaults to the built-in strategies. */
   strategies?: readonly SolverStrategy[];
-  symbolicKernel?: {canonicalKey(node: import('mathjs').MathNode): string};
+  symbolicKernel?: ConditionKernel;
   equationSymbols(equation: EqualityNode): readonly string[];
   parseEquation(source: string): EqualityNode;
 }
@@ -71,6 +73,11 @@ function uniqueFamilies(
   return Object.freeze([...values.values()]);
 }
 
+function uniqueConditions(conditions: readonly import('./solve-types.js').Condition[], identity: MergeIdentity): import('./solve-types.js').Condition[] {
+  return [...new Map(conditions.map((condition) =>
+    [condition.kind + ':' + identity(condition.expression), condition] as const)).values()];
+}
+
 /**
  * Merges partial results, deduplicating solutions and families. The dispatcher
  * passes the canonical structural identity so equal values merge even when they
@@ -90,6 +97,9 @@ export function mergePartialSolveResults(
   }
   const families = uniqueFamilies(results, identity);
   const scope = results.find((result) => result.scope)?.scope;
+  const assumed = uniqueConditions(results.flatMap((result) => result.assumed ?? []), identity);
+  const excluded = [...new Map(results.flatMap((result) => result.excluded ?? []).map((entry) =>
+    [conditionKey(entry.conditions, identity), entry] as const)).values()];
   return Object.freeze({
     kind: 'partial',
     target,
@@ -99,6 +109,8 @@ export function mergePartialSolveResults(
     reason: results.some((result) => result.reason === 'numeric-search-incomplete')
       ? 'numeric-search-incomplete'
       : results[0]!.reason,
+    ...(assumed.length === 0 ? {} : {assumed: Object.freeze(assumed)}),
+    ...(excluded.length === 0 ? {} : {excluded: Object.freeze(excluded)}),
     ...(scope === undefined ? {} : {scope})
   });
 }
@@ -175,9 +187,10 @@ export function solveEquation(
     // No installed solver handles the complex domain.
     return finish(unsupportedResult(target, 'unsupported-domain'));
   }
-  return finish(dispatch(
+  // Strategies keep every condition; the dispatched result is presented once.
+  const dispatched = dispatch(
     strategies,
-    {equation, target, options},
+    {equation, target, options: allConditions(options)},
     domain,
     {
       trace: (rule, outcome) => trace({stage: 'dispatch', rule, outcome}),
@@ -190,7 +203,10 @@ export function solveEquation(
           : undefined
       )
     }
-  ));
+  );
+  return finish(dependencies.symbolicKernel
+    ? presentConditions(dispatched, options?.conditions, dependencies.symbolicKernel)
+    : dispatched);
 }
 
 export const createSolveEquation = customFactory(

@@ -444,6 +444,8 @@ export class ParametricEngine {
         families: result.families,
         remainder: result.remainder,
         reason: result.reason,
+        ...(result.assumed ? {assumed: result.assumed} : {}),
+        ...(result.excluded ? {excluded: result.excluded} : {}),
         scope: resultScope
       });
     }
@@ -459,6 +461,7 @@ export class ParametricEngine {
       kind: 'finite',
       target: result.target,
       solutions,
+      ...(result.assumed ? {assumed: result.assumed} : {}),
       scope: resultScope
     });
   }

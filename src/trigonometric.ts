@@ -8,6 +8,7 @@ import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
+import {presentConditions} from './solve/conditions.js';
 import {allocateIntegerParameter} from './parametric.js';
 import {printSafe} from './core/presentation.js';
 import {freshSymbolName, replaceSubtree} from './core/substitution.js';
@@ -716,6 +717,10 @@ export const createTrigonometricSolve = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => engine.solve(equation, target, options);
+    ) => presentConditions(
+      engine.solve(equation, target, options),
+      options?.conditions,
+      (rawDependencies as unknown as {symbolicKernel: SymbolicKernel}).symbolicKernel
+    );
   }
 );

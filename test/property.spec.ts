@@ -158,5 +158,7 @@ describe('bounded parser and solver fuzzing', () => {
         ]).toContain(result.kind);
       }
     }), options);
-  });
+    // Seeded and budget-limited; the timeout only guards against a hang when the
+    // full suite runs in parallel.
+  }, 30_000);
 });

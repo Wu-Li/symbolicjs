@@ -155,8 +155,12 @@ describe('explicit complex polynomial domain', () => {
   it('retains a symbolic leading-coefficient condition without real sign guards', () => {
     const math = createMath();
     const result = math.solveEquation('a*x^2 + b*x + c =:= 0', 'x', {
-      domain: 'complex'
+      domain: 'complex',
+      conditions: 'all'
     }) as PartialResult;
+    const generic = math.solveEquation('a*x^2 + b*x + c =:= 0', 'x', {domain: 'complex'}) as PartialResult;
+    expect(generic.solutions.every((solution) => solution.conditions.length === 0)).toBe(true);
+    expect(generic.assumed?.map((condition) => condition.kind + ':' + condition.expression)).toEqual(['nonzero:a']);
 
     expect(result.kind).toBe('partial');
     expect(result.scope).toEqual({domain: 'complex', completeness: 'partial'});

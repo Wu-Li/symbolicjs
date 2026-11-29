@@ -146,7 +146,7 @@
     "target": "x",
     "expectedKind": "partial",
     "domain": "complex",
-    "assertions": {"reason": "verification-inconclusive", "conditionKinds": ["nonzero"], "completeness": "partial"},
+    "assertions": {"reason": "verification-inconclusive", "conditionKinds": [], "assumedKinds": ["nonzero"], "completeness": "partial"},
     "provenance": {"kind": "independent", "source": "conditional quadratic formula"}
   },
   {

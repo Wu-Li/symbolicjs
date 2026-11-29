@@ -278,9 +278,9 @@ describe('candidate verification', () => {
   it('marks numeric evidence without proof as inconclusive', () => {
     const math = createMath();
     const result = math.symbolicKernel.verify(
-      math.parseEquation('x =:= abs(a)'),
+      math.parseEquation('x =:= exp(2*a)'),
       'x',
-      math.parse('sqrt(a^2)')
+      math.parse('exp(a)^2')
     );
 
     expect(result).toEqual({status: 'inconclusive', reason: 'numeric-evidence-only'});
@@ -294,9 +294,9 @@ describe('candidate verification', () => {
     );
 
     expect(math.symbolicKernel.verify(
-      math.parseEquation('x =:= abs(a)'),
+      math.parseEquation('x =:= exp(2*a)'),
       'x',
-      math.parse('sqrt(a^2)'),
+      math.parse('exp(a)^2'),
       [impossibleSamples]
     )).toEqual({status: 'inconclusive', reason: 'no-valid-samples'});
     expect(math.symbolicKernel.verify(

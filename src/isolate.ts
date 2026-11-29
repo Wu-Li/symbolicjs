@@ -13,6 +13,7 @@ import {
   isolationState
 } from './solve/isolation/rules.js';
 import {customFactory} from './custom-factory.js';
+import {classifySolutions, excludedZeroCase, presentConditions} from './solve/conditions.js';
 import type {SymbolicKernel} from './kernel.js';
 import {
   DEFAULT_SOLVE_TOLERANCE,
@@ -22,6 +23,7 @@ import {
 import type {
   Condition,
   ContradictionResult,
+  ExcludedCase,
   FiniteSolutions,
   IdentityResult,
   LimitResult,
@@ -89,19 +91,23 @@ export class IsolationEngine {
   }
 
   /**
-   * Whether a degenerate-case exclusion on this path is not already proven: the
+   * The degenerate cases this path excludes and does not already rule out: the
    * c = 0 case of c*f = o, or the o = 0 case of l/f = o. A solution depending on
-   * one cannot make the result complete, however strongly it verifies.
+   * one does not cover that case, however strongly it verifies.
    */
-  #excludesDegenerateCase(trace: readonly RewriteStep[]): boolean {
+  #excludedCases(trace: readonly RewriteStep[]): readonly ExcludedCase[] {
     const exclusions = trace
       .filter((step) => DEGENERATE_EXCLUSION_RULES.has(step.rule))
       .flatMap((step) => this.#conditions(step.requirements));
     if (exclusions.length === 0) {
-      return false;
+      return [];
     }
-    const normalized = this.#dependencies.symbolicKernel.normalizeConditions(exclusions);
-    return normalized.contradictory || normalized.conditions.length > 0;
+    const kernel = this.#dependencies.symbolicKernel;
+    const normalized = kernel.normalizeConditions(exclusions);
+    const remaining = normalized.contradictory ? exclusions : normalized.conditions;
+    return remaining
+      .filter((condition) => condition.kind === 'nonzero')
+      .map((condition) => excludedZeroCase(kernel, condition.expression));
   }
 
   #terminal(
@@ -110,7 +116,7 @@ export class IsolationEngine {
     state: RewriteSearchState,
     context: SolverContext,
     tolerance: number
-  ): {readonly solution: Solution; readonly degenerate: boolean} | LimitResult | null {
+  ): {readonly solution: Solution; readonly excluded: readonly ExcludedCase[]} | LimitResult | null {
     const candidateLimit = context.consume('candidates');
     if (candidateLimit) {
       return candidateLimit;
@@ -140,7 +146,7 @@ export class IsolationEngine {
         exact: true,
         verification
       }),
-      degenerate: this.#excludesDegenerateCase(state.trace)
+      excluded: this.#excludedCases(state.trace)
     };
   }
 
@@ -209,7 +215,7 @@ export class IsolationEngine {
     }
 
     const solutions: Solution[] = [];
-    let excludesDegenerateCase = false;
+    const excluded = new Map<string, ExcludedCase>();
     for (const state of search.terminals) {
       const terminal = this.#terminal(equation, target, state, context, tolerance);
       if (isLimitResult(terminal)) {
@@ -217,7 +223,10 @@ export class IsolationEngine {
       }
       if (terminal) {
         solutions.push(terminal.solution);
-        excludesDegenerateCase ||= terminal.degenerate;
+        for (const entry of terminal.excluded) {
+          excluded.set(entry.conditions.map((condition) =>
+            condition.kind + ':' + kernel.canonicalKey(condition.expression)).join('&'), entry);
+        }
       }
     }
     const unsupported = search.stuck.length > 0;
@@ -234,26 +243,13 @@ export class IsolationEngine {
         ? unsupportedResult(target, 'unsupported-function')
         : contradiction(target);
     }
-    if (
-      unsupported ||
-      excludesDegenerateCase ||
-      ordered.some((solution) => solution.verification.status !== 'proven')
-    ) {
-      const partial: PartialResult = Object.freeze({
-        kind: 'partial',
-        target,
-        solutions: ordered,
-        remainder: equation,
-        reason: unsupported ? 'unsupported-function' : 'verification-inconclusive'
-      });
-      return partial;
-    }
-    const finite: FiniteSolutions = Object.freeze({
-      kind: 'finite',
+    return classifySolutions({
       target,
-      solutions: ordered
+      equation,
+      solutions: ordered,
+      excluded: [...excluded.values()],
+      unsupported
     });
-    return finite;
   }
 
   readonly #ruleCache = new Map<string, readonly RewriteRule[]>();
@@ -286,6 +282,10 @@ export const createIsolateEquation = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => engine.solve(equation, target, options);
+    ) => presentConditions(
+      engine.solve(equation, target, options),
+      options?.conditions,
+      (rawDependencies as unknown as IsolationDependencies).symbolicKernel
+    );
   }
 );

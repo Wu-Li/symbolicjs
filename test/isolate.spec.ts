@@ -40,24 +40,34 @@ describe('single-occurrence arithmetic isolation', () => {
     expect(solutions(result).solutions[0]!.verification.status).toBe('proven');
   });
 
-  it('returns a conditional partial result for symbolic division', () => {
+  it('returns the generic solution for symbolic division and records the excluded case on request', () => {
     const math = createMath();
-    const result = math.solveEquation('a*x =:= b', 'x');
-    const solution = solutions(result).solutions[0]!;
+    const show = (condition: {kind: string; expression: {toString(): string}}) =>
+      condition.kind + ':' + condition.expression;
 
-    // Dividing by a excludes the a = 0 case, where every x solves 0 = b when
-    // b = 0, so the result is partial even though the candidate is proven.
-    expect(result.kind).toBe('partial');
-    expect((result as PartialResult).reason).toBe('verification-inconclusive');
-    expect(solution.value.toString()).toBe('b / a');
-    expect(solution.conditions.map((condition) => condition.kind + ':' + condition.expression))
-      .toContain('nonzero:a');
-    expect(solution.verification.status).toBe('proven');
+    // Generic (default): a = 0 is a lower-dimensional case, so b / a is the
+    // complete generic answer and the assumption a != 0 is disclosed.
+    const generic = math.solveEquation('a*x =:= b', 'x');
+    expect(generic.kind).toBe('finite');
+    const genericSolution = solutions(generic).solutions[0]!;
+    expect(genericSolution.value.toString()).toBe('b / a');
+    expect(genericSolution.conditions).toEqual([]);
+    expect(genericSolution.verification.status).toBe('proven');
+    expect((generic as FiniteSolutions).assumed?.map(show)).toEqual(['nonzero:a']);
+
+    // All conditions: dividing by a excludes the a = 0 case, where every x solves
+    // 0 = b when b = 0, so the result is partial even though the candidate is proven.
+    const all = math.solveEquation('a*x =:= b', 'x', {conditions: 'all'}) as PartialResult;
+    expect(all.kind).toBe('partial');
+    expect(all.reason).toBe('degenerate-case-excluded');
+    expect(all.solutions[0]!.conditions.map(show)).toContain('nonzero:a');
+    expect(all.excluded?.map((entry) => entry.conditions.map(show))).toEqual([['zero:a']]);
+    expect(all.assumed).toBeUndefined();
   });
 
   it('distinguishes excluded degenerate cases from definedness conditions', () => {
     const math = createMath();
-    const kind = (equation: string) => math.solveEquation(equation, 'x').kind;
+    const kind = (equation: string) => math.solveEquation(equation, 'x', {conditions: 'all'}).kind;
 
     // a = 0 makes x / a undefined, so x = a*b is complete under a != 0.
     expect(kind('x/a =:= b')).toBe('finite');
@@ -69,6 +79,16 @@ describe('single-occurrence arithmetic isolation', () => {
     // Conservative: the semantic engine cannot yet prove 1 + a^2 != 0 over the
     // reals, so the exclusion stays and the result remains partial.
     expect(kind('(1 + a^2)*x =:= b')).toBe('partial');
+
+    // Every one of these is a generic-solution set in the default mode.
+    for (const equation of ['x/a =:= b', 'a/x =:= b', 'a*x + b*x =:= c', '2*x =:= b', '(1 + a^2)*x =:= b']) {
+      expect(math.solveEquation(equation, 'x').kind, equation).toBe('finite');
+    }
+    // A non-rational exclusion (zero on a whole half-line) is not generic.
+    expect(math.solveEquation('(abs(a) - a)*x =:= 1', 'x')).toMatchObject({
+      kind: 'partial',
+      reason: 'degenerate-case-excluded'
+    });
   });
 
   it('classifies constant identities and contradictions after simplification', () => {
@@ -111,13 +131,20 @@ describe('powers and inverse functions', () => {
 
   it('preserves symbolic logarithm-base restrictions', () => {
     const math = createMath();
-    const result = solutions(math.solveEquation('log(x, b) =:= y', 'x'));
+    const result = solutions(math.solveEquation('log(x, b) =:= y', 'x', {conditions: 'all'}));
     const conditions = result.solutions[0]!.conditions
       .map((condition) => condition.kind + ':' + condition.expression.toString());
 
     expect(result.solutions[0]!.value.toString()).toBe('b ^ y');
     expect(conditions).toContain('positive:b');
     expect(conditions).toContain('nonzero:b - 1');
+
+    // Generic: the sign restriction stays on the solution, b != 1 is assumed.
+    const generic = math.solveEquation('log(x, b) =:= y', 'x') as FiniteSolutions;
+    expect(generic.solutions[0]!.conditions.map((condition) => condition.kind + ':' + condition.expression))
+      .toContain('positive:b');
+    expect(generic.assumed?.map((condition) => condition.kind + ':' + condition.expression))
+      .toContain('nonzero:b - 1');
   });
 
   it('branches absolute value solutions', () => {

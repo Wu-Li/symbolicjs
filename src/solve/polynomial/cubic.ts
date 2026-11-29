@@ -11,6 +11,7 @@ import type {
 } from '../../solve-types.js';
 import type {EqualityNode} from '../../types.js';
 import {QuadraticPolynomialSolver} from './quadratic.js';
+import {classifySolutions} from '../conditions.js';
 import {contradiction} from './core.js';
 import type {Polynomial} from './core.js';
 
@@ -282,12 +283,13 @@ export abstract class CubicPolynomialSolver extends QuadraticPolynomialSolver {
     if (solutions.length === 0) {
       return contradiction(target, domainConditions);
     }
-    return Object.freeze({
-      kind: 'partial',
+    // The discriminant split (D > 0, D = 0, D < 0) is exhaustive, so the set is
+    // complete when every root verifies, apart from the a = 0 case.
+    return classifySolutions({
       target,
+      equation,
       solutions: Object.freeze(solutions),
-      remainder: equation,
-      reason: 'verification-inconclusive'
+      excluded: this.leadingExclusion(a)
     });
   }
 

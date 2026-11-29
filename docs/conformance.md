@@ -52,6 +52,12 @@ contribute useful candidates, `merge-partial-results` records the merge. Candida
 verification and final classification use `candidate-verification` and
 `classification`.
 
+Strategies run with every condition kept (`conditions: 'all'`); the dispatched
+result is then presented once in the requested mode, so the dispatch trace does not
+depend on the `conditions` option. `partial` results carry one of the stable reasons
+`verification-inconclusive`, `unsupported-function`, `numeric-search-incomplete`, or
+`degenerate-case-excluded`.
+
 This ordering ensures that an exact or complete parametric result is never replaced
 by optional numeric fallback. Generic bounded search remains the final, explicitly
 enabled path.

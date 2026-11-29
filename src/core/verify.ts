@@ -148,7 +148,18 @@ export class VerificationEngine {
     // with the solver tolerance, as they always have been; a symbolic proof would
     // not change their status and its polynomial expansion is the costliest stage.
     if (symbols.length > 0) {
-      const equivalent = this.#equivalence.equivalent(lhs, rhs, context);
+      let equivalent = this.#equivalence.equivalent(lhs, rhs, context);
+      if (equivalent.truth !== 'proven' && context.domain === 'real' && requirements.length > 0) {
+        // The candidate is only claimed where its requirements hold, so they may be
+        // assumed when proving it, for example sqrt(x^2) = x where x >= 0. The
+        // real-algebraic profile applies such sign-dependent radical rewrites.
+        equivalent = this.#equivalence.equivalent(
+          lhs,
+          rhs,
+          context.with({assumptions: requirements.map((predicate) => ({predicate, truth: 'proven' as const}))}),
+          {profile: 'real-algebraic'}
+        );
+      }
       if (equivalent.truth === 'proven') {
         // A proof is only as good as its requirements: if they are disproven or
         // inconsistent with the candidate's requirements, fall back to evidence.

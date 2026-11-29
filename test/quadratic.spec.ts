@@ -65,12 +65,13 @@ describe('numeric quadratic solving', () => {
 describe('symbolic and rational quadratics', () => {
   it('returns discriminant and leading-coefficient conditions', () => {
     const math = createMath();
-    const result = solved(math.solveEquation('a*x*x + b*x + c =:= 0', 'x'));
+    const result = solved(math.solveEquation('a*x*x + b*x + c =:= 0', 'x', {conditions: 'all'}));
     const conditions = result.solutions[0]!.conditions.map((condition) =>
       condition.kind + ':' + condition.expression.toString()
     );
 
-    expect(result.kind).toBe('partial');
+    expect(result).toMatchObject({kind: 'partial', reason: 'degenerate-case-excluded'});
+    expect(math.solveEquation('a*x*x + b*x + c =:= 0', 'x').kind).toBe('finite');
     expect(result.solutions).toHaveLength(2);
     expect(conditions).toContain('nonzero:a');
     expect(conditions.some((condition) => condition.startsWith('nonnegative:')))
@@ -82,7 +83,8 @@ describe('symbolic and rational quadratics', () => {
     const math = createMath();
     const result = math.solveEquation('x*x + a*x =:= 0', 'x');
 
-    expect(result.kind).toBe('partial');
+    // The roots carry nonnegative(a^2); that conditional set is complete.
+    expect(result.kind).toBe('finite');
     expect(values(result, {a: 4})).toEqual([-4, 0]);
   });
 

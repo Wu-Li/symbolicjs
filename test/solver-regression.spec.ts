@@ -216,7 +216,8 @@ describe('solver regression corpora', () => {
       {},
       {diagnostics: true},
       {domain: 'complex'},
-      {numericFallback: true, interval: {lower: -4, upper: 4}, diagnostics: true}
+      {numericFallback: true, interval: {lower: -4, upper: 4}, diagnostics: true},
+      {conditions: 'all'}
     ];
     const cases = corpus('dispatch-parity.json');
     expect(cases.length).toBeGreaterThan(100);

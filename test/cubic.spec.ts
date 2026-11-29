@@ -85,7 +85,8 @@ describe('numeric cubic fallback', () => {
     const math = createMath();
     const result = math.solveEquation(
       '(x*x*x - 6*x*x + 11*x - 6)/a =:= 0',
-      'x'
+      'x',
+      {conditions: 'all'}
     );
 
     expectRoots(values(result), [1, 2, 3]);
@@ -98,9 +99,11 @@ describe('numeric cubic fallback', () => {
 
   it('dispatches symbolic cubic coefficients to the exact solver', () => {
     const math = createMath();
-    const result = math.solveEquation('a*x*x*x + x =:= 0', 'x');
+    const result = math.solveEquation('a*x*x*x + x =:= 0', 'x', {conditions: 'all'});
 
-    expect(result.kind).toBe('partial');
+    // The a = 0 case is excluded; generic mode reports the complete generic set.
+    expect(result).toMatchObject({kind: 'partial', reason: 'degenerate-case-excluded'});
+    expect(math.solveEquation('a*x*x*x + x =:= 0', 'x').kind).toBe('finite');
     expect(result.kind === 'partial' && result.solutions.every(
       (solution) => solution.certificate?.kind === 'cubic'
     )).toBe(true);

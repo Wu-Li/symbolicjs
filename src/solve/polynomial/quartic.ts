@@ -592,12 +592,14 @@ export abstract class QuarticPolynomialSolver extends CubicPolynomialSolver {
       return contradiction(target, domainConditions);
     }
     if (exact) {
+      const excluded = this.leadingExclusion(a);
       return Object.freeze({
         kind: 'partial',
         target,
         solutions,
         remainder: equation,
-        reason: 'verification-inconclusive'
+        reason: 'verification-inconclusive',
+        ...(excluded.length > 0 ? {excluded: Object.freeze(excluded)} : {})
       });
     }
     return Object.freeze({kind: 'finite', target, solutions});

@@ -14,6 +14,7 @@ import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
+import {allConditions, presentConditions} from './solve/conditions.js';
 import {limitResult, parametricResult, unsupportedResult} from './solve-types.js';
 import type {
   Condition,
@@ -266,8 +267,10 @@ export class CompoundTrigonometricEngine {
       result: ParametricSolutions;
       conditions: readonly Condition[];
     }[],
-    partial: boolean
+    partial: boolean,
+    auxiliary?: PartialResult
   ): SolveResult {
+    const excluded = auxiliary?.excluded ?? [];
     const families: ParametricFamily[] = [];
     for (const entry of entries) {
       for (const family of entry.result.families) {
@@ -298,7 +301,12 @@ export class CompoundTrigonometricEngine {
         solutions: Object.freeze([]),
         families: canonical,
         remainder: equation,
-        reason: 'verification-inconclusive'
+        // The auxiliary polynomial's own gap: an excluded coefficient case alone,
+        // or an unproven root.
+        reason: auxiliary?.reason === 'degenerate-case-excluded' && !this.#unproven(canonical)
+          ? 'degenerate-case-excluded'
+          : 'verification-inconclusive',
+        ...(excluded.length > 0 ? {excluded: Object.freeze([...excluded])} : {})
       }) as PartialResult;
     }
     return parametricResult(target, canonical);
@@ -330,7 +338,8 @@ export class CompoundTrigonometricEngine {
     ) {
       return null;
     }
-    const auxiliary = this.#dependencies.polynomialSolve(reduced, temporaryName, options, 3);
+    // Inner calls keep every condition; the outer boundary presents once.
+    const auxiliary = this.#dependencies.polynomialSolve(reduced, temporaryName, allConditions(options), 3);
     if (auxiliary.kind === 'limit') {
       return Object.freeze({...auxiliary, target});
     }
@@ -344,7 +353,7 @@ export class CompoundTrigonometricEngine {
       const direct = this.#dependencies.trigonometricSolve(
         new this.#dependencies.EqualityNode(atom, solution.value),
         target,
-        options
+        allConditions(options)
       );
       if (direct.kind === 'limit') {
         return direct;
@@ -365,8 +374,13 @@ export class CompoundTrigonometricEngine {
       target,
       equation,
       lifted,
-      auxiliary.kind === 'partial'
+      auxiliary.kind === 'partial',
+      auxiliary.kind === 'partial' ? auxiliary : undefined
     );
+  }
+
+  #unproven(families: readonly ParametricFamily[]): boolean {
+    return families.some((family) => family.verification.status !== 'proven');
   }
 
   #isZero(node: MathNode): boolean {
@@ -440,7 +454,7 @@ export class CompoundTrigonometricEngine {
       this.#function('sin', this.#add(sineArgument, phase)),
       this.#divide(c, radius)
     );
-    const direct = this.#dependencies.trigonometricSolve(transformed, target, options);
+    const direct = this.#dependencies.trigonometricSolve(transformed, target, allConditions(options));
     if (direct.kind !== 'parametric') {
       return direct.kind === 'unsupported' ? null : direct;
     }
@@ -533,6 +547,10 @@ export const createCompoundTrigonometricSolve = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => engine.solve(equation, target, options);
+    ) => presentConditions(
+      engine.solve(equation, target, options),
+      options?.conditions,
+      (rawDependencies as unknown as {symbolicKernel: SymbolicKernel}).symbolicKernel
+    );
   }
 );

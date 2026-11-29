@@ -61,9 +61,9 @@ describe('Chapter 8 branch coverage', () => {
     const math = createMath({number: 'BigNumber'});
     const result = math.symbolic.verifySubstitution(
       math.parse('x'),
-      math.parse('abs(a)'),
+      math.parse('exp(2*a)'),
       'x',
-      math.parse('sqrt(a^2)'),
+      math.parse('exp(a)^2'),
       {domain: 'real', mode: 'conditional'}
     );
 

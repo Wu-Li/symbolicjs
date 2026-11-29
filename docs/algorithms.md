@@ -38,8 +38,30 @@ and preserves original denominator conditions. Real affine and quadratic formula
 are exact. Cubics use depressed-cubic discriminant cases, including repeated roots,
 the one-real-root branch, and a real trigonometric construction for three-real-root
 cases. Quartics prefer a compact biquadratic reduction and otherwise use a Ferrari
-resolvent construction. Symbolic coefficient degenerations remain conditional or
-partial rather than silently assuming a nonzero leading coefficient.
+resolvent construction. A symbolic leading coefficient is never silently assumed
+nonzero: the solver records the `a = 0` case as excluded, and the default generic
+presentation drops it while disclosing `a != 0` in the result's `assumed` list.
+
+## Classification and generic presentation
+
+Every isolation and polynomial path classifies its solutions through one shared
+function (`src/solve/conditions.ts`). A result is `partial` when part of the
+equation was unsupported, when a candidate is unproven, or when a parameter case
+is excluded, in that order; otherwise it is `finite`. Results are produced in this
+canonical form, which is the `conditions: 'all'` view. A second shared step applies
+the default `generic` view at each public boundary: it removes conditions and
+branches that only concern a lower-dimensional parameter set (a zero or nonzero
+condition on a rational function of the parameters that is not identically zero)
+and records each removal in `assumed`. Solvers that call other solvers internally
+request the canonical form, so the presentation happens exactly once.
+
+Candidate verification proves radical solutions symbolically. The normalized
+difference treats `sqrt(u)` and `nthRoot(u, n)` as atoms and reduces each power
+`r^e` with `e >= n` to `u^floor(e/n) * r^(e mod n)`, an identity wherever the
+radical is defined; the atom's definedness stays a requirement of the proof. When
+that does not settle a real-domain candidate, verification retries with the
+candidate's own conditions as assumptions under the real-algebraic profile, which
+proves, for example, `sqrt(x^2) = x` for `x >= 0`.
 
 Numeric real-coefficient polynomials use an independently implemented simultaneous
 Aberth-style iteration. Coefficients are normalized and variable-scaled; roots are

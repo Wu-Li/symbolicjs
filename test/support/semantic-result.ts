@@ -104,6 +104,16 @@ function familySummary(
   });
 }
 
+/** Generic-mode disclosure, present only when the result carries one. */
+function disclosureSummary(result: SolveResult): Readonly<Record<string, unknown>> {
+  const assumed = 'assumed' in result ? result.assumed ?? [] : [];
+  const excluded = result.kind === 'partial' ? result.excluded ?? [] : [];
+  return Object.freeze({
+    ...(assumed.length > 0 ? {assumedKinds: sortedUnique(assumed.map((condition) => condition.kind))} : {}),
+    ...(excluded.length > 0 ? {excludedCount: excluded.length} : {})
+  });
+}
+
 /**
  * Produce a stable, order-independent summary of the public mathematical result.
  * Diagnostics, certificates, and expression presentation are deliberately excluded;
@@ -123,6 +133,7 @@ export function summarizeSolveResult(
         kind: result.kind,
         target: result.target,
         ...solutionSummary(result.solutions, includeExpressionIdentity),
+        ...disclosureSummary(result),
         ...scoped
       });
     case 'parametric':
@@ -132,6 +143,7 @@ export function summarizeSolveResult(
         ...familySummary(result.families, includeExpressionIdentity),
         domain: result.domain,
         completeness: result.completeness,
+        ...disclosureSummary(result),
         ...scoped
       });
     case 'identity':
@@ -157,6 +169,7 @@ export function summarizeSolveResult(
           ...(result.families ?? [])
         ]),
         reason: result.reason,
+        ...disclosureSummary(result),
         ...scoped
       });
     case 'unsupported':

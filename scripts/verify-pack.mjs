@@ -39,7 +39,8 @@ try {
     'docs/conformance.md',
     'docs/performance.md',
     'docs/security.md',
-    'docs/testing.md'
+    'docs/testing.md',
+    'docs/upgrading-to-0.7.md'
   ]) {
     assert.ok(packedPaths.includes(required), `Packed artifact omitted ${required}`);
   }

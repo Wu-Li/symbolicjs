@@ -62,6 +62,11 @@ Solver-level differences across all permanent fixtures, enforced by
 | `(x-a)^3 = 0` | `partial` → `finite` | Correct: `x = a` is complete and unconditional |
 | `(x³−6x²+11x−6)/a = 0` | exact roots inconclusive → proven | Approximate numeric root stays inconclusive |
 
+Since 0.7 these "Still `partial`" rows describe the `conditions: 'all'` view (reason
+`degenerate-case-excluded`). In the default generic view, `a*x = b`, `a*x + b*x = c`
+and `a/x = b` are `finite`, with the excluded case disclosed in `assumed`; see
+`docs/api.md`, *Conditions and generic solutions*.
+
 ### Findings
 
 Fixed in this slice:

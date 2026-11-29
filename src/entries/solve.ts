@@ -42,10 +42,13 @@ export type {SymbolicDependencies} from '../dependencies/core.js';
 export {importDependencies} from '../import-dependencies.js';
 export type {
   Condition,
+  ConditionDisclosure,
   ConditionKind,
+  ConditionsMode,
   ContradictionResult,
   CubicConstructionBranch,
   CubicConstructionCertificate,
+  ExcludedCase,
   FiniteSolutions,
   IdentityResult,
   IntegerParameter,

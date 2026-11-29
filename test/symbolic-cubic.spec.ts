@@ -89,7 +89,7 @@ const generalSource = 'a*x^3 + b*x^2 + c*x + d =:= 0';
 
 describe('symbolic cubic construction', () => {
   it('emits all conditional discriminant branches with frozen certificates', () => {
-    const result = createMath().solveEquation(generalSource, 'x');
+    const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'});
 
     expect(result.kind).toBe('partial');
     const solutions = (result as PartialResult).solutions;
@@ -127,7 +127,7 @@ describe('symbolic cubic construction', () => {
     [{a: 1, b: 0, c: -3, d: 2}, [-2, 1]]
   ] as const)('selects and verifies the real roots under scope %#', (scope, expected) => {
     const math = createMath();
-    const result = math.solveEquation(generalSource, 'x');
+    const result = math.solveEquation(generalSource, 'x', {conditions: 'all'});
     const active = activeSolutions(result, scope);
 
     expectRoots(values(active, scope), expected);
@@ -135,7 +135,7 @@ describe('symbolic cubic construction', () => {
   });
 
   it('uses real cube roots for the one-real-root branch', () => {
-    const result = createMath().solveEquation(generalSource, 'x') as PartialResult;
+    const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'}) as PartialResult;
     const solution = result.solutions.find((candidate) =>
       candidate.certificate?.branch === 'one-real'
     )!;
@@ -145,7 +145,7 @@ describe('symbolic cubic construction', () => {
   });
 
   it('uses the exact trigonometric form for three real roots', () => {
-    const result = createMath().solveEquation(generalSource, 'x') as PartialResult;
+    const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'}) as PartialResult;
     const solutions = result.solutions.filter((candidate) =>
       candidate.certificate?.branch === 'three-real'
     );
@@ -159,7 +159,7 @@ describe('symbolic cubic construction', () => {
 
   it('records triple and double multiplicities on the zero-discriminant branches', () => {
     const math = createMath();
-    const result = math.solveEquation(generalSource, 'x');
+    const result = math.solveEquation(generalSource, 'x', {conditions: 'all'});
     const triple = activeSolutions(result, {a: 1, b: -3, c: 3, d: -1});
     const repeated = activeSolutions(result, {a: 1, b: 0, c: -3, d: 2});
 
@@ -169,7 +169,7 @@ describe('symbolic cubic construction', () => {
   });
 
   it('makes mutually exclusive branch conditions observable', () => {
-    const result = createMath().solveEquation(generalSource, 'x') as PartialResult;
+    const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'}) as PartialResult;
     const oneRealScope = {a: 1, b: 0, c: 1, d: 1};
     const active = result.solutions.filter((solution) =>
       solution.conditions.every((condition) => conditionHolds(condition, oneRealScope))
@@ -249,7 +249,7 @@ describe('symbolic cubic budgets', () => {
   });
 
   it('never returns the retired symbolic-cubic gap', () => {
-    const result = createMath().solveEquation(generalSource, 'x');
+    const result = createMath().solveEquation(generalSource, 'x', {conditions: 'all'});
 
     expect(result.kind).not.toBe('unsupported');
     if (result.kind === 'unsupported') {
