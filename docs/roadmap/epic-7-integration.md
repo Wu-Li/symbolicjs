@@ -31,11 +31,12 @@
   registry facet.
 - Multiple integrals.
 - Contour integrals.
-- Improper integrals with interior singularities (principal values).
+- Cauchy principal values. Ordinary improper integrals with finitely many
+  isolated singularities use independent one-sided convergence tests.
 
 ## Public API (fixed in this plan)
 
-New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
+New members of `symbolicjs/analysis`. `integrate`, `definiteIntegral` and
 `quadrature` are free in MathJS 15.2.
 
 | Name | Returns |
@@ -44,30 +45,21 @@ New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
 | `definiteIntegral(expression, variable, lower, upper, options?)` | `DefiniteIntegralResult`; `lower` and `upper` may be ±Infinity; `options.numericFallback` enables E7.6 |
 | `quadrature(expression, variable, lower, upper, options?)` | `QuadratureResult` |
 
-`AntiderivativeResult` (the constant of integration is implicit and documented):
+An `AntiderivativeResult` carries the shared expression, conditions, method and
+verification status, or reports `unsupported` or `limit`. Each connected
+component can have its own implicit integration constant.
 
-```ts
-{kind: 'expression', value, conditions, assumed?, method, verification: {status: 'proven' | 'inconclusive'}}
-  | {kind: 'unsupported', reason}
-  | {kind: 'limit', limit}
-```
+A `DefiniteIntegralResult` has these outcomes:
 
-`DefiniteIntegralResult`:
+| Kind | Guarantee |
+|---|---|
+| `expression` | Exact value under the disclosed conditions, with method and a proven verification |
+| `approximate` | Binary64 estimate with heuristic error estimate, requested tolerance, convergence flag and evaluations |
+| `divergent` | Proven divergence with its reason and conditions, plus a sign when the whole integral tends to one signed infinity |
+| `unsupported` or `limit` | Unsupported method or unresolved mathematical prerequisite, or the work limit that stopped computation |
 
-```ts
-{kind: 'value', value, exact: true, conditions, assumed?}
-  | {kind: 'approximate', value: number, errorEstimate, evaluations}
-  | {kind: 'divergent', sign?}
-  | {kind: 'unsupported', reason}
-  | {kind: 'limit', limit}
-```
-
-`QuadratureResult`:
-
-```ts
-{kind: 'approximate', value, errorEstimate, evaluations}
-  | {kind: 'unsupported' | 'limit', ...}
-```
+`QuadratureResult` shares the numeric estimate shape and supports `unsupported`
+and `limit`. A numerical computation alone cannot establish divergence.
 
 ## Chapters
 
@@ -81,8 +73,8 @@ New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
   - `log` by its parts table.
 - The integrator walks the expression:
   - **linearity:** sums, constant factors, and factors free of the variable;
-  - **power rule:** `x^n` → `x^(n+1)/(n+1)`, conditioned on `nonzero(n+1)`, which is
-    generic. In `'all'` mode, `n = -1` is an excluded case. The literal `n = -1`
+  - **power rule:** `x^n` → `x^(n+1)/(n+1)` on the domain in decision 3,
+    including `x > 0` for symbolic exponents and the generic `nonzero(n+1)`. In `'all'` mode, `n = -1` is an excluded case. The literal `n = -1`
     gives `log(abs(x))` in the real domain, with `nonzero(x)`;
   - **linear arguments:** a table function applied to `a*x + b` is divided by `a`,
     with `nonzero(a)`.
@@ -135,34 +127,44 @@ New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
 
 ### E7.5 Definite integrals by the fundamental theorem of calculus
 
-1. Check that `[lower, upper]` lies inside `domainOf(integrand)` (E4) with no
-   singularity inside it (E6.5), and that the antiderivative is continuous there.
-2. Compute `F(upper) - F(lower)`:
-   - exactly at finite bounds, simplified with `refine` under the bound facts;
-   - with `limit` (E6) at infinite bounds;
-   - an infinite limit gives `divergent`.
-3. An interior singularity, or an unproven continuity, gives `unsupported` with
-   reason `continuity-unproven`; or, with `numericFallback`, E7.6.
+1. Order the bounds and determine the original domain. Split at every exceptional
+   point required by decision 1, including where the candidate antiderivative's
+   derivative is unestablished. Incomplete coverage cannot yield an exact value.
+2. Establish piecewise continuity of the integrand and a proven derivative identity on each open piece. Take independent
+   one-sided limits of the primitive at each improper bound. Use an ordinary
+   interior anchor if both ends of a piece are improper. Sum the pieces only
+   after establishing convergence separately.
+3. Return proven divergence with its reason, or keep an undecided piece
+   unresolved. With `numericFallback` enabled, use E7.6 only when its domain
+   and convergence prerequisites hold.
 
-- Verification: comparison with quadrature (E7.6) at the bounds, as a falsification
-  check.
+- Comparison with quadrature on eligible examples is a falsification check for
+  tests and optional diagnostics.
+
 - Tests:
   - `∫₀¹ x^2 = 1/3`;
   - `∫₀^π sin = 2`;
   - `∫₀^∞ exp(-x) = 1`;
   - `∫₁^∞ 1/x` is divergent;
-  - `∫₋₁¹ 1/x` is unsupported (no principal value).
+  - `∫₋₁¹ 1/x` diverges with opposite one-sided infinities and no global sign;
+  - `∫₋₁¹ 1/sqrt(abs(x)) = 4` by independent convergent pieces.
 
 ### E7.6 Adaptive quadrature
 
 - Gauss–Kronrod G7–K15 with adaptive bisection, budgeted by function evaluations
   and subdivisions (the existing numeric limits).
-- Infinite intervals by the transformation `x = t/(1-t^2)`.
-- Endpoint singularities by the transformation's clustering. Interior
-  undefinedness from `domainOf` splits the interval, and evaluations there are never
-  sampled.
-- Result: `approximate`, with an error estimate and an evaluation count. `partial`
-  when the error target is missed within budget, reported with its error estimate.
+- Use the appropriate one-sided or two-sided infinite-interval transformation
+  in decision 5 and include its Jacobian.
+- Establish that the integrand is defined on each open piece. For an improper
+  piece require justified convergence before estimating it. An unclassified
+  singularity or an unresolved tail gives `unsupported`. Skipping a failed
+  evaluation or summing only the successful pieces cannot establish an estimate
+  for the full integral.
+- Return the estimated total with `converged: true` only when the heuristic
+  error criterion is met. When a work budget is exhausted, an estimate covering
+  every piece may be reported with `converged: false` and its error estimate;
+  with no such estimate return `limit`.
+
 - Tests: known integrals to tolerance, an oscillatory integrand within budget, and
   `1/sqrt(x)` on [0, 1].
 
@@ -194,15 +196,17 @@ New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
 
 1. **Fundamental theorem of calculus (E7.5) by one-sided limits at exceptional
    points.**
-   - Only `proven` antiderivatives produce exact values. An `inconclusive` one goes
-     to the numeric fallback or gives `unsupported`.
+   - Only `proven` antiderivatives produce exact values. An `inconclusive` one gives
+     `unsupported` or the requested numeric fallback when E7.6 applies.
    - **Procedure:**
      1. Find the exceptional points: points inside (a, b) where F's
         proven-derivative conditions fail, plus the integrand's singular points
-        (E4, E6). The set must be finite; otherwise `unsupported`.
+        (E4, E6). The set must be proven complete and finite; otherwise
+        return `unsupported` or the operation limit that stopped the proof.
      2. Split [a, b] at those points.
-     3. Sum `F(cᵢ⁻) − F(cᵢ₋₁⁺)` using E6 one-sided limits at every split point and
-        at both bounds.
+     3. For each piece use E6 to test each improper end independently, with an
+        interior anchor when needed. Add endpoint differences only for convergent
+        pieces. Divergent limits at different endpoints never cancel.
 
      This handles jumps in F (the half-angle antiderivative of `1/(2+cos x)`),
      integrable endpoint singularities (`∫₀¹ 1/sqrt(x) = 2`), convergent interior
@@ -242,11 +246,13 @@ New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
    - It must be proven: a proven antiderivative on the piece, a decided E6
      one-sided outcome, and an integrand defined near the point.
    - `reason` is `'infinite' | 'oscillation'` (`∫₀^∞ sin` is oscillation), and
-     `sign` is present only for `'infinite'`.
+     `sign` is present only with a proved global sign. Opposite one-sided
+     infinities establish divergence of the ordinary integral without a sign.
    - An undecided limit gives `unsupported`. Quadrature never establishes
      divergence.
    - **Parameter-dependent convergence:** `∫₀^∞ exp(-a x)` gives `1/a` with
-     `positive(a)`, and a ≤ 0 is an excluded case in both modes.
+     `positive(a)`, in both modes. Keep this sign condition visible; `'all'` also discloses
+     the excluded range a ≤ 0. If a ≤ 0 is given, prove divergence on that branch.
 5. **Quadrature:**
    - The error estimate (`|K15 − G7|` with QUADPACK scaling) is labelled heuristic,
      and the result reports the requested tolerance.
@@ -255,8 +261,9 @@ New members of `symbolicjs/calculus`. `integrate`, `definiteIntegral` and
      - [a, ∞): `x = a + t/(1−t)`;
      - (−∞, b]: the mirror;
      - (−∞, ∞): `t/(1−t²)`.
-   - Integration never crosses a non-integrable singularity (E6.5): that gives
-     `divergent` when proven, otherwise `unsupported`.
+   - The symbolic definite-integral path can prove divergence before calling
+     quadrature. Direct quadrature gives `unsupported` for a non-integrable
+     or unresolved singularity. It estimates only admissible pieces.
    - Tanh-sinh is the optional endpoint method.
    - Quadrature runs in binary64.
 6. **Shapes:**

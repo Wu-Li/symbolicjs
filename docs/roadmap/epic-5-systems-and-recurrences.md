@@ -35,16 +35,16 @@ All names below are free in MathJS 15.2. MathJS keeps its numeric `det`, `inv` a
 `lsolve`.
 
 The matrix functions are in the `symbolicjs/algebra` group. `solveSystem` and
-`solveRecurrence` join `symbolicjs/solve` as a new `systems` solver install
-(`symbolicjs/solvers/systems`).
+`solveRecurrence` live in the top-level `symbolicjs/systems` group, which depends on `solve`
+and `algebra`.
 
 | Name | Returns |
 |---|---|
-| `rref(matrix, options?)` | `MatrixAlgebraResult` with `matrix`, `pivots`, `conditions`, `assumed?` |
+| `rref(matrix, options?)` | `ExpressionResult` with matrix-valued `value` and `pivots` on success |
 | `rank(matrix, options?)` | `{kind: 'value', value: number, conditions, assumed?}` |
-| `nullspace(matrix, options?)` | basis vectors with `conditions` |
-| `determinant(matrix, options?)` | an exact `MathNode` |
-| `inverse(matrix, options?)` | an exact matrix, with `nonzero(determinant)` |
+| `nullspace(matrix, options?)` | `ExpressionResult` with an `ArrayNode` of basis vectors |
+| `determinant(matrix, options?)` | `ExpressionResult` with the exact determinant |
+| `inverse(matrix, options?)` | `ExpressionResult` with the exact matrix under `nonzero(determinant)` |
 | `solveSystem(equations, targets, options?)` | `SystemResult` |
 | `solveRecurrence(recurrence, sequence, index, options?)` | `RecurrenceResult`; the options include `initial: Record<number, value>` |
 
@@ -55,8 +55,8 @@ strings or numbers.
 
 ```ts
 {kind: 'finite', targets, solutions: [{values: Record<target, MathNode>, conditions, verification}], assumed?}
-  | {kind: 'parametric', targets, families: [{values, parameters: ContinuousParameter[], conditions}], assumed?}
-  | {kind: 'identity' | 'contradiction', targets, conditions}
+  | {kind: 'parametric', targets, families: [{values, parameters: ContinuousParameter[], conditions, verification}], assumed?}
+  | {kind: 'identity' | 'contradiction', targets, conditions, assumed?, excluded?}
   | {kind: 'partial', targets, solutions, families?, reason, excluded?}
   | {kind: 'unsupported' | 'limit', ...}
 ```
@@ -67,7 +67,7 @@ hygienically, as integer parameters are.
 `RecurrenceResult` is:
 
 ```ts
-{kind: 'closed-form', expression, conditions, assumed?}
+{kind: 'closed-form', value, index, parameters, conditions, assumed?}
   | {kind: 'unsupported' | 'limit', ...}
 ```
 
@@ -82,14 +82,13 @@ reported as parameters.
   using E2's gcd to keep entries reduced. Exact rationals for numeric entries.
 - Pivot choice:
   - a pivot proven nonzero (sign facts, E1) is used directly;
-  - an unproven symbolic pivot is a generic `nonzero` condition (`assumed` in
-    generic mode);
-  - in `'all'` mode the zero case is an excluded case.
-- `rref`, `rank`, `nullspace`, `determinant`, `inverse` and `toMatrix`.
+  - an unproven pivot qualifies for generic disclosure only under the parameter
+    rule in decision 2. Carry remaining cases explicitly.
+- `rref`, `rank`, `nullspace`, `determinant` and `inverse`.
 - Tests:
-  - properties against MathJS numeric `det`/`inv` on random rational matrices;
+  - exact identities on rational matrices, including A·inverse(A) = I wherever the inverse is defined;
   - the symbolic 2×2 inverse with `nonzero(a*d - b*c)`;
-  - rank drop at a parameter value recorded as an excluded case.
+  - rank of diag(1, a) is two under a ≠ 0 and one at a = 0. The fixed first pivot alone cannot certify rank one.
 
 ### E5.2 Linear systems
 
@@ -112,7 +111,10 @@ reported as parameters.
 3. Back-substitute and branch over the candidates, within the `branches` and
    `candidates` budgets.
 
-- Every final solution is verified in all of the original equations.
+- Every final solution is verified in all of the original equations. Repeat with
+  equations permuted and free symbols consistently renamed. Compare solution sets
+  modulo fresh parameter names, conditions and completeness, including a tight
+  branch budget that cannot produce a complete surviving subset.
 - Without a single-occurrence equation, try the E5.4 resultant on two equations;
   otherwise the result is `unsupported`.
 - Tests:
@@ -137,7 +139,9 @@ reported as parameters.
   times `r^n`.
 - Method:
   1. Find the roots of the characteristic polynomial (E2), with multiplicity, which
-     give the homogeneous basis `n^j * r^n`.
+     give the homogeneous basis `n^j * r^n` for nonzero roots. A zero characteristic
+     root can admit an initial transient. Return `unsupported` when this basis
+     cannot represent the initial data, including in a general family.
   2. Find a particular solution by undetermined coefficients, solved through E5.2.
   3. Apply the initial values through E5.2.
 - Complex characteristic roots give real forms (`ρ^n * cos(nθ)`) when they are
@@ -189,17 +193,19 @@ reported as parameters.
      is `partial` in either mode. Atoms are not assumed independent: with
      `s = sqrt(a)`, `s^2 - a` is identically zero.
    - Conditions come from the result, not the pivot trail:
-     - **square systems:** the definedness of the solution values plus
+     - **nonsingular square systems:** the definedness of the solution values plus
        `nonzero(det)`;
-     - **rank-deficient systems:** the nonvanishing of the minor that certifies the
-       rank.
+     - **rank r:** a nonzero minor of order r proves a lower bound. Certify the
+       upper bound too, e.g. by exact elimination with a proven zero trailing
+       block. Intersect the hypotheses of both certificates. Use the trivial
+       dimension bounds where applicable, including rank zero.
    - Pivots proven nonzero (numeric first) are preferred.
    - `identity` and `contradiction` system results carry `assumed?` and `excluded?`:
      `x + y = 1, x + y = a` is a contradiction only for a ≠ 1.
 3. **Shapes:**
-   - `determinant`, `inverse`, `rref`, `nullspace` and `rank` return the shared
+   - `determinant`, `inverse`, `rref` and `nullspace` return the shared
      `ExpressionResult`, with matrices and vectors as `ArrayNode` values. `rref` adds
-     `pivots`; `rank` keeps a numeric `value`.
+     `pivots`. A successful `rank` result has kind `value` and an integer value.
    - There is no `toMatrix`. Each operation has `unsupported` (for example a
      non-square input) and `limit` cases.
    - `RecurrenceResult` uses `value`.
@@ -209,15 +215,19 @@ reported as parameters.
      `excluded?: readonly ExcludedCase[]`, present only in `'all'` mode.
 4. **Resultants:**
    - **Res ≡ 0** (a shared factor) gives `unsupported`.
-   - **Extraneous roots,** where both leading coefficients vanish or the y-values
-     are complex, are removed by verification.
+   - **Extraneous roots** are removed only on proof that the original real system
+     fails. A degree drop at a specialized x is a reason to inspect both equations.
    - **Completeness** needs both univariate solves to be complete and every candidate
-     pair to be decided. An inconclusive pair makes the result `partial`; it is never
-     dropped and never included.
-   - Pairs come from solving `p(x₀, y) = 0` and verifying each root in q.
+     pair to be decided. An inconclusive pair makes the result `partial`; record the unresolved
+     branch separately from verified solutions.
+   - Specialize both equations at x₀. Solve a nonzero specialized polynomial
+     and verify in both originals. If one vanishes identically, solve the
+     other; if both vanish, retain the unresolved family using the existing
+     positive-dimensional outcome. Test p = x·y and q = y−1 in both orders.
    - There is no exact gcd over ℚ(x₀), since that is algebraic-number arithmetic.
-   - Approximate x₀ gives `exact: false` pairs, and the result's completeness follows
-     the numeric scope.
+   - An approximate x₀ gives only approximate candidates. Numerical residuals
+     cannot certify that every pair has been found or that a branch is empty.
+     Preserve the upstream numeric scope and incomplete status.
 5. **Recurrences:**
    - **Correctness by construction:** a certificate (characteristic roots with
      multiplicity, and the exact particular solution) plus an exact check of the
@@ -229,7 +239,7 @@ reported as parameters.
      `n^j ρ^n cos(nθ)` and `n^j ρ^n sin(nθ)` with multiplicity.
    - Irreducible characteristic factors of degree ≥ 5 give `unsupported`.
    - **Resonant forcing** multiplies by n^m (test: `a(n+1) = 2*a(n) + 2^n`).
-   - The initial-value keys must be k consecutive integers; otherwise a `TypeError`.
+   - When supplied, the initial-value keys must be k consecutive integers; otherwise a `TypeError`.
 6. **Placement:** the matrix functions go in `algebra`. `solveSystem` and
    `solveRecurrence` go in a new top-level `symbolicjs/systems` group (depending on
    `solve` and `algebra`), with an internal strategy list. They are not

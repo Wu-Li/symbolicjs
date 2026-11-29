@@ -3,7 +3,7 @@
 **Survey rows:** "Powers, radicals, logarithms and exact simplification" (3 → 4) and
 "Elementary algebra, expression simplification and scalar equations" (3 → 4).
 **Release:** 0.8.0. **Depends on:** nothing.
-**Review:** architect review 1 adopted (all ten changes); final roadmap review fixes 1–5 folded in.
+**Progress.** E1.0 and the operator implementation of E1.1 landed on `roadmap`. E1.1 has an open correctness gate below. [Roadmap review](README.md#computational-principles-review)
 
 ## Goal
 
@@ -48,9 +48,8 @@ type ExpressionResult<R extends string> =
 - `excluded` is present only in `'all'` mode.
 - `RefineUnsupportedReason` is `'complex-domain'`.
 - The bounded fixpoint can stop at a limit.
-- Across operations, `verification-failed` means an internal result failed its own
-  check (a bug) in E2 and E3, and a sampling mismatch in E7. Each epic documents
-  its meaning.
+- E2 documents its exact verification failures and E7 its candidate-rejection
+  reasons. E3 finite differences are diagnostic checks.
 
 - It honours `conditions: 'generic' | 'all'`.
 - `refine` is real-domain only.
@@ -95,8 +94,8 @@ test imports every install group into `create(all)`.
   - It is memoized per context, keyed by expression, domain and assumptions.
 - Leaves:
   - **Exact rational constants** (`exactRationalValue`) give their exact sign.
-  - **`pi` and `e`** are positive.
-  - **Any other closed constant is unknown.** No float thresholds: cancellation
+  - **The mathematical constants `pi` and `e`** are positive when those names resolve to the standard constants.
+  - **Other closed expressions need justified facts or an unknown judgment.** No float thresholds: cancellation
     defeats them, since `(1e17 + 8) - 1e17 - 7` evaluates to −7. Structural
     recursion still applies, so `2*pi` is positive.
   - **A free symbol** is decided from the assumptions only.
@@ -120,13 +119,42 @@ test imports every install group into `create(all)`.
     every requirement is proven;
   - **otherwise** it falls through to the existing rules, so the finer
     nonzero-product and nonzero-quotient decompositions are kept.
-- `real(symbol)` is proven in domain `'real'` only for genuinely free symbols. A
-  name the instance namespace or scope resolves (`i`, `Infinity`, `NaN`, `phi`,
-  imported constants, scope bindings) is judged by its value. Never in complex mode.
-- **Known gap, recorded:** `#askUncached` decides closed constants from a float value
-  before trying structure (`#fromValue`). E1.1 routes sign properties of closed
-  constants through exact evaluation first. Where exact evaluation fails, the float
-  path remains, and is documented as a residual risk.
+- Only a genuinely free symbol inherits realness from a real-domain operation.
+  Judge caller-bound scalars in their supplied representation. A named
+  mathematical constant requires independently justified facts. Respect scope
+  shadowing when deciding which rule applies.
+- **Open E1.1 proof gate, before accepting E1.2a (principles 1, 4 and 5).**
+  At `a7bc2dc`, `PredicateEngine.#askUncached` tries exact rationals, then
+  evaluates closed expressions and calls `#fromValue` before consulting
+  structure. Underflow can become a proof of zero. Close this gap and recheck
+  the sign-facet migration before accepting E1.2a or using its results in E1.3.
+  This is a small change at the judgment boundary with moderate solver snapshot
+  review. No E4 comparator is needed to return `unknown`.
+- **Evidence permitted for a judgment.** A literal or caller-bound scalar can
+  be judged as the particular value the caller supplied, under its declared
+  numeric representation. Inspect exact integer, Fraction and decimal values in
+  their own representations. Exact compound arithmetic needs both exact inputs
+  and exact operations. A finite-precision BigNumber division or transcendental
+  call can round. A named mathematical constant such as `pi`, `phi` or `SQRT2`
+  has only its justified mathematical facts, even if its MathJS lookup returns
+  a number. Respect scope shadowing. Classify other computed values only with
+  sound structural rules, exact arithmetic or a certified bound that decides
+  the predicate. An enclosure containing zero alone cannot prove equality.
+- Apply this to all decisions currently taken by `#fromValue`, including
+  domain membership (real, complex, rational, integer), parity, sign and zero,
+  definedness, finiteness, scalar and commutative properties. Static type or
+  registry evidence may settle a property even when the value is unknown.
+  Keep unproved requirements in both top-level queries and recursive sign
+  inference. Audit effectful evaluation in the same path.
+- **Acceptance.** Exercise `symbolic.ask`, `require` and a guarded rewrite.
+  In the standard real domain, `exp(-1000)` is positive, `sin(pi)` is zero,
+  `1/sin(pi)` is undefined, `exp(1000)` is finite and `x*sin(pi)` vanishes
+  under `x > 0`. Accept a correct proof or an undecided judgment when the
+  necessary rule is absent. Exercise represented scope values, shadowing,
+  BigNumber rounding, parity and domain tests. Compare parsed and constructed
+  expressions. Require `sin(1) > 0` to stay unknown without a proof. Expect
+  more conditional or partial solver results wherever a prior proof came from
+  rounding. Review those changes by category against known answers.
 - Tests:
   - a positive case and a counterexample per rule: `x - y` stays unknown under
     `x > 0` and `y > 0`; `x*y` is negative under `x > 0` and `y < 0`; `real(i)` is
@@ -164,7 +192,11 @@ test imports every install group into `create(all)`.
   | `cosh` | positive | argument real | none |
   | `cbrt` | as the argument | none | increasing |
 
-  `log(x, b)` has no facet, because its sign depends on the base.
+  Apply the root rows only for a fixed positive integer index of the stated
+  parity, with a real radicand where required. Monotonicity is in the radicand.
+  Unsupported signatures have no such guarantee. `log(x, b)` has no sign facet
+  because its sign depends on the base.
+
 ### E1.2b Registry monotonicity, range and continuity facets
 
 - **Range facet** (added after the E4 review): `FunctionSemantics.range?` gives the
@@ -221,11 +253,17 @@ test imports every install group into `create(all)`.
     `materializeSolutions` drops members whose instantiated conditions are
     disproven.
   - **Excluded cases** that contradict the assumptions are removed.
-  - **Identity and contradiction conditions:** proven ones are dropped. An identity
-    whose conditions the assumptions disprove becomes a contradiction.
+  - **Identity and contradiction conditions:** proven ones are dropped. When an identity's
+    guard is disproven, discard that branch and evaluate any surviving
+    specialization. Report contradiction only when the original equation has no
+    admissible solution and coverage is complete. In particular, `a*x = 0` at
+    `a = 0` is an identity even though the generic branch requires `a != 0`.
   - **Reclassification:**
-    - a partial whose gaps are all resolved becomes `finite` or `parametric`;
-    - a complete `finite` result with every candidate removed becomes
+    - promote a partial result only with evidence that every original gap is
+      resolved and its specialization is covered. Preserve unresolved exclusions
+      through presentation;
+    - a complete `finite` result with every candidate removed and no admissible
+      excluded branch becomes
       `contradiction`;
     - a `partial` with every candidate removed stays `partial`, with empty
       solutions and its original reason.
@@ -309,6 +347,30 @@ test imports every install group into `create(all)`.
 - Expected churn: printed values in the isolation and polynomial snapshots change.
   The polynomial snapshot's numeric values must not change.
 
+## Computational principles (docs/computational-principles.md)
+
+| Decision | Principle | Acceptance check that would expose a violation |
+|---|---|---|
+| Sign leaves are exact rationals, `pi`/`e`, or assumption facts. No float thresholds | §5 (a tolerance cannot certify), §1 | `(1e17 + 8) - 1e17 - 7` is proven positive (binary64 gives −7). A property test compares every proven sign with exact rational evaluation at samples satisfying the assumptions (`test/sign-inference.spec.ts`) |
+| A free symbol inherits realness in a real-domain operation. Caller-bound scalars use their supplied representation. Named mathematical constants need independently justified facts | §5 (explicit domain), §3 | `real(i)` is disproven; `real(a)` with scope `a = i` is disproven; `real(a)` in the complex domain is not proven |
+| A sign is decided only when every requirement is proven; otherwise the finer existing rules apply | §1, §4 (an unknown predicate leaves its branch open) | `nonnegative(a^2/b)` and `positive(x - y)` under `x, y > 0` stay unknown; `positive(1/x^2)` returns its `nonzero` requirement |
+| A bounded sign query (`signNodes`): exhaustion gives an undecided predicate, never a guess | §8 (limits preserve honesty), §2 (work units) | A query on a tree above the budget returns unknown, not proven (E1.2b adds the test) |
+| Memoization is per operation context, which carries the assumptions | §8 (cache keys cover semantic inputs) | One instance asked `positive(x)` with and without `x > 0` gives proven and unknown respectively, in either order |
+| Function sign, range, monotonicity and continuity facts live in the registry | §4 (one meaning), §6 (coherent registry revision) | Check each migrated facet against its mathematical rule and requirements, including closed expressions that formerly received unjustified proofs. Validate caller facets |
+| The `assumptions` option is applied once, at the outermost boundary | §4, §3 (permuting assumptions preserves the answer) | Permuted assumption lists give identical results. The dispatch trace does not depend on assumptions. `isolateEquation` and `solveEquation` agree |
+| Contradictory assumptions throw `RangeError`; candidates contradicting them are removed | §7 (contradiction needs evidence that the set is empty; distinguish domain failure) | `m > 0 and m < 0` throws. `x^2 = 4` under `x > 5` is a `contradiction` with the assumption recorded |
+| `refine` rules are trusted axioms that carry the left side's definedness | §1 (keep the hole at zero), §4 (track definedness through rewrites) | `refine((x^(1/2))^2)` gives `x` with `x >= 0`. `refine(sqrt(u^2))` without `real(u)` keeps the requirement |
+| Radicals are normalized before verification and deduplication, at every candidate-producing site | §4 (same answer across strategies), §5 (exact) | `x^2 = 12` gives `±2*sqrt(3)` through `solveEquation`, `isolateEquation` and `polynomialSolve`, each verified, with no duplicate `sqrt(12)` |
+| Deterministic, seed-free inference | §2 | Replays produce identical judgments. No sampling is used to decide |
+
+## Review record
+
+| Date | Revision | Reviewer, host | Verdict | Disposition |
+|---|---|---|---|---|
+| 2026-11-28 | first draft | Spoke `architect` (one-off), Claude Code | go with changes | all ten changes adopted |
+| 2026-11-28 | roadmap final review | Spoke `architect` (one-off), Claude Code | ready after fixes | fixes 1–5 folded in |
+| 2026-11-28 | principle citations, against `a7bc2dc` | symbolicjs `architect` (Claude Code and Codex), see the README review record | revise | E1.1 proof gate added; E1.2a waits for it |
+
 ## Verification and release
 
 - Each chapter passes the full `npm run check` gate and is one commit on `roadmap`.
@@ -325,7 +387,6 @@ test imports every install group into `create(all)`.
   only, counterexample tests per rule, and the rational-sample property tests.
 - **Performance.** `signOf` is budgeted and memoized. The benchmarks and the fuzz
   timeout show any regression.
-- **Residual float path for closed constants** in `#fromValue`. Documented; exact
-  evaluation is tried first. Follow-up: replace it with E4's certified comparator.
+- **Closed-expression proofs.** The E1.1 gate covers all judgments drawn from a computed value. Recheck E1.2a against that boundary before accepting its facets.
 - **Snapshot churn masking regressions.** Diffs are reviewed by category in each
   chapter.

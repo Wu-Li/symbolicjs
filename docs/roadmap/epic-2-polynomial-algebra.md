@@ -3,14 +3,14 @@
 **Survey rows:** "Exact univariate polynomial arithmetic and factorization over the
 rationals" (2 → 5) and "Polynomial expansion, factoring and rational expressions"
 (3 → 4).
-**Release:** 0.9.0. **Depends on:** nothing (runs after E1).
+**Release:** 0.9.0. **Depends on:** E1.4 for the shared public result type. The internal polynomial core can proceed independently.
 **Review:** architect review 1 adopted; the binding decisions are in *Review decisions* below and override the chapter text where they differ.
 
 ## Goal
 
 An exact, bigint-backed polynomial substrate, used by later epics:
 
-- the polynomial solver gets exact rational roots and multiplicities at any degree,
+- within deterministic work limits the solver extracts exact rational roots and multiplicities at any degree,
   and irreducible factors of degree ≤ 4 with exact formulas;
 - users get `expand`, `factor`, `cancel`, `together` and `apart`;
 - E4 gets real-root isolation for sign charts.
@@ -30,11 +30,11 @@ in `all`:
 
 | Function | Returns | Notes |
 |---|---|---|
-| `expand(expression, options?)` | `AlgebraResult` | distributes products and integer powers over the rationals; parameters allowed |
-| `factor(expression, variable?, options?)` | `AlgebraResult` | univariate over ℚ: content × irreducible factors with multiplicity; other symbols are not factored |
-| `cancel(expression, options?)` | `AlgebraResult` | numerator and denominator divided by their gcd; the cancelled factor is recorded as `nonzero` |
-| `together(expression, options?)` | `AlgebraResult` | one fraction with the lowest common denominator |
-| `apart(expression, variable, options?)` | `AlgebraResult` | partial fractions over ℚ for univariate rational functions; irreducible quadratic and higher factors stay as polynomial numerators |
+| `expand(expression, options?)` | `ExpressionResult` | distributes products and integer powers over the rationals; parameters allowed |
+| `factor(expression, variable?, options?)` | `ExpressionResult` | univariate over ℚ: content × irreducible factors with multiplicity; other symbols are not factored |
+| `cancel(expression, options?)` | `ExpressionResult` | numerator and denominator divided by their gcd; the cancelled factor is recorded as `nonzero` |
+| `together(expression, options?)` | `ExpressionResult` | one fraction with the lowest common denominator |
+| `apart(expression, variable, options?)` | `ExpressionResult` | partial fractions over ℚ for univariate rational functions; irreducible quadratic and higher factors stay as polynomial numerators |
 
 All five return the shared `ExpressionResult` (see *Review decisions*).
 
@@ -99,12 +99,12 @@ All five names are free in MathJS 15.2. A collision test covers them.
   which returns `limit` when exceeded.
 - `factorRational(polynomial)` returns content × [irreducible factor, multiplicity].
 - **Solver integration:** irreducible factors of degree ≤ 4 go to the exact
-  formulas; others go to numeric roots with bracket certificates (E2.7).
+  formulas; higher degrees may use approximate candidates. E2.7 certifies real roots only. Preserve per-root evidence and the weakest completeness claim, including in the complex domain.
 - Tests:
   - Swinnerton-Dyer-style hard cases within the limits;
   - cyclotomic polynomials;
   - random products of irreducibles;
-  - the reconstructed product equals the input.
+  - verify content, multiplicities and exact reconstruction. A complete factorization also needs an irreducibility argument for each factor (for example exhaustive recombination at a sufficient lift modulus). A product check alone accepts the unfactored input.
 
 ### E2.5 Public `expand`, `factor`, `cancel`, `together`, `apart`
 
@@ -116,12 +116,12 @@ All five names are free in MathJS 15.2. A collision test covers them.
   irreducible factorization (Hermite form for repeated factors).
 - `cancel` and `together` use the univariate gcd. Their multivariate forms arrive in
   E2.6; before that they return `unsupported`.
-- Every result is verified by the shared equivalence engine.
+- Verify the exact polynomial identity (cross-multiply rational forms) and preserve the original expression domain as a separate obligation. Use the shared equivalence engine when it proves the claim. Unknown proof or sampled agreement cannot certify equivalence on the original domain.
 - Docs, CHANGELOG, `public-api.json` and conformance fixtures.
 
 ### E2.6 Multivariate gcd
 
-- A recursive dense representation over ℚ[x₁…xₙ].
+- A recursive sparse representation over ℚ[x₁…xₙ], with the variable and degree caps below.
 - Recursive primitive gcd (contents in the remaining variables), bounded by
   `polynomialWork`.
 - Gives multivariate `cancel` and `together`, and simplification of rational views
@@ -134,7 +134,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
 - Descartes-rule bisection (Vincent–Collins–Akritas) on square-free integer
   polynomials gives disjoint rational isolating intervals.
 - Exact root counting on an interval.
-- Numeric polynomial roots gain an `isolating-interval` certificate.
+- A real polynomial root associated with a unique certified interval gains an `isolating-interval` certificate. Keep an approximate displayed value distinct from the exact algebraic root identified by the polynomial and bracket.
 - E4's sign charts use these intervals.
 - Tests: counts against known roots, close roots, large degree within budget.
 
@@ -148,14 +148,17 @@ All five names are free in MathJS 15.2. A collision test covers them.
   - `docs/algorithm-sources.md` attribution;
   - bundle budgets for the new group.
 
+## Computational acceptance
+
+Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise the same polynomial supplied in factored and expanded form and with consistently renamed variables. Compare factors, root sets, multiplicities, original-domain exclusions and completeness. Vary the order of proposed modular factors and exhaust a deterministic budget. Before emitting an exact coefficient in the instance’s numeric type, require lossless representation or emit an exact arithmetic expression. Round-trip a coefficient larger than `2^53` in a Number instance and recompute its exact rational value.
+
 ## Risks
 
 - **Coefficient and expression swell.** All arithmetic stays on bigints; MathNodes
   appear only at the boundaries; every loop is budgeted.
 - **Zassenhaus recombination is exponential.** Bounded and reported as `limit`. LLL
   is out of scope.
-- **Solver churn from E2.2 and E2.4.** Snapshot review per category. Exact results
-  must numerically equal the previous ones (the polynomial snapshot records values).
+- **Solver churn from E2.2 and E2.4.** Review snapshots by category and check new exact answers against the original polynomial and domain. Use previous numeric values as a diagnostic comparison.
 - **Bundle size.** A separate install group keeps it out of `core` and `solve`.
   However, the polynomial solver imports the univariate core (E2.2), which grows the
   `base + polynomial` budget; re-baseline it explicitly.
@@ -165,7 +168,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
 1. **Shared result type.** `ExpressionResult` is defined once (`src/core/expression-result.ts`) and used by E1 `refine`, E2, E3 and E6:
 
    ```ts
-   {kind: 'expression', value, conditions, assumed?, steps?}
+   {kind: 'expression', value, conditions, assumed?, excluded?, steps?}
      | {kind: 'unsupported', reason: AlgebraUnsupportedReason}
      | {kind: 'limit', limit: LimitKind}
    ```
@@ -173,9 +176,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
    - The reasons are `not-polynomial`, `non-rational-coefficients`,
      `multivariate-unsupported` and `verification-failed`.
    - What each operation records in `conditions`:
-     - `expand` and `apart` preserve the domain and add nothing;
-     - `cancel`, `together` and `factor` record the cancelled gcd as `nonzero`
-       (`assumed` in generic mode);
+     - preserve every original denominator exclusion, including holes lost during cancellation, division or partial-fraction decomposition. Carry each condition through the shared generic/all projection. For `apart((x^2-1)/(x-1),x)` and `cancel`, the result may be `x+1` only with the exclusion at 1 preserved. Exercise evaluation on both sides of the hole and exactly at 1;
      - `factor` cancels a rational function, as Mathematica's `Factor` does;
      - `expand` expands the numerator only.
    - A result that fails verification is never returned. It becomes `unsupported`
@@ -191,15 +192,11 @@ All five names are free in MathJS 15.2. A collision test covers them.
    - Cubic and quartic certificates applied to a factor are wrapped in a new
      `factorization` certificate (the factor and its multiplicity). The original
      coefficients' certificate meaning is unchanged.
-   - Completeness is the weakest part's: a non-converging numeric factor gives
-     `partial` with reason `numeric-search-incomplete`.
-   - **Complex domain:** factoring applies in both domains, so a polynomial never
-     gets exact real roots but approximate complex ones.
+   - Factoring applies in both domains. A result may mix exact and approximate roots. Preserve multiplicity, exactness and verification evidence per candidate. Report completeness only with coverage of every root in the requested domain. Convergence or a small residual cannot establish full enumeration. An uncertified remainder yields `partial` with its reason, or `limit` on exhaustion under the solver contract. Test a product with one rational root and an unresolved higher-degree factor in each domain.
    - **Expected churn:**
      - quartics with a rational root become `finite`;
      - `rational-polynomial` merges change;
-     - compound-trigonometric auxiliaries become exact, so the trigonometric
-       snapshots change;
+     - compound-trigonometric auxiliaries that receive exact root evidence become exact; review the affected trigonometric snapshots;
      - all reviewed by category.
 3. **Order:** E2.1 → E2.2 → E2.7 (real-root isolation, moved forward) → E2.3 → E2.4
    → E2.5 → E2.6.
@@ -213,7 +210,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
    - Operation-context charges map onto `SolverContext` work units
      deterministically.
    - **Rational-root step:** trial division of the leading and trailing coefficients
-     is capped. Above the cap, the step is skipped and the factor goes numeric.
+     is capped. If a search is skipped, expose the limit or partial fallback status unless another method independently proves full coverage.
    - **Zassenhaus:**
      - try up to `factorPrimes` primes, keeping the one with the fewest factors;
      - each prime must not divide the leading coefficient and must keep the
@@ -225,7 +222,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
      under the defaults.
    - **Multivariate gcd (E2.6):**
      - recursive sparse representation, with variable and degree caps;
-     - a seeded modular-evaluation fast path for gcd = 1;
+     - modular evaluations may propose a gcd. A degree-zero specialization can certify coprimality only after checking the recursive contents and proving the specialization preserves the relevant degrees of the primitive parts. Otherwise treat it as a hint. Verify it by exact division and a coprimality certificate for both cofactors, or finish the exact recursive gcd. A sampled specialization can turn the common factor `y*x+1` into 1 at `y=0`. Include this case and exhausted recombination where the remaining factor is reducible. Return `limit` if the required evidence exceeds the budget;
      - atoms (`sqrt(2)`, `sin(x)`) stay independent generators. Documented:
        `(x^2-2)/(x-sqrt(2))` does not cancel.
 5. **Install groups:**
@@ -238,11 +235,10 @@ All five names are free in MathJS 15.2. A collision test covers them.
      registered by the algebra group. `core` never imports the multivariate gcd.
 6. **Semantics:**
    - `factor` with symbolic coefficients in the chosen variable returns
-     `unsupported` until E2.6.
+     `unsupported` for factorization over ℚ. E2.6 adds multivariate gcd operations only.
    - `factor` with no variable and several free symbols returns `unsupported`.
    - `apart` requires a univariate rational function over ℚ.
 7. **Canonical output:**
    - Factors are primitive, with a positive leading coefficient, and sorted
      deterministically, independent of the prime or seed.
-   - Constants are emitted in the instance's numeric type (number, BigNumber or
-     Fraction), and print and parse back.
+   - Constants use an instance-supported lossless representation and preserve their exact value through printing and parsing.

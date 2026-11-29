@@ -1,6 +1,37 @@
 # symbolicjs feature roadmap (after 0.7.0)
 
-**Status:** planned, reviewed by the architect (per-epic reviews plus a final review). Epic 1 is next.
+**Status.** E1 is in progress. Name-collision detection (E1.0, `492e844`) and operator sign inference (E1.1, `a7bc2dc`) landed on this branch. Close the E1.1 proof gap and recheck E1.2a before accepting the sign-facet migration or using those judgments to discard conditions or solutions. E2–E7 are planned.
+
+## Computational principles review
+
+The seven epics can retain their order. The review changed what each must establish before a caller can rely on its result. The linked chapters own the acceptance cases. [Computational principles](../computational-principles.md)
+
+| Epic | Decision and acceptance evidence | Principles |
+|---|---|---|
+| [E1](epic-1-assumptions-and-signs.md) | Close all rounded-evaluation proof paths before accepting E1.2a. An underflowed exponential cannot prove zero. | 1, 4, 5 |
+| [E2](epic-2-polynomial-algebra.md) | Preserve original denominator holes through rational transformations. Require exact evidence for factors, multiplicities and root counts. | 1, 4, 5 |
+| [E3](epic-3-differentiation.md) | Derive each ordered mixed partial unless smoothness justifies reuse. Carry original definedness through simplification. | 1, 3, 5 |
+| [E4](epic-4-real-sets-and-inequalities.md) | Certify the sign partition and compare endpoints exactly or with certified enclosures. Take complements within the original domain. | 1, 4, 5 |
+| [E5](epic-5-systems-and-recurrences.md) | Prove both bounds on rank and account for specialized equations that vanish identically. Permute equations and check the solution set. | 1, 3, 7 |
+| [E6](epic-6-series-and-limits.md) | Decide limits on points of the actual domain. Establish that the whole expression reaches incompatible limiting values before declaring oscillation. | 1, 5, 7 |
+| [E7](epic-7-integration.md) | Establish convergence on each improper piece before summation. Keep numerical error estimates and convergence diagnostics visible. | 1, 4, 5, 7 |
+
+### Review record
+
+On 2026-11-28 the project `architect` reviewed the proposed changes against
+`a7bc2dc`. Claude Code (Opus, high) returned **revise** for charter-alignment A.
+The amendments bring all rounded predicate judgments into the E1 gate before
+E1.2a acceptance, require an exact gcd certificate in E2, and correct the E6
+damped limit to its offset. The E2–E7 chapters incorporate the review.
+
+A fresh Codex `architect` reviewed charter-alignment B (README `fcd9cc4e360b`,
+E1 `c4f7a3cb583d`, SHA-256 prefixes). Its verdict was **revise, then proceed**
+after clarifying the evidence for named constants and making the placement table
+explicit. Both amendments are incorporated. The table governs the E3 differentiation
+group, E4 core sets and inequality comparators, E4 analysis operations, E5 systems
+and matrix operations, and E6–E7 analysis operations. E2's shared result includes
+`excluded?`. An E7 estimate covering every piece can report `converged: false`
+when the budget runs out. The next implementation gate is E1's predicate correction.
 
 ## How the features were chosen
 
@@ -27,18 +58,17 @@ for one of three reasons:
 | 11 | Difference equations (1 → 4; linear constant-coefficient only) | Ease | E5 |
 | 12 | Taylor and asymptotic expansions (1 → 4) | Enabler | E6 |
 | 13 | Limits, continuity and singularities of real functions (1 → 4) | Enabler | E6 |
-| 14 | Antiderivatives and symbolic definite integrals (– → 4; heuristic integration, every result verified) | Goal | E7 |
+| 14 | Antiderivatives and symbolic definite integrals (– → 4; heuristic integration with explicit verification status) | Goal | E7 |
 | 15 | Numerical definite integration and quadrature (1 → 4) | Ease | E7 |
 
-"Vector spaces, bases, kernels and images" (rank, nullspace) comes with row 10 at no
-extra cost.
+"Vector spaces, bases, kernels and images" (rank, nullspace) uses the elimination work in row 10 and needs its own rank and basis checks.
 
 ## Epics
 
 | Epic | Rows | Depends on | Plan |
 |---|---|---|---|
 | E1 Assumptions, sign reasoning and simplification under assumptions | 1, 2 | none | [epic-1](epic-1-assumptions-and-signs.md) |
-| E2 Exact polynomial algebra over the rationals | 3, 4 | none (runs after E1) | [epic-2](epic-2-polynomial-algebra.md) |
+| E2 Exact polynomial algebra over the rationals | 3, 4 | E1.4 for public results (internal arithmetic can start independently) | [epic-2](epic-2-polynomial-algebra.md) |
 | E3 Differentiation | 5, 6 | E1 | [epic-3](epic-3-differentiation.md) |
 | E4 Real solution sets, inequalities and extrema | 7, 8 | E1, E2, E3 | [epic-4](epic-4-real-sets-and-inequalities.md) |
 | E5 Systems, exact elimination and recurrences | 9, 10, 11 | E2 | [epic-5](epic-5-systems-and-recurrences.md) |
@@ -59,6 +89,19 @@ extra cost.
     `ArrayNode` values.
   - Value-level `Piecewise` or `ConditionalExpression` nodes are added only when a
     chapter shows a result the record cannot express.
+- **Conformance across epics.** Exercise an independent known answer and a
+  semantics-preserving transformation. Compare conditions, completeness and
+  failure reasons as well as values. Examples include capture-free renaming,
+  permuting equations, and using the full install or an equivalent group. For
+  serializable inputs and results, check revival with the same MathJS configuration
+  (principles 2–5).
+- **Effects, caches and limits.** Check input immutability and retry after a
+  limit. For reused work, compare a fresh run with the same final bindings,
+  registry, options and starting budget, including after changing a semantic
+  input. Diagnostics must preserve results. Test exhaustion without accepting a
+  truncated enumeration as complete. Sampled comparisons and old snapshots can
+  expose disagreements. Exact answers and complete coverage need independent
+  justification (principles 1, 6–8).
 - **One owner for function facts:** sign and range, monotonicity, derivative, series
   and antiderivative are facets of the function registry (`src/core/registry.ts`).
   Opaque or unknown functions are declined, never guessed.
@@ -77,7 +120,8 @@ extra cost.
 - **Process:**
   - Each chapter is one commit on the `roadmap` branch, through the full
     `npm run check` gate. Commits on `main` publish to npm, so none are made there.
-  - Each epic is planned and reviewed by the architect before implementation.
+  - Apply the architect triggers in the repository instructions to every plan,
+    material amendment and proposed roadmap entry, including chapter designs.
   - Each epic ends as a 0.x minor release prepared on the branch.
 
 ## Explicitly excluded
@@ -99,15 +143,15 @@ extra cost.
 
 1. **Fold each epic's binding *Review decisions* into its chapter text** before
    implementing it, and delete the superseded text. Mandatory at every epic start.
-2. **Install-group graph**, recorded with bundle budgets before E3 creates it:
+2. **Install-group graph.** This table governs placement for every epic. Record bundle budgets before adding each group.
 
    | Group | Contents | Depends on |
    |---|---|---|
    | `core` | `RealSet`, `refine`, `ExpressionResult`, `math.symbolic` | none |
    | `solve` and `solvers/*` | as today | `core` |
    | `algebra` | E2, plus the E5 matrix functions | `core` |
-   | `inequalities` | E4.2–E4.4 | `solve`, `algebra` |
-   | `systems` | E5 | `solve`, `algebra` |
+   | `inequalities` | E4.1 algebraic and transcendental comparators, E4.2–E4.4 | `solve`, `algebra` |
+   | `systems` | E5 `solveSystem` and `solveRecurrence` | `solve`, `algebra` |
    | `calculus` | E3 differentiation only | `core` |
    | `analysis` | E4.5–E4.6, E6, E7 | `calculus`, `inequalities`, `algebra` |
 

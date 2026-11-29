@@ -10,7 +10,7 @@ tidy results).
 
 A symbolicjs-owned differentiation operation that:
 
-- records where a derivative fails to exist (`abs`, `sqrt` and `log` at the edges
+- records sufficient conditions for a derivative formula to apply (`abs`, `sqrt` and `log` at the edges
   of their domains);
 - represents derivatives of unknown functions instead of throwing;
 - honours generic/all;
@@ -27,33 +27,26 @@ Vector calculus builds on it.
 
 ## Public API (fixed in this plan)
 
-New install group `symbolicjs/calculus` (`calculusDependencies`); E6 and E7 add to
-it.
+New install group `symbolicjs/calculus` (`calculusDependencies`) for E3. The E6 and E7 operations belong to `symbolicjs/analysis`.
 
 | Function | Returns |
 |---|---|
-| `differentiate(expression, variables, options?)` | `DerivativeResult`. `variables` is one name, or an array for mixed or higher order (`['x', 'x', 'y']`) |
-| `implicitDerivative(equation, dependent, independent, options?)` | `DerivativeResult` (`-F_x / F_y`, with `nonzero(F_y)`) |
-| `gradient(expression, variables, options?)` | `VectorResult` |
-| `hessian(expression, variables, options?)` | `MatrixResult` |
-| `jacobian(expressions, variables, options?)` | `MatrixResult` |
-| `divergence(field, variables, options?)` | `DerivativeResult` |
-| `curl(field, variables, options?)` | `VectorResult` (three dimensions only) |
-| `laplacian(expression, variables, options?)` | `DerivativeResult` |
+| `differentiate(expression, variables, options?)` | `ExpressionResult`. `variables` is one name, or an array for mixed or higher order (`['x', 'x', 'y']`) |
+| `implicitDerivative(equation, dependent, independent, options?)` | `ExpressionResult` (`-F_x / F_y`, with `nonzero(F_y)`) |
+| `gradient(expression, variables, options?)` | `ExpressionResult` |
+| `hessian(expression, variables, options?)` | `ExpressionResult` |
+| `jacobian(expressions, variables, options?)` | `ExpressionResult` |
+| `divergence(field, variables, options?)` | `ExpressionResult` |
+| `curl(field, variables, options?)` | `ExpressionResult` (three dimensions only) |
+| `laplacian(expression, variables, options?)` | `ExpressionResult` |
 
-- `DerivativeResult` is the shared `ExpressionResult`:
-  `{kind: 'expression', value, conditions, assumed?, steps?} | {kind: 'unsupported', reason} | {kind: 'limit', limit}`.
-- `VectorResult` and `MatrixResult` carry `entries: MathNode[]` or `MathNode[][]`
-  with one combined `conditions` list.
-- `conditions` lists where the derivative exists (for example `nonzero(x)` for
-  `abs(x)`).
+- All operations return the shared `ExpressionResult`. Vector and matrix values use a MathJS `ArrayNode`. Combine entry conditions before projecting into the requested mode.
+- Conditions give a sufficient domain for the derivative expression. An excluded point can have a derivative by a different argument.
 - In generic mode, conditions that are generic in the 0.7 sense move to `assumed`.
   Sign conditions stay.
 - The names are free in MathJS 15.2. MathJS's own `derivative` is untouched.
 
-**Unknown functions.** The derivative of an unregistered or opaque `f(u)` is the
-node `D(f(u), x)`, a registered opaque function named `D`. Its partial order is
-recorded by nesting. The chain rule is not applied through opaque functions.
+**Unknown functions.** For a user-defined function with unspecified semantics, preserve a formal slot-indexed `Derivative` and the chain rule as specified below. Document that this represents a derivative symbolically, conditional on the partials existing. A known function without an applicable rule yields `unsupported`.
 
 ## Chapters
 
@@ -67,7 +60,7 @@ recorded by nesting. The chain rule is not applied through opaque functions.
   | `sin`, `cos`, `tan` and the reciprocal and inverse circular functions | standard | `asin`/`acos` need `1 - u^2 > 0` |
   | `exp`, `log`, `log10`, `log2` | standard | `log` needs `u > 0` in the real domain |
   | `sqrt` | `1/(2*sqrt(u))` | `u > 0` |
-  | `nthRoot(u, n)` | `nthRoot(u, n)/(n*u)` | `u != 0` |
+  | `nthRoot(u, n)` | `nthRoot(u, n)/(n*u)` | literal integer n ≥ 2; `u != 0` for odd n, `u > 0` for even n |
   | `abs` | `u/abs(u)` | `u != 0` |
   | `sinh`, `cosh`, `tanh` | standard | none |
 
@@ -80,11 +73,7 @@ recorded by nesting. The chain rule is not applied through opaque functions.
   derivative 0.
 - Results are tidied with the canonicalizer and `refine` under the result's own
   conditions.
-- Verification (falsification only): central finite differences at seeded samples
-  that satisfy the conditions. A mismatch returns `unsupported` with reason
-  `verification-failed`; it is never silently returned.
-- Parity: on the subset MathJS `derivative` supports, the two results are
-  numerically equal at samples.
+- Prove rule side conditions or retain them on the result. Use finite differences and parity with MathJS for test falsification. Optional runtime diagnostics distinguish mismatch, agreement at admissible samples, and inability to sample. Neither agreement nor absent samples proves the derivative or enlarges its domain.
 - Install group, subpath, bundle entry, `public-api.json`.
 
 ### E3.2 Higher-order, mixed and implicit derivatives
@@ -98,13 +87,8 @@ recorded by nesting. The chain rule is not applied through opaque functions.
 
 ### E3.3 Vector calculus
 
-- `gradient`, `hessian` (symmetric construction from mixed partials), `jacobian`,
-  `divergence`, `curl` (three dimensions; otherwise `unsupported`) and `laplacian`,
-  all composed from E3.1 and E3.2. The conditions are the union.
-- Results as nested arrays of MathNodes. A `toMatrix` helper builds a MathJS matrix
-  for callers who want one.
-- Tests: known identities (`curl(grad f) = 0`, `div(curl F) = 0`) checked by
-  equivalence.
+- Compose vector operations from the ordered derivative operation. Compute each Hessian entry in its requested order unless a sufficient mixed-partial symmetry theorem applies over the reported domain. Return a MathJS `ArrayNode`. A malformed field or coordinate list, including a curl dimension other than three, throws `TypeError`.
+- Check `curl(grad f) = 0` and `div(curl F) = 0` for polynomial fixtures. Use an unregistered multivariate `f` to distinguish the ordered formal mixed partials. Check scalar versus Hessian entries through both public paths, with the same assumptions.
 
 ## Verification and release
 
@@ -116,12 +100,15 @@ recorded by nesting. The chain rule is not applied through opaque functions.
   - conformance fixtures;
   - bundle budgets for `symbolicjs/calculus`.
 
+## Computational acceptance
+
+Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value and its sufficient domain. Compare differentiating a pure product directly and in expanded form on a common exact domain, and after consistent variable renaming. Include a known function without a rule, a formal partial, a budget-limited higher derivative and a finite-difference stencil crossing a domain edge.
+
 ## Risks
 
 - **Expression swell in higher derivatives.** Tidy after each order and budget the
   node count.
-- **Opaque `D` node semantics.** It is not evaluable. Document that `D` evaluates
-  to an error, and that `differentiate` never emits it for registered functions.
+- **Formal derivative evaluation.** Preserve slot order through substitution and printing/parsing. Evaluation of formal `Derivative` has no numerical implementation.
 - **Condition explosion** (every quotient adds `nonzero`). Normalize the conditions
   through the kernel.
 
@@ -146,9 +133,8 @@ recorded by nesting. The chain rule is not applied through opaque functions.
      derivative facet (`floor`, `round`, `mod`, `max`) gives `unsupported`, reason
      `no-derivative-rule`.
 2. **Conditions principle.**
-   - `conditions` = definedness of the original expression ∪ the points where
-     differentiability fails.
-   - They are sufficient, not necessary. For example, `sqrt(x^4)` is excluded at 0.
+   - Require definedness of the original expression and sufficient differentiability hypotheses of the rule and all composed rules. At a point excluded by a sufficient rule, leave differentiability unresolved unless a separate argument decides it.
+   - For example, the compositional square-root rule excludes zero for `sqrt(x^4)`. A proof of a wider valid domain may recover the derivative there.
    - **Real-domain only.** A complex-domain call gives `unsupported`.
    - **Corrected and added rows:**
 
@@ -179,20 +165,16 @@ recorded by nesting. The chain rule is not applied through opaque functions.
    - Finite differences (Richardson extrapolation, relative tolerance), parity with
      MathJS `derivative`, and exact equivalence for polynomial and rational inputs are
      **property tests**, not a runtime gate.
-   - A finite-difference check runs optionally under `diagnostics`. It reports "no
-     admissible sample" as unverified.
+   - Keep agreement at sampled points, mismatch, and absence of an admissible sample distinct in diagnostics. Use `abs(x)` at zero and `sqrt(x^4)` at zero to distinguish an actual cusp from a sufficient condition that excludes a differentiable point.
 4. **Vector and matrix results** are the shared `ExpressionResult`, with a MathJS
    `ArrayNode` as `value`:
    - each entry is tidied first;
-   - the conditions are combined;
-   - no separate `VectorResult` or `MatrixResult` type and no `toMatrix` helper.
+   - combine the conditions of every entry on the original domain.
 
    Fields are accepted as arrays, `ArrayNode`s or matrices of nodes. Malformed input
    throws a `TypeError`. This covers length mismatches, duplicate variables, and a
    namespace constant (`e`, `pi`, `i`) used as a variable.
-5. **Hessian.** Mirroring the mixed partials is sound for registered functions, which
-   are smooth where the conditions hold; that justification is documented. Where a
-   `Derivative` node occurs, both orders are computed.
+5. **Hessian.** Compute both orders by default. Mirroring requires a justification for the whole expression such as continuous second partials on an open neighborhood of each reported point. Registry membership or a first-derivative facet alone supplies no such guarantee. Exercise a registered function lacking that guarantee and verify that each entry follows its own ordered rule or reports the applicable limitation.
 6. **`curl`.** Exactly 3 distinct variables and 3 components; otherwise a
    `TypeError`. A 2-D scalar curl is optional. No general exterior derivative.
 7. **`implicitDerivative`.**

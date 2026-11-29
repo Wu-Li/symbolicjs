@@ -24,7 +24,7 @@ continuity and singularities of real functions" (1 → 4).
 
 ## Public API (fixed in this plan)
 
-New members of `symbolicjs/calculus`. `series`, `limit` and `singularities` are
+New members of `symbolicjs/analysis`. `series`, `limit` and `singularities` are
 free in MathJS 15.2.
 
 | Name | Returns |
@@ -33,41 +33,26 @@ free in MathJS 15.2.
 | `limit(expression, variable, point, options?)` | `LimitValueResult`; `options.direction` is `'two-sided'` (default), `'left'` or `'right'`; `point` may be a node, a number, `Infinity` or `-Infinity` |
 | `singularities(expression, variable, options?)` | `SingularitiesResult` |
 
-`SeriesResult`:
+The success case of `SeriesResult` extends `ExpressionResult`. Its `value` is
+the truncated sum. The `series` field records variable, point, direction,
+ramification, terms and absolute remainder order. The remainder guarantee
+applies in the local coordinate for the requested side (including at infinity).
+For a log term, claim `O(t^order)` only if omitted terms satisfy that bound.
 
-```ts
-{kind: 'series', point, order, terms: [{exponent: Rational, coefficient: MathNode}], expression, conditions}
-  | {kind: 'unsupported' | 'limit', ...}
-```
-
-`expression` is the truncated sum. The remainder is `O((x-a)^order)`, and it is
-documented, not represented as a node.
-
-`LimitValueResult` (named to avoid the existing budget `LimitResult`):
-
-```ts
-{kind: 'value', value, conditions}
-  | {kind: 'infinite', sign: 1 | -1}
-  | {kind: 'does-not-exist', reason: 'one-sided-mismatch' | 'oscillation'}
-  | {kind: 'unsupported', reason}
-  | {kind: 'limit', limit}
-```
-
-`SingularitiesResult`:
-
-```ts
-{kind: 'points', points: [{point, kind: 'removable' | 'pole' | 'jump' | 'boundary', order?, limits?}]}
-  | unsupported
-  | limit
-```
+`LimitValueResult` distinguishes a finite `value`, a signed `infinite` limit,
+`does-not-exist` with its proof reason, `unsupported` when undecided, and a work
+`limit`. Echo the direction and applicable conditions in the result.
+`SingularitiesResult` carries classified points or families, supports `partial`
+for incomplete coverage, and preserves `unsupported` and `limit`. See decisions
+5 and 6 for the outcome and classification rules.
 
 ## Chapters
 
 ### E6.1 Truncated power series arithmetic
 
 - `src/calculus/series.ts`:
-  - a series is a valuation (a rational exponent offset), a coefficient array of
-    MathNodes, and a truncation order;
+  - a series carries its valuation, coefficients, log powers and truncation order
+    as specified in decision 4;
   - operations: add, multiply, reciprocal (when the constant term is nonzero),
     divide, power by an integer, compose (when the inner constant term is zero),
     and integer and rational roots via the binomial series.
@@ -83,18 +68,20 @@ documented, not represented as a node.
     `sqrt` and `nthRoot` at a positive value;
   - `atan`, `asin`, `sinh`, `cosh`, `tanh`, `abs` on one side of zero.
 - The `series` operation:
-  1. substitutes `x = a + t`;
+  1. introduces a fresh local coordinate, using `x = a ± t` for one-sided work;
   2. expands recursively;
   3. converts back.
-- Coefficients are cross-checked by differentiation (E3): the coefficient of
-  `t^k` equals `f^(k)(a)/k!`, checked at the expansion point where defined. A
-  mismatch gives `unsupported` with reason `verification-failed`.
+- Use E3 differentiation as a test oracle for regular Taylor coefficients:
+  `t^k` has coefficient `f^(k)(a)/k!` on the right and the corresponding
+  factor `(−1)^k` on the left. This check is optional in diagnostics.
+
 - Tests: standard expansions, symbolic parameters in coefficients, and expansion
   around `pi/4`.
 
 ### E6.3 Laurent and Puiseux leading terms
 
-- Reciprocals of series with zero constant term give negative valuations (poles).
+- A reciprocal has the opposite valuation once its leading coefficient is
+  proven nonzero. A truncated series with only zero coefficients needs more terms.
 - Roots of a series whose leading term is `c*t^k` give rational exponents, which
   need `c > 0` for even roots (a sign fact from E1).
 - `log` of a series with zero constant term is supported only as `log(c) + k*log(t)`
@@ -105,24 +92,20 @@ documented, not represented as a node.
 
 The method:
 
-1. If the expression is defined and continuous at the point (definedness plus
-   registry continuity, which is true for every registered elementary function on
-   its domain), substitute and simplify.
-2. Otherwise take the leading term of the E6.3 series of `t = x - a` from the
-   requested side:
-   - a positive valuation gives 0;
-   - zero gives the constant;
-   - a negative valuation gives ±∞, with the sign from the leading coefficient and,
-     for odd orders, the side;
-   - a two-sided limit with mismatched sides gives `does-not-exist`.
-3. For `x → ±∞`, substitute `x = 1/t` with `t → 0±`. Rational functions take a
-   degree-comparison fast path.
-4. Bounded oscillation (`sin(1/x)` and similar, detected when the argument tends to
-   infinity inside a periodic function) gives `does-not-exist`, reason
-   `oscillation`, only when proven; otherwise the result is `unsupported`.
+1. Establish accumulation from the requested side within the original domain.
+   Substitute directly when continuity there is proved, including the registry
+   facet and any branch conditions. A two-sided limit is relative to the domain.
+2. Otherwise use the first decided term in the one-sided expansion with positive
+   local coordinate. Include its coefficient, exponent, and log power. Combine
+   the accessible sides only when both side outcomes are known; two distinct
+   proven limits establish a mismatch.
+3. At infinity, substitute the reciprocal local coordinate, or use the degree
+   comparison for rational functions and the bounded growth class in decision 1.
+4. Apply oscillation or squeeze only under the hypotheses in decision 5.
 
-- Verification: numeric agreement along a sequence approaching the point
-  (falsification only).
+- Numeric approach sequences are test oracles or optional diagnostics. A
+  sampled trend cannot certify the requested limit.
+
 - Tests:
   - `sin(x)/x`, `(1+1/x)^x` (via `exp(x*log(1+1/x))`), `(x^2-1)/(x-1)`;
   - `1/x` at 0 (one-sided ±∞, two-sided does not exist);
@@ -133,10 +116,11 @@ The method:
 
 - Candidate points are the finite isolated points `domainOf` (E4) excludes, plus
   the finite endpoints of domain intervals (`boundary`).
-- Each is classified with E6.3 and E6.4:
-  - finite equal one-sided limits: `removable`;
-  - a negative valuation: `pole` of that order;
-  - finite unequal one-sided limits: `jump`.
+- Classify only where E6.3 and E6.4 justify the result. A hole with equal
+  finite side limits is removable. A pole needs the same positive **integer**
+  pole order on both sides and a nonzero finite limit of (x−a)^k·f(x). Other
+  blow-ups can be infinite discontinuities or domain boundaries. Finite
+  unequal side limits at an interior point give a jump.
 - Tests: `sin(x)/x`, `1/(x-1)^2`, `abs(x)/x`, `log(x)` (a boundary point).
 
 ## Verification and release
@@ -152,7 +136,8 @@ The method:
 ## Risks
 
 - **Cancellation depth.** A limit like `(1 - cos(x))/x^2` needs enough series
-  terms. Raise the order adaptively up to a budget, then return `unsupported`.
+  terms. Raise the order adaptively. Return `limit` on work exhaustion and
+  `unsupported` for a form outside the supported expansion class.
 - **Zero recognition of symbolic coefficients.** An unproven-zero leading
   coefficient makes the valuation uncertain, so the result is `unsupported`, never
   a guess.
@@ -165,10 +150,13 @@ The method:
      terms, `nthRoot`, `abs` and `sqrt` differ by side.
    - **Domain:** limits are taken within `domainOf` (E4). A side with no domain
      points near the point gives `does-not-exist`, reason `not-defined-near-point`.
-     The two-sided limit of `sqrt(x)` at 0 is 0.
+     The two-sided limit of `sqrt(x)` at 0 is 0 from its only accessible side.
+     An isolated domain point supplies neither side. An unknown domain near the
+     point gives `unsupported` unless a work limit stopped the analysis.
    - **Composition:** `lim f(g) = f(lim g)` when f is continuous there. When
-     `lim g = ±∞`, use the range facet's end limits (`exp(-∞) = 0`,
-     `atan(∞) = π/2`).
+     `lim g = ±∞`, use range endpoints only for strict monotonicity and continuity on the
+     relevant interval domain, with the orientation known (`exp(-∞) = 0`,
+     `atan(∞) = π/2`). Other functions need an explicit end-behaviour fact.
    - **Extended-real arithmetic** for sums and products. Indeterminate forms fall
      back to series.
    - **One-level growth dominance at ±∞:** products and quotients of
@@ -195,33 +183,37 @@ The method:
    - Terms are `c · t^e · log(t)^m` with ramification `q`. Exponents lie in
      `(1/q)ℤ`, and operations take the lcm.
    - `c` is free of logs, and terms are ordered by (e, m).
-   - Term limits as t → 0+: e > 0 gives 0; e < 0 gives ±∞; e = 0, m > 0 gives ±∞
-     with sign (−1)^m.
+   - For a decided nonzero c and integer m, a leading term as t → 0+ tends to
+     zero if e > 0, or if e = 0 and m < 0. For e = m = 0 it tends to c. If
+     e < 0, or e = 0 and m > 0, the infinite sign is sign(c)·(−1)^m.
    - Coefficients are normalized with E2's rational functions.
    - A leading `c t^k` with `c < 0` under an even root means that side is outside the
      domain.
-5. **Oscillation:** `does-not-exist` (oscillation) is proven only for
-   `L + c(x)·P(g(x))`:
-   - `g → ±∞`;
-   - `P` is a single non-constant, bounded, periodic registry function;
-   - `c` tends to a nonzero value or ±∞.
+5. **Oscillation.** For a finite offset limit L and bounded P, if c → 0 then
+   L + c·P(g) tends to L by squeezing. To establish nonexistence, prove two
+   incompatible subsequential limits of the **whole expression** on its actual
+   domain and requested side. For sin(1/x), two explicit sequences witness +1
+   and −1. More generally, a continuous phase on an interval tending to infinity
+   crosses each repeated phase there. A diverging phase alone does not establish
+   phase coverage. Test `sin(2*pi*floor(1/x))` at 0+ (never oscillatory on
+   these phases), `2 + x*sin(1/x)` at 0 (2), and `x*(2+sin(x))` at +∞
+   (grows to +∞). Return `unsupported` when the applicable proof is unavailable.
+   The same witness requirement applies to unbounded periodic functions.
 
-   The damped case (`c → 0`) gives 0 by the squeeze theorem. Unbounded periodic
-   functions give `does-not-exist`, reason `unbounded-oscillation`. Anything else
-   gives `unsupported`.
 6. **Shapes:**
    - `SeriesResult` is an `ExpressionResult` (`value` is the truncated sum) plus a
      `series` field: variable, point (±∞ allowed), direction, ramification, terms,
-     and an absolute `order`, with remainder `O((x-a)^order)`.
+     and an absolute `order`, with the stated remainder bound in the local coordinate.
    - Every `LimitValueResult` kind carries `conditions`, `assumed?` and `excluded?`,
      echoes the direction, and uses a typed reason union.
    - Singularities use `classification`, with the classes `removable`, `pole`
-     (equal negative valuation on both sides), `jump`, `essential`,
+     (with the pole-order proof in E6.5), `jump`, `essential`,
      `infinite-discontinuity`, `boundary` and `unclassified`.
    - Periodic pole families are integer-parameter families, or the result is
      `partial`.
-   - Interior discontinuities are found only through `on-domain` continuity;
-     otherwise `unsupported`.
+   - An on-domain continuity guarantee rules out interior discontinuities.
+     A piecewise or unknown facet needs evidence covering its interior
+     breakpoints, or the answer is incomplete or `unsupported`.
 7. **Verification:** the cross-check of series coefficients by differentiation, and
    the numeric-sequence check on limits, are test oracles (optionally run under
    `diagnostics`). Correctness rests on construction from registry facets and

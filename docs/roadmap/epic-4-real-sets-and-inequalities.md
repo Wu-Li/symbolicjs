@@ -20,35 +20,25 @@
 ## Non-goals
 
 - Inequalities in several variables (semialgebraic sets).
-- Parameters in endpoints whose order is unknown. These return `unsupported`, or
-  `partial` with the ordering assumptions attached.
+- Parameters in endpoints whose order is unknown under the supplied assumptions return `unsupported`.
 - Trigonometric inequalities.
 - Global optimisation.
 
 ## Public API (fixed in this plan)
 
-All are in the `symbolicjs/calculus` group, except `RealSet` and
-`solveInequality`, which join the solver base in `symbolicjs/solve`.
+`RealSet` belongs to `core`. `solveInequality` and `domainOf` belong to `inequalities`. Critical points, monotonicity and convexity belong to `analysis`, which consumes E3 differentiation.
 
 | Name | Returns |
 |---|---|
-| `RealSet` (immutable class) | a union of disjoint intervals and isolated points; endpoints are exact MathNodes or `±Infinity`, each open or closed. Methods: `union`, `intersect`, `complement`, `contains(value)`, `isEmpty`, `toString()` (`(-Infinity, 2) ∪ [3, 5]`), `toTex`, `toJSON` and a reviver. Endpoints may be approximate (`exact: false`), with an isolating rational bracket |
-| `solveInequality(inequality, target, options?)` | `InequalityResult`; the input is a node or string with `<`, `<=`, `>`, `>=` (MathJS parses these natively) |
+| `RealSet` (immutable class) | a union of disjoint intervals and isolated points; finite endpoints have exact representations, and infinite endpoints are open. Methods: `union`, `intersect`, `complement`, `contains(value)`, `isEmpty`, `toString()` (`(-Infinity, 2) ∪ [3, 5]`), `toTex`, `toJSON` and `RealSet.fromJSON`. A certified isolating representation identifies an exact algebraic endpoint |
+| `solveInequality(inequality, target, options?)` | `InequalityResult`; comparisons, chains and supported Boolean compositions as specified below |
 | `domainOf(expression, variable, options?)` | `SetResult` |
 | `criticalPoints(expression, variable, options?)` | `CriticalPointsResult` |
 | `monotonicity(expression, variable, options?)` | `IntervalsResult` with `increasing` and `decreasing` |
 | `convexity(expression, variable, options?)` | `IntervalsResult` with `convex` and `concave` |
 
-`InequalityResult` is one of:
+`InequalityResult` distinguishes a complete `set`, a `partial` result (certified `inside` and conservative `undecided` regions), `unsupported` and `limit`. The binding result shape is given below.
 
-```ts
-{kind: 'set', target, set: RealSet, conditions, assumed?}
-  | {kind: 'partial', target, set, reason, evidence}
-  | {kind: 'unsupported', target, reason}
-  | {kind: 'limit', target, limit}
-```
-
-- A `partial` result has approximate endpoints with brackets.
 - It is a separate union from `SolveResult`.
 - The options are those of solving: `conditions`, `assumptions`, `limits`,
   `diagnostics`.
@@ -60,21 +50,14 @@ The names are free in MathJS 15.2. A collision test covers them.
 
 ### E4.1 `RealSet`
 
-- `src/sets/real-set.ts`: normalization (sorting, merging adjacent and overlapping
-  pieces, removing empty pieces). Endpoints are compared exactly through
-  `exact-rational` or the sign of their difference (E1). Incomparable endpoints
-  throw at construction, so callers must decide first.
-- JSON round-trips through the instance reviver, like `EqualityNode`.
+- First implement rational and infinite endpoint comparison and set normalization in `src/sets/real-set.ts`. Then implement the algebraic comparator and a separate certified comparator for supported transcendental constants using directed rounding and bounded precision escalation. Normalize using proven ordering and equality; bounded comparison outcomes propagate through internal set operations.
+- Round-trip exact endpoint identities, including their defining polynomial and isolating bracket, through `RealSet.fromJSON(json, math)`.
 - Tests: algebraic laws (De Morgan, idempotence, absorption) by property tests over
   rational endpoints; printing.
 
 ### E4.2 `domainOf`
 
-- Built from the definedness analyzer's requirements (`src/core/definedness.ts`):
-  - `nonzero` denominators: complement of the zero set;
-  - `nonnegative` radicands, `positive` logarithm arguments and inverse-circular
-    ranges: an inequality set (via E4.3, so this chapter covers only those that
-    reduce to linear or polynomial forms).
+- Extract the target-dependent domain obligations from `src/core/definedness.ts`. Implement a shared primitive that solves supported polynomial sign/zero constraints using E2's root isolation. Its inputs are polynomials and it does not call `domainOf` or public `solveInequality`. E4.2 intersects the primitive’s results for all supported obligations on the original expression. E4.3 reuses the primitive on the normalized rational form and the already-extracted obligations. Additional function-domain rules may only reduce to a strictly simpler supported obligation.
 - Unknown functions give `unsupported`.
 - Tests: `1/(x-1)`, `sqrt(4 - x^2)`, `log(x^2 - 1)` and `asin(x/2)`.
 
@@ -82,27 +65,18 @@ The names are free in MathJS 15.2. A collision test covers them.
 
 The method is a sign chart:
 
-1. Move everything to one side.
-2. `together` (E2.5), giving `p/q`.
-3. Factor (E2.4) into irreducible factors.
-4. Find the real roots of each factor: exact for degree ≤ 4 via the exact formulas,
-   otherwise isolating intervals (E2.7).
-5. Order the roots exactly. Exact roots of different factors are compared by the
-   sign of their difference. An undecided comparison is refined by bisection of
-   rational brackets.
-6. Evaluate signs between the roots and assemble the `RealSet`.
-7. Closed endpoints for non-strict inequalities, open endpoints for strict ones;
-   zeros of `q` are always excluded.
+1. Capture definedness of both original operands before normalization. Carry every exclusion from the original denominators through `together`.
+2. Use the shared polynomial primitive to isolate **all** real zeros and poles and certify their ordering. Include cancelled holes, even-multiplicity roots, and interval boundaries. A cell receives one exact sign only after root counts and continuity certify constant sign throughout it.
+3. Classify each boundary point by its original domain and comparison, then assemble the set. An unresolved order or gap yields a conservative incomplete outcome. Sample agreement cannot establish the partition.
 
 - Parameters: allowed only when every root is parameter-free, or the root order is
   proven under the assumptions. Otherwise the result is `unsupported` with reason
   `parametric-endpoints`.
-- Verification: at seeded rational points in every piece and outside it, the
-  inequality is evaluated exactly.
+- Cross-check the partition against exact rational evaluations in its open cells and independently classify isolated endpoints. Test the solved regions against known sets.
 - Tests:
   - `x^2 - 1 > 0`;
   - `(x-1)/(x+2) <= 0`;
-  - `x^5 - x > 0`, with approximate endpoints;
+  - `x^5 - x > 0` with exact roots, and a degree-five factor whose real root needs an isolating interval;
   - a strict inequality with a double root;
   - checks against brute-force rational sampling.
 
@@ -123,14 +97,12 @@ The method is a sign chart:
 
 ### E4.5 Critical points and classification
 
-- Candidates are the zeros of `f'`, solved with `solveEquation` (exact or finite)
-  on `domainOf(f)`, plus the points the derivative's conditions exclude
-  (non-differentiable points inside the domain).
+- Isolate derivative zeros on the original domain. Include domain boundaries and points where the derivative rule has no conclusion as candidates, with their origins recorded. Failure of a sufficient differentiability condition leaves the derivative at that point undecided.
 - Classification:
-  1. the second-derivative sign, when defined and nonzero;
+  1. the second-derivative test at a proven interior stationary point when its hypotheses hold and the sign is decided;
   2. otherwise the sign change of `f'` from the E4.3 sign chart of `f'`;
   3. otherwise `unknown`.
-- Results: `{value, kind: 'stationary' | 'nondifferentiable', classification: 'minimum' | 'maximum' | 'inflection' | 'unknown', exact}`.
+- Return the point origin and classification specified below. Require separate evidence for an extremum or for `neither`. Inconclusive candidates remain `unknown`.
 - A parametric derivative zero set (for example trigonometric) gives `partial` with
   the families recorded.
 - Tests: `x^3 - 3x`, `abs(x)` (non-differentiable minimum), `x^4` (higher-order
@@ -140,7 +112,7 @@ The method is a sign chart:
 
 - `monotonicity` is the sign chart of `f'` on the domain; `convexity` is the sign
   chart of `f''`.
-- Outputs `RealSet`s.
+- Return the maximal intervals specified below. Retain distinct adjacent intervals when the property fails at their shared boundary.
 - Works when `f'` or `f''` reduces to E4.3 or E4.4 forms; otherwise `unsupported`.
 - Tests: polynomials, `exp(-x^2)`, `log(x)` and `1/x`.
 
@@ -154,10 +126,13 @@ The method is a sign chart:
   - conformance fixtures;
   - bundle budgets.
 
+## Computational acceptance
+
+Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equivalent factorizations and Boolean operand orders across successful and unresolved results. Isolate `-sqrt(2)` and `+sqrt(2)` from the same polynomial; ensure they compare unequal. Represent the positive root using two polynomials sharing that factor and prove equality for the matching root. Force a small refinement budget for close distinct roots and verify there is no false equality or complete partition.
+
 ## Risks
 
-- **Exact root ordering** for mixed exact and approximate endpoints. Brackets are
-  refined to a budget; an undecided order returns `partial`.
+- **Exact root ordering** across endpoint representations. Refine certified enclosures within budget. Return `partial` only when the known and undecided regions have sound enclosures; otherwise return `limit` on exhaustion.
 - **`RealSet` endpoint equality for radicals** (`sqrt(2)` against `2/sqrt(2)`). Use
   E1.5 normalization, then exact difference sign.
 - **Silent loss of solutions when a sign split is skipped.** Every unhandled sign
@@ -172,12 +147,10 @@ The method is a sign chart:
      `partial`. It is internal data, not RootOf.
    - The `RealSet` comparator covers every endpoint kind:
      - rationals: exact comparison;
-     - algebraic numbers: refine the intervals, and decide equality by the gcd of
-       the defining polynomials;
+     - algebraic numbers: disjoint certified intervals prove order. For overlapping intervals, equality requires an isolated root of the polynomial gcd certified to be the represented root in both intervals. A shared polynomial factor alone proves nothing about which roots were selected. Refine or count roots until equality or strict order is certified, subject to the budget;
      - transcendental closed constants (`log(2)`): a certified interval enclosure
        with bounded precision escalation.
-   - Only an undecided comparison, after the budget runs out, gives `partial`.
-     `partial` carries an `inside: RealSet` and an `undecided: RealSet`.
+   - A bounded undecided comparison permits `partial` with disjoint `inside: RealSet` and `undecided: RealSet` covering all possible solutions between them. If sound regions cannot be represented, return `limit`.
    - The public `RealSet` constructor may throw a `RangeError` on incomparable
      endpoints. Internal operations and the `interval` intersection never throw.
 2. **Monotonicity and convexity return maximal intervals** (`readonly Interval[]`
@@ -200,7 +173,7 @@ The method is a sign chart:
    - **Domain:** every chain intersects with `domainOf` of the original inequality
      (both sides).
 4. **E4.3:**
-   - Exclude the **original** domain. Internal `together` and `solveEquation` calls
+   - Intersect with the **original** domain. Internal `together` and `solveEquation` calls
      run in canonical `'all'` mode, so `(x-1)/(x-1) > 0` excludes 1.
    - Roots are ordered with the comparator from decision 1.
    - Every order and sign decision involving parameters must be proven under the
@@ -230,13 +203,12 @@ The method is a sign chart:
    - `solveInequality`, `domainOf`, and the algebraic and transcendental
      comparators go in a new group, `symbolicjs/inequalities` (depends on `solve`
      and `algebra`), registered by injection.
-   - `criticalPoints`, `monotonicity` and `convexity` stay in `calculus`.
+   - `criticalPoints`, `monotonicity` and `convexity` live in `analysis`, as specified by the roadmap install-group graph.
 7. **Parameters:** endpoints whose order the assumptions do not decide give
    `unsupported` in E4. There are no ad-hoc conditional sets.
 8. **Input and JSON:**
-   - Chained `a < x < b` (a `RelationalNode`) is supported as an intersection. `and`
-     and `or` map to intersection and union. `!=` is the complement of a complete
-     finite solution set.
+   - On the common defined domain, chained `a < x < b` is an intersection. Evaluate `!=` as the original common domain minus the complete equality set. In particular, `1/x != 0` excludes 0, and `(x-1)/(x-1) != 1` is empty. An incomplete equality search cannot produce a complete complement.
+   - For supported `and`/`or` compose certified truth, falsity and undecided regions on the declared predicate domain. In a conjunction a known false decides the result; in a disjunction a known true decides it. Otherwise propagate unresolved operands. Return `limit` or `unsupported` when a sound partial set cannot be represented. Preserve the declared common domain (undefined operands are not false); exercise both operand orders, including overlapping unresolved regions.
    - `RealSet` is a plain immutable class with `toJSON` and
      `RealSet.fromJSON(json, math)`. It is not registered as a MathJS type.
 9. **Verification:**
