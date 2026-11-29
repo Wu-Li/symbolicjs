@@ -4,7 +4,7 @@
 rationals" (2 → 5) and "Polynomial expansion, factoring and rational expressions"
 (3 → 4).
 **Release:** 0.9.0. **Depends on:** E1.4 for the shared public result type. The internal polynomial core can proceed independently.
-**Review:** architect review 1 adopted; the binding decisions are in *Review decisions* below and override the chapter text where they differ.
+**Review:** architect review 1 and the charter-alignment review adopted; review decisions are folded into the chapter text at epic start (2026-11-29). The *Review decisions* section remains the authority where any wording differs.
 
 ## Goal
 
@@ -42,6 +42,8 @@ All five names are free in MathJS 15.2. A collision test covers them.
 
 ## Chapters
 
+Implementation order (review decision 3): E2.1 → E2.2 → E2.7 → E2.3 → E2.4 → E2.5 → E2.6.
+
 ### E2.1 Dense univariate core
 
 - `src/algebra/univariate.ts`: an immutable `IntegerPolynomial` (bigint
@@ -54,11 +56,22 @@ All five names are free in MathJS 15.2. A collision test covers them.
   - content and primitive part, derivative, exact evaluation, composition;
   - Mignotte coefficient bound.
 - Conversion to and from the sparse views (`src/algebra/engine.ts`) and MathNodes.
-- Every operation is charged to an operation-context budget (new `polynomialWork`
-  limit) and returns `limit` instead of looping.
-- Tests: properties against random polynomials (division identity, gcd divides
-  both, `gcd*lcm = product`, derivative against finite differences), and edge
-  cases (zero, constants, huge coefficients).
+- **Budget (review A1, A2).** The core takes an operation-neutral `PolynomialWork`
+  budget; it never imports `SolverContext` or `SolverLimits`. Every loop is
+  charged before it runs, weighted by coefficient size in 64-bit limbs:
+  multiplication, pseudo-division (by the current remainder size), content,
+  derivative, exact evaluation, the Mignotte bound, and densification by degree
+  before allocation. The solver adapts it from a new `SolverLimits.polynomialWork`
+  (`LimitKind` `polynomial-work`) when E2.2 first uses it. Only
+  `PolynomialWorkExceeded` maps to `limit`; invariant failures (a non-exact
+  divisor) never do.
+- **Names (A3).** The type is `QPolynomial` (rational content × primitive integer
+  polynomial), distinct from the solver's numerator/denominator pair. The gcd is a
+  primitive polynomial remainder sequence.
+- **Tests (A3):** the division identity; gcd dividing both inputs and gcd·lcm =
+  product; a known gcd(a·g, b·g) = g for coprime a, b; the Leibniz rule and the
+  Taylor-shift coefficient for derivatives; exact evaluation; composition; lossless
+  node round trips, including a coefficient above 2^53.
 
 ### E2.2 Square-free factorization and rational roots in the solver
 
@@ -73,7 +86,8 @@ All five names are free in MathJS 15.2. A collision test covers them.
      formulas and higher degrees to the numeric path.
 
   Polynomials with symbolic coefficients keep the current paths.
-- Exact rational roots are `proven` by construction (exact evaluation).
+- Every candidate, including an exact rational root, is verified against the original equation through `solution()` with the domain conditions (decision 2). Construction evidence covers only the residual, so `(x^2-1)/(x-1) = 0` still rejects 1. A root of Yun factor fᵢ has multiplicity i.
+- A skipped rational-root search (trial-division cap exceeded) is reported, never treated as "no rational roots".
 - Expected churn:
   - degree-5+ polynomials with rational roots now give exact results;
   - some cubics and quartics with rational roots print rational values instead of
@@ -82,7 +96,7 @@ All five names are free in MathJS 15.2. A collision test covers them.
 
 ### E2.3 Factorization modulo p (internal)
 
-- `src/algebra/modular.ts`: arithmetic in 𝔽ₚ[x] for word-size primes (bigint safe):
+- `src/algebra/modular.ts`: arithmetic in 𝔽ₚ[x], all in bigints (decision 4):
   - distinct-degree factorization;
   - Cantor–Zassenhaus equal-degree factorization, with a seeded deterministic
     generator.
@@ -163,6 +177,12 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
   However, the polynomial solver imports the univariate core (E2.2), which grows the
   `base + polynomial` budget; re-baseline it explicitly.
 
+## Review record
+
+| Date | Revision | Reviewer, host | Verdict | Disposition |
+|---|---|---|---|---|
+| 2026-11-29 | epic start (decisions folded into chapters) | symbolicjs `architect`, Claude Code | revise: E2.1 may start; E2.2 integration needs B1–B8 and one focused pass | A1–A3 folded into E2.1; B1–B8 pending |
+
 ## Review decisions (binding)
 
 1. **Shared result type.** `ExpressionResult` is defined once (`src/core/expression-result.ts`) and used by E1 `refine`, E2, E3 and E6:
@@ -170,7 +190,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
    ```ts
    {kind: 'expression', value, conditions, assumed?, excluded?, steps?}
      | {kind: 'unsupported', reason: AlgebraUnsupportedReason}
-     | {kind: 'limit', limit: LimitKind}
+     | {kind: 'limit', limit: ExpressionLimitKind}
    ```
 
    - The reasons are `not-polynomial`, `non-rational-coefficients`,

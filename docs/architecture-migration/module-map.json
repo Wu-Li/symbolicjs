@@ -8,6 +8,7 @@
     {"path":"src/algebra/index.ts","currentRole":"internal algebra-layer exports","targetLayer":"algebra.public-surface","migrationChapter":5,"action":"new"},
     {"path":"src/algebra/internal.ts","currentRole":"algebra limits, failure contracts, requirement normalization, and monomial ordering","targetLayer":"algebra.infrastructure","migrationChapter":5,"action":"new"},
     {"path":"src/algebra/types.ts","currentRole":"typed transient algebra views and analysis contracts","targetLayer":"algebra.contracts","migrationChapter":5,"action":"new"},
+    {"path":"src/algebra/univariate.ts","currentRole":"exact dense univariate polynomials over Z and Q with a weighted work budget","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/analysis.ts","currentRole":"legacy equation-symbol facade over shared configured free-symbol discovery","targetLayer":"core.analysis","migrationChapter":5,"action":"adapt"},
     {"path":"src/budget.ts","currentRole":"legacy solver adapter over operation-neutral budgets","targetLayer":"core.operation-context","migrationChapter":1,"action":"adapted"},
     {"path":"src/compound-trigonometric.ts","currentRole":"compound trigonometric solving with the shared rule pack, shared linear forms, and hygienic atom binding","targetLayer":"solver.trigonometric","migrationChapter":12,"action":"rebuilt"},

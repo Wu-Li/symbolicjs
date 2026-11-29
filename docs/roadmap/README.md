@@ -1,6 +1,6 @@
 # symbolicjs feature roadmap (after 0.7.0)
 
-**Status.** E1 is in progress. Name-collision detection (E1.0, `492e844`) and operator sign inference (E1.1, `a7bc2dc`) landed on this branch. Close the E1.1 proof gap and recheck E1.2a before accepting the sign-facet migration or using those judgments to discard conditions or solutions. E2–E7 are planned.
+**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is in progress: E2.1 (univariate core) is being implemented; E2.2's solver integration awaits a focused review of its amended contract. E3–E7 are planned.
 
 ## Computational principles review
 
