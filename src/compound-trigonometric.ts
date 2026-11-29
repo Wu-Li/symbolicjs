@@ -14,7 +14,7 @@ import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
-import {allConditions, presentConditions} from './solve/conditions.js';
+import {canonicalOptions, presentResult} from './solve/conditions.js';
 import {limitResult, parametricResult, unsupportedResult} from './solve-types.js';
 import type {
   Condition,
@@ -339,7 +339,7 @@ export class CompoundTrigonometricEngine {
       return null;
     }
     // Inner calls keep every condition; the outer boundary presents once.
-    const auxiliary = this.#dependencies.polynomialSolve(reduced, temporaryName, allConditions(options), 3);
+    const auxiliary = this.#dependencies.polynomialSolve(reduced, temporaryName, canonicalOptions(options), 3);
     if (auxiliary.kind === 'limit') {
       return Object.freeze({...auxiliary, target});
     }
@@ -353,7 +353,7 @@ export class CompoundTrigonometricEngine {
       const direct = this.#dependencies.trigonometricSolve(
         new this.#dependencies.EqualityNode(atom, solution.value),
         target,
-        allConditions(options)
+        canonicalOptions(options)
       );
       if (direct.kind === 'limit') {
         return direct;
@@ -454,7 +454,7 @@ export class CompoundTrigonometricEngine {
       this.#function('sin', this.#add(sineArgument, phase)),
       this.#divide(c, radius)
     );
-    const direct = this.#dependencies.trigonometricSolve(transformed, target, allConditions(options));
+    const direct = this.#dependencies.trigonometricSolve(transformed, target, canonicalOptions(options));
     if (direct.kind !== 'parametric') {
       return direct.kind === 'unsupported' ? null : direct;
     }
@@ -547,9 +547,10 @@ export const createCompoundTrigonometricSolve = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => presentConditions(
+    ) => presentResult(
       engine.solve(equation, target, options),
-      options?.conditions,
+      equation,
+      options,
       (rawDependencies as unknown as {symbolicKernel: SymbolicKernel}).symbolicKernel
     );
   }

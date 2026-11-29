@@ -1,7 +1,7 @@
 import type {MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
-import {classifySolutions, presentConditions} from './solve/conditions.js';
+import {classifySolutions, presentResult} from './solve/conditions.js';
 import {DEFAULT_SOLVE_TOLERANCE, unsupportedResult} from './solve-types.js';
 import type {
   FiniteSolutions,
@@ -228,9 +228,10 @@ export const createPolynomialSolve = customFactory(
       target: string,
       options?: SolveOptions,
       maximumDegree?: number
-    ) => presentConditions(
+    ) => presentResult(
       engine.solve(equation, target, options, maximumDegree),
-      options?.conditions,
+      equation,
+      options,
       (rawDependencies as unknown as PolynomialDependencies).symbolicKernel
     );
   }

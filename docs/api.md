@@ -170,8 +170,38 @@ math.solveEquation('x =:= y^2', 'y');
   `solveEquation` dispatches in `'all'` form internally and presents the result
   once.
 
+## Assumptions
+
+`assumptions` declares facts about the symbols. It takes MathJS relations as
+strings or nodes (`'m > 0'`, `'x >= 1'`, `'a != 0'`, `'x < y'`, `'a == b'`,
+chained `'0 < x < 1'`, joined with `and`), or solver conditions:
+
+```ts
+math.solveEquation('F =:= m*a', 'a', {assumptions: ['m > 0']});
+// {kind: 'finite', solutions: [{value: F / m, conditions: []}]}  (no assumed)
+math.solveEquation('x =:= y^2', 'y', {assumptions: ['y > 0']});
+// only nthRoot(x, 2)
+```
+
+- Conditions proven under the assumptions are dropped, so nothing is `assumed` or
+  `excluded` for a case the caller has ruled out.
+- An assumption about the target filters candidates. A candidate that contradicts
+  it is removed; a complete finite result left empty becomes `contradiction`; a
+  partial result stays partial.
+- On periodic families, a target assumption becomes a family condition on the
+  integer parameter, and `materializeSolutions` drops members that violate it.
+- Inconclusive candidates are re-verified under the assumptions.
+- Assumptions are applied once, after dispatch: the dispatch trace does not depend
+  on them, and their order does not matter.
+- Contradictory assumptions throw `RangeError`. `=` (assignment), `or` and `not`
+  throw `TypeError`. Only contradictions the assumption set detects are reported.
+- In `solveEquationForAll`, an assumption on the current target filters its
+  candidates; on the other targets it is a parameter fact.
+- Assumptions are part of the question: a cache of results must include them in
+  its key.
+
 The options contract accepts `domain: 'real' | 'complex'`, a finite real
-`interval`, `numericFallback`, and `conditions: 'generic' | 'all'`. Intervals use closed endpoints by default;
+`interval`, `numericFallback`, `conditions: 'generic' | 'all'`, and `assumptions`. Intervals use closed endpoints by default;
 endpoint inclusion may be controlled with `includeLower` and `includeUpper`.
 An interval supplied with the complex domain returns the typed
 `unsupported-domain` result.

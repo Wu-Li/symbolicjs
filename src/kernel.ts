@@ -155,11 +155,41 @@ export class SymbolicKernel {
       unique.set(predicateKey(predicate), normalized);
     }
 
+    let remaining = [...unique.values()].sort((lhs, rhs) =>
+      (lhs.kind + ':' + lhs.expression.toString())
+        .localeCompare(rhs.kind + ':' + rhs.expression.toString())
+    );
+    // Under caller assumptions, judge each condition against the assumptions and
+    // the solution's other conditions, which hold together. Conditions are visited
+    // in sorted order and a dropped one no longer supports the rest, so two
+    // mutually implying conditions are never both dropped and the input order
+    // does not matter. Without assumptions, conditions are judged alone, as before.
+    if (given && remaining.length > 1) {
+      const kept: Condition[] = [];
+      for (let index = 0; index < remaining.length; index += 1) {
+        const condition = remaining[index]!;
+        const others = [...kept, ...remaining.slice(index + 1)]
+          .map((other) => ({predicate: conditionToPredicate(this.#symbolic.predicates, other), truth: 'proven' as const}));
+        let context: AssumptionSet;
+        try {
+          context = given.withAll(others);
+        } catch {
+          return Object.freeze({conditions: Object.freeze([]), contradictory: true});
+        }
+        const truth = this.#symbolic.ask(conditionToPredicate(this.#symbolic.predicates, condition), {
+          domain: 'real',
+          assumptions: context
+        }).truth;
+        if (truth === 'disproven') {
+          return Object.freeze({conditions: Object.freeze([]), contradictory: true});
+        }
+        if (truth !== 'proven') kept.push(condition);
+      }
+      remaining = kept;
+    }
+
     return Object.freeze({
-      conditions: Object.freeze([...unique.values()].sort((lhs, rhs) =>
-        (lhs.kind + ':' + lhs.expression.toString())
-          .localeCompare(rhs.kind + ':' + rhs.expression.toString())
-      )),
+      conditions: Object.freeze(remaining),
       contradictory: false
     });
   }

@@ -6,11 +6,17 @@
   assumptions as counterexamples: with `x > 0` assumed, `y = abs(x)` at `y = x` was
   rejected by the sample `x = -3`. Samples must now satisfy the assumptions, and
   the real-algebraic proof retry also runs under assumptions.
-- Groundwork for a `SolveOptions.assumptions` option (applied to results in the
-  next change): relation strings or nodes (`'m > 0'`, `'0 < x < 1'`, joined with
-  `and`) and solver conditions are parsed and validated; contradictory
-  assumptions throw `RangeError`; `=`, `or` and `not` are rejected with a
-  `TypeError`. New exported type `SolveAssumption`.
+- New `SolveOptions.assumptions`: relation strings or nodes (`'m > 0'`,
+  `'0 < x < 1'`, joined with `and`) or solver conditions.
+  - `F = m*a` under `m > 0` is complete with nothing assumed.
+  - `x = y^2` under `y > 0` gives only `nthRoot(x, 2)`.
+  - Periodic families get a condition on their integer parameter, which
+    `materializeSolutions` enforces.
+  - Contradictory assumptions throw `RangeError`; `=`, `or` and `not` throw
+    `TypeError`.
+  - New exported type `SolveAssumption`. See `docs/api.md`, *Assumptions*.
+- `materializeSolutions` drops family members whose instantiated conditions are
+  disproven.
 - The function registry records experimental behaviour facets for later
   operations: strict monotonicity on the domain of definition, the real range
   (infimum and supremum, and whether each is attained) and continuity

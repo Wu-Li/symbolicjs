@@ -295,17 +295,19 @@ export class ParametricEngine {
   #instantiateConditions(
     family: ParametricFamily,
     assignments: Readonly<Record<string, number>>
-  ): readonly Condition[] {
+  ): readonly Condition[] | null {
     const replacements = new Map<string, MathNode>();
     for (const [name, value] of Object.entries(assignments)) {
       replacements.set(name, new this.#dependencies.ConstantNode(value));
     }
-    return this.#dependencies.symbolicKernel.normalizeConditions(
+    const normalized = this.#dependencies.symbolicKernel.normalizeConditions(
       family.conditions.map((condition) => ({
         kind: condition.kind,
         expression: this.#replaceSymbols(condition.expression, replacements)
       }))
-    ).conditions;
+    );
+    // A member whose instantiated conditions are disproven is not a solution.
+    return normalized.contradictory ? null : normalized.conditions;
   }
 
   #numericValue(node: MathNode, scope: Readonly<Record<string, unknown>>): number | null {
@@ -412,11 +414,15 @@ export class ParametricEngine {
         if (numeric === null || !this.#inside(numeric, interval, tolerance)) {
           continue;
         }
+        const conditions = this.#instantiateConditions(family, assignments);
+        if (conditions === null) {
+          continue;
+        }
         candidates.push({
           numeric,
           solution: Object.freeze({
             value,
-            conditions: this.#instantiateConditions(family, assignments),
+            conditions,
             exact: true,
             verification: family.verification
           })

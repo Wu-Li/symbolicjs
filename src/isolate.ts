@@ -13,7 +13,7 @@ import {
   isolationState
 } from './solve/isolation/rules.js';
 import {customFactory} from './custom-factory.js';
-import {classifySolutions, excludedZeroCase, presentConditions} from './solve/conditions.js';
+import {classifySolutions, excludedZeroCase, presentResult} from './solve/conditions.js';
 import type {SymbolicKernel} from './kernel.js';
 import {
   DEFAULT_SOLVE_TOLERANCE,
@@ -282,9 +282,10 @@ export const createIsolateEquation = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => presentConditions(
+    ) => presentResult(
       engine.solve(equation, target, options),
-      options?.conditions,
+      equation,
+      options,
       (rawDependencies as unknown as IsolationDependencies).symbolicKernel
     );
   }

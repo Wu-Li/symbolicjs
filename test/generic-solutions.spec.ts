@@ -9,7 +9,7 @@ import type {
   SolveResult
 } from '../src/index.js';
 import {
-  allConditions,
+  canonicalOptions,
   classifySolutions,
   isGenericCondition,
   presentConditions
@@ -134,8 +134,8 @@ describe('generic solutions (default conditions mode)', () => {
 
   it('validates the option', () => {
     expect(() => math.solveEquation('x =:= 1', 'x', {conditions: 'some' as never})).toThrow(TypeError);
-    expect(allConditions({domain: 'complex'})).toEqual({domain: 'complex', conditions: 'all'});
-    expect(allConditions(undefined)).toEqual({conditions: 'all'});
+    expect(canonicalOptions({domain: 'complex'})).toEqual({domain: 'complex', conditions: 'all'});
+    expect(canonicalOptions(undefined)).toEqual({conditions: 'all'});
   });
 });
 
