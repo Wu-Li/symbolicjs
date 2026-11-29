@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-11-29
 
 - New install group `symbolicjs/algebra` (`algebraDependencies`, also in `all`) with
   `expand`, `factor`, `cancel`, `together` and `apart` over exact rationals. Results are

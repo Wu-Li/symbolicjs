@@ -85,6 +85,10 @@ explicitly, with the reason. Re-baselines so far:
 - E1 close (0.8.0): `refine` and exact radical presentation grew `core` to
   131.9 KB; every group was re-baselined to its measurement plus about 12%
   (`core` 148 KB, `all` 254 KB).
+- E2 close (0.9.0): the factorization engine grew `base + polynomial` by 13.0 KB
+  (218.9 → 231.9 KB minified), the `algebra` group (153.7 KB) and the multivariate
+  gcd lifted `all` to 285.6 KB; budgets are the measurement plus about 1–3%
+  (`base + polynomial` 235 KB, `algebra` 157 KB, `all` 289 KB).
 - E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
   214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
   216 KB, as the E2 risk register anticipated.

@@ -3,7 +3,7 @@
 **Survey rows:** "Exact univariate polynomial arithmetic and factorization over the
 rationals" (2 → 5) and "Polynomial expansion, factoring and rational expressions"
 (3 → 4).
-**Release:** 0.9.0. **Depends on:** E1.4 for the shared public result type. The internal polynomial core can proceed independently.
+**Release:** 0.9.0 (prepared on `roadmap`; E2.6b is deferred, it is opt-in). **Depends on:** E1.4 for the shared public result type. The internal polynomial core can proceed independently.
 **Review:** architect review 1 and the charter-alignment review adopted; review decisions are folded into the chapter text at epic start (2026-11-29). The *Review decisions* section remains the authority where any wording differs.
 
 ## Goal
@@ -989,7 +989,7 @@ some condition in `conditions ∪ assumed`; evaluation is on both sides of and e
    corpus in `test/algebra-operations.spec.ts`.) Public-api inventory, `factory-groups`, collision test (MathJS 15.2), `npm run
    test:bundle`, `npm run test:pack`, `npm run typecheck`, then the full gate.
 
-### E2.6 Multivariate gcd (E2.6a implemented; E2.6b pending)
+### E2.6 Multivariate gcd (E2.6a implemented; E2.6b deferred)
 
 Split (README follow-up 4): **E2.6a** the exact gcd and multivariate `cancel`/`together` (this plan), **E2.6b**
 the canonicalizer injection (later, its own plan and review).
