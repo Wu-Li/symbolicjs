@@ -9,8 +9,9 @@
   every result is verified by an exact identity before it is returned. New
   `ExpressionLimitKind` members: `factor-primes`, `factor-combinations`, `hensel-steps`
   and one `algebra-*` kind per algebra budget. See `docs/api.md`, *Polynomial algebra*.
-  Multivariate input is `multivariate-unsupported` until E2.6. Bundle: the `algebra` group is
-  146,479 bytes minified (budget 150,000) and `all` grew from 267,386 to 278,345 (budget 281,000).
+  `cancel` and `together` accept several free symbols through an exact multivariate gcd (new
+  `maximumVariables` limit, kind `algebra-variables`); `factor` and `apart` stay univariate. Bundle: the `algebra` group is
+  153,732 bytes minified (budget 157,000) and `all` grew from 267,386 to 285,581 (budget 289,000).
 
 - Exactly rational polynomials whose remaining factor (after rational roots) has
   degree five or more (real) or four or more (complex) are split into irreducible

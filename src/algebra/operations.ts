@@ -15,6 +15,11 @@ import {isGenericCondition} from '../solve/conditions.js';
 import type {Condition, ConditionsMode, SolveAssumption} from '../solve-types.js';
 import {DEFAULT_ALGEBRA_LIMITS} from './internal.js';
 import {squareFreeDecomposition} from './squarefree.js';
+import {
+  exactDivide, integerContent, multiplyMultivariate, multivariateGcd, polynomialFromTerms, primitiveKey,
+  scaleMultivariate, sortedTerms
+} from './multivariate.js';
+import type {MultivariatePolynomial} from './multivariate.js';
 import type {AlgebraEngine} from './engine.js';
 import type {AlgebraLimits, RationalFunctionView} from './types.js';
 import {DEFAULT_FACTOR_COMBINATIONS, DEFAULT_FACTOR_PRIMES, DEFAULT_HENSEL_STEPS, factorRational} from './factor-rational.js';
@@ -46,6 +51,8 @@ export interface AlgebraOperationLimits {
   readonly maximumMonomials?: number;
   readonly maximumConvolutions?: number;
   readonly maximumRebuildNodes?: number;
+  /** Free symbols allowed in `cancel` and `together` (default 6). */
+  readonly maximumVariables?: number;
 }
 
 export interface AlgebraOperationOptions {
@@ -69,7 +76,8 @@ export const ALGEBRA_OPERATION_LIMIT_DEFAULTS: Required<AlgebraOperationLimits> 
   maximumDegree: DEFAULT_ALGEBRA_LIMITS.maximumDegree,
   maximumMonomials: DEFAULT_ALGEBRA_LIMITS.maximumMonomials,
   maximumConvolutions: DEFAULT_ALGEBRA_LIMITS.maximumConvolutions,
-  maximumRebuildNodes: DEFAULT_ALGEBRA_LIMITS.maximumRebuildNodes
+  maximumRebuildNodes: DEFAULT_ALGEBRA_LIMITS.maximumRebuildNodes,
+  maximumVariables: 6
 });
 
 const LIMIT_KINDS: Readonly<Record<string, ExpressionLimitKind>> = Object.freeze({
@@ -133,6 +141,8 @@ interface Context {
   readonly usage: {combinations: number; hensel: number};
   readonly assumptions: AssumptionSet | undefined;
   readonly variable: string;
+  /** The generators of the view: the single variable, or every free symbol (sorted) for multivariate input. */
+  readonly generators?: readonly string[];
 }
 
 const askOptions = (context: Context): object => ({
@@ -218,6 +228,19 @@ const Q = (numerator: bigint, denominator = 1n): ExactRational => ({numerator, d
  * denominator in the operation variable, so `x - 1`, `-1 + x` and `x^2 - 2*x + 1` coincide.
  */
 function zeroSetKey(expression: MathNode, fallback: string, context: Context): string {
+  if (context.generators !== undefined && context.generators.length > 1) {
+    // Multivariate: only exact duplicates merge (equal primitive polynomial, canonical sign).
+    try {
+      const result = context.host.algebra.rational(expression, algebraOptions(context, context.generators) as never);
+      if (result.kind !== 'view') return fallback;
+      const view = (result as {view: RationalFunctionView}).view;
+      const numerator = readMultivariate(view.numerator.terms, context.generators);
+      const denominator = readMultivariate(view.denominator.terms, context.generators);
+      return numerator === null || denominator === null ? fallback : `${primitiveKey(numerator.poly)}/${primitiveKey(denominator.poly)}`;
+    } catch {
+      return fallback;
+    }
+  }
   try {
     const result = context.host.algebra.rational(expression, algebraOptions(context, [context.variable]) as never);
     if (result.kind !== 'view') return fallback;
@@ -372,6 +395,105 @@ function partialFractions(reduced: Reduced, context: Context, result: {limit?: A
   return pieces.reduce((total, piece) => nodes.operator('+', 'add', [total, piece]));
 }
 
+
+interface IntegerForm {
+  /** The polynomial times `denominator`⁻¹ equals the view's polynomial. */
+  readonly poly: MultivariatePolynomial;
+  readonly denominator: bigint;
+}
+
+/** Reads sparse view terms over the generators as an integer polynomial and a common denominator. */
+function readMultivariate(
+  terms: readonly {readonly exponents: readonly number[]; readonly coefficient: MathNode}[],
+  generators: readonly string[]
+): IntegerForm | null {
+  const values: {exponents: readonly number[]; value: ExactRational}[] = [];
+  for (const term of terms) {
+    const value = exactRationalValue(term.coefficient);
+    if (value === null || term.exponents.length !== generators.length) return null;
+    values.push({exponents: term.exponents, value});
+  }
+  const gcdOf = (a: bigint, b: bigint): bigint => { while (b !== 0n) [a, b] = [b, a % b]; return a < 0n ? -a : a; };
+  const denominator = values.reduce((total, {value}) => total / gcdOf(total, value.denominator) * value.denominator, 1n);
+  return {
+    poly: polynomialFromTerms(values.map(({exponents, value}) => ({
+      exponents, coefficient: value.numerator * (denominator / value.denominator)
+    }))),
+    denominator
+  };
+}
+
+function polynomialSource(p: MultivariatePolynomial, generators: readonly string[]): string {
+  const terms = sortedTerms(p);
+  if (terms.length === 0) return '0';
+  return terms.map((term) => {
+    const monomial = generators
+      .map((name, i) => (term.exponents[i]! === 0 ? '' : term.exponents[i]! === 1 ? name : `${name}^${term.exponents[i]}`))
+      .filter((part) => part !== '').join('*');
+    const magnitude = term.coefficient < 0n ? -term.coefficient : term.coefficient;
+    const body = monomial === '' ? exactIntegerSource(magnitude) : magnitude === 1n ? monomial : `${exactIntegerSource(magnitude)}*${monomial}`;
+    return term.coefficient < 0n ? `-${body}` : body;
+  }).join(' + ').replaceAll('+ -', '- ');
+}
+
+const sameTerms = (a: MultivariatePolynomial, b: MultivariatePolynomial): boolean =>
+  a.size === b.size && [...a].every(([key, term]) => b.get(key)?.coefficient === term.coefficient);
+
+/** `cancel` and `together` over several free symbols (E2.6a): exact gcd, lowest terms. */
+function multivariateFraction(operation: Operation, node: MathNode, context: Context): AlgebraOperationResult {
+  const generators = context.generators!;
+  const zeros = new Array<number>(generators.length).fill(0);
+  const constantPoly = (value: bigint) => polynomialFromTerms([{exponents: zeros, coefficient: value}]);
+  const view = viewOf<RationalFunctionView>(context.host.algebra.rational(node, algebraOptions(context, generators) as never));
+  const numerator = readMultivariate(view.numerator.terms, generators);
+  const denominator = readMultivariate(view.denominator.terms, generators);
+  if (numerator === null || denominator === null) return exit(unsupported('non-rational-coefficients'));
+  const nInt = numerator.poly;
+  const dInt = denominator.poly;
+  const gcdResult = multivariateGcd(nInt, dInt, {maximumDegree: context.limits.maximumDegree, work: context.work});
+  if (gcdResult.kind === 'limit') return limitResult(gcdResult.limit);
+  const g = gcdResult.gcd;
+  const removed: MathNode[] = totalDegreeOf(g) >= 1 ? [context.host.nodes.parse(polynomialSource(g, generators))] : [];
+  let value: MathNode;
+  if (nInt.size === 0) {
+    value = integerNode(0n, context);
+  } else {
+    const nQuotient = exactDivide(nInt, g, context.work);
+    const dQuotient = exactDivide(dInt, g, context.work);
+    if (nQuotient === null || dQuotient === null) throw new RangeError('The gcd does not divide an input');
+    const cn = integerContent(nQuotient);
+    const cd = integerContent(dQuotient);
+    let n = exactDivide(nQuotient, constantPoly(cn), context.work)!;
+    let d = exactDivide(dQuotient, constantPoly(cd), context.work)!;
+    let scalarNumerator = denominator.denominator * cn;
+    let scalarDenominator = numerator.denominator * cd;
+    const divisor = ((a: bigint, b: bigint) => { while (b !== 0n) [a, b] = [b, a % b]; return a; })(scalarNumerator, scalarDenominator);
+    scalarNumerator /= divisor;
+    scalarDenominator /= divisor;
+    if (sortedTerms(d)[0]!.coefficient < 0n) { d = scaleMultivariate(d, -1n, context.work); scalarNumerator = -scalarNumerator; }
+    if (sortedTerms(n)[0]!.coefficient < 0n) { n = scaleMultivariate(n, -1n, context.work); scalarNumerator = -scalarNumerator; }
+    const {nodes} = context.host;
+    const isOne = (p: MultivariatePolynomial) => p.size === 1 && totalDegreeOf(p) === 0 && sortedTerms(p)[0]!.coefficient === 1n;
+    const scaled = (scalar: bigint, p: MultivariatePolynomial): string =>
+      isOne(p) ? exactIntegerSource(scalar) : scalar === 1n ? polynomialSource(p, generators) : `${exactIntegerSource(scalar)}*(${polynomialSource(p, generators)})`;
+    const top = nodes.parse(scaled(scalarNumerator, n));
+    const unit = isOne(d) && scalarDenominator === 1n;
+    value = unit ? top : nodes.operator('/', 'divide', [top, nodes.parse(scaled(scalarDenominator, d))]);
+  }
+  // Read the emitted node back and check value·D₀ = N₀·D₁ exactly.
+  const emitted = viewOf<RationalFunctionView>(context.host.algebra.rational(value, algebraOptions(context, generators) as never));
+  const n1 = readMultivariate(emitted.numerator.terms, generators);
+  const d1 = readMultivariate(emitted.denominator.terms, generators);
+  if (n1 === null || d1 === null) return unsupported('verification-failed');
+  const left = scaleMultivariate(multiplyMultivariate(n1.poly, dInt, context.work), numerator.denominator * d1.denominator, context.work);
+  const right = scaleMultivariate(multiplyMultivariate(nInt, d1.poly, context.work), n1.denominator * denominator.denominator, context.work);
+  if (!sameTerms(left, right)) return unsupported('verification-failed');
+  return finish(value, node, view.requirements, removed, context, operation);
+}
+
+const totalDegreeOf = (p: MultivariatePolynomial): number =>
+  [...p.values()].reduce((largest, t) => Math.max(largest, t.exponents.reduce((sum, e) => sum + e, 0)), 0);
+
 function run(operation: Operation, expression: MathNode | string, options: AlgebraOperationOptions, host: AlgebraOperationHost): AlgebraOperationResult {
   const limits = validate(options);
   const node = typeof expression === 'string' ? host.nodes.parse(expression) : expression;
@@ -393,6 +515,12 @@ function run(operation: Operation, expression: MathNode | string, options: Algeb
   };
   try {
     if (operation === 'expand') return expand(node, free, {...base, variable: free[0] ?? '_v'});
+    if (operation === 'cancel' || operation === 'together') {
+      if (free.length > limits.maximumVariables) return limitResult('algebra-variables');
+      if (free.length > 1) {
+        return multivariateFraction(operation, node, {...base, variable: free[0]!, generators: [...free].sort()});
+      }
+    }
     if (operation === 'factor' ? options.variable === undefined && free.length > 1 : free.length > 1) {
       return unsupported('multivariate-unsupported');
     }

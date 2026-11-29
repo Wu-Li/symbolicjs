@@ -13,7 +13,8 @@ export type ExpressionLimitKind =
   | 'algebra-degree'
   | 'algebra-monomials'
   | 'algebra-convolutions'
-  | 'algebra-rebuild-nodes';
+  | 'algebra-rebuild-nodes'
+  | 'algebra-variables';
 
 /** One applied rewrite, recorded when diagnostics are requested. */
 export interface ExpressionStep {

@@ -403,12 +403,13 @@ math.apart('1/(x^2*(x+1))');    // -1/x + 1/x^2 + 1/(x+1)
 |---|---|
 | `expand(e)` | polynomial input expanded (parameters allowed); rational input is `unsupported` (`not-polynomial`) |
 | `factor(e, {variable?})` | lowest terms, then content × irreducible factors with multiplicities over ℚ, numerator and denominator separately |
-| `cancel(e)`, `together(e)` | the single fraction in lowest terms (the same function on rational input) |
+| `cancel(e)`, `together(e)` | the single fraction in lowest terms (the same function on rational input), in one or several free symbols (exact multivariate gcd) |
 | `apart(e, {variable?})` | polynomial part plus partial fractions over ℚ; irreducible quadratic and higher factors keep polynomial numerators |
 
-`factor`, `cancel`, `together` and `apart` work in one variable (the only free symbol, or
-`variable`) with exact rational coefficients. Two free symbols give `unsupported`
-`multivariate-unsupported` (before any view is built), other coefficients such as `pi`,
+`factor` and `apart` work in one variable (the only free symbol, or `variable` for `factor`);
+`cancel` and `together` take any number of free symbols up to `maximumVariables` (they
+ignore `variable` when there are several). All need exact rational coefficients. Two free symbols
+give `unsupported` `multivariate-unsupported` for `factor` and `apart` (before any view is built), other coefficients such as `pi`,
 `sqrt(2)` or a parameter give `non-rational-coefficients`, an expression that is not a rational
 function gives `not-polynomial`, `domain: 'complex'` gives `complex-domain`. A result that fails
 its independent exact check is `verification-failed`, never a wrong value.
@@ -436,7 +437,11 @@ Limits (`limits: {...}`; each key exhausts as its own `limit` kind, and a bad va
 | `maximumMonomials` | 10,000 | `algebra-monomials` |
 | `maximumConvolutions` | 100,000 | `algebra-convolutions` |
 | `maximumRebuildNodes` | 100,000 | `algebra-rebuild-nodes` |
+| `maximumVariables` | 6 | `algebra-variables` (`cancel`, `together`) |
 
+The multivariate gcd is exact (recursive primitive pseudo-remainder sequence), never a sampled or
+modular guess; its intermediate growth is bounded by `polynomialWork`, and atoms such as `sqrt(2)` are
+not generators (`non-rational-coefficients`), so `(x^2-2)/(x-sqrt(2))` is not cancelled.
 `ALGEBRA_OPERATION_LIMIT_DEFAULTS` exports these defaults. `factor` and `apart` have no
 fallback: a limit is returned, never a partial factorization.
 

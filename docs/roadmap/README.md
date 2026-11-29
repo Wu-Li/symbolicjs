@@ -1,6 +1,6 @@
 # symbolicjs feature roadmap (after 0.7.0)
 
-**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is in progress: E2.1 (univariate core), E2.2 (square-free factorization and rational roots in the solver) and E2.2b (exact cubic and quartic branches), E2.7a (real-root isolation) and E2.7b (root enclosures) and E2.3 (factorization modulo p) and E2.4 (factorization over the rationals: internal core and solver integration) and E2.5 (public `expand`, `factor`, `cancel`, `together`, `apart`) are done; E2.6 (multivariate gcd) is next. E3–E7 are planned.
+**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is in progress: E2.1 (univariate core), E2.2 (square-free factorization and rational roots in the solver) and E2.2b (exact cubic and quartic branches), E2.7a (real-root isolation) and E2.7b (root enclosures) and E2.3 (factorization modulo p) and E2.4 (factorization over the rationals: internal core and solver integration) and E2.5 (public `expand`, `factor`, `cancel`, `together`, `apart`) are done; E2.6a (exact multivariate gcd and multivariate `cancel`/`together`) is done; E2.6b (canonicalizer injection) is next. E3–E7 are planned.
 
 ## Computational principles review
 

@@ -989,15 +989,103 @@ some condition in `conditions ∪ assumed`; evaluation is on both sides of and e
    corpus in `test/algebra-operations.spec.ts`.) Public-api inventory, `factory-groups`, collision test (MathJS 15.2), `npm run
    test:bundle`, `npm run test:pack`, `npm run typecheck`, then the full gate.
 
-### E2.6 Multivariate gcd
+### E2.6 Multivariate gcd (E2.6a implemented; E2.6b pending)
 
-- A recursive sparse representation over ℚ[x₁…xₙ], with the variable and degree caps below.
-- Recursive primitive gcd (contents in the remaining variables), bounded by
-  `polynomialWork`.
-- Gives multivariate `cancel` and `together`, and simplification of rational views
-  in the canonicalizer, opt-in through its profile to avoid churn.
-- Tests: random multivariate gcd properties, and the `limit` behaviour on blow-up
-  cases.
+Split (README follow-up 4): **E2.6a** the exact gcd and multivariate `cancel`/`together` (this plan), **E2.6b**
+the canonicalizer injection (later, its own plan and review).
+
+The first review (2026-11-29, working tree on `e739407`) returned *revise* (items 1–10, no further pass once
+folded; option (a) of item 10 chosen, univariate output unchanged). **A4 (amendment of decision 4):** atoms
+(`sqrt(2)`, `sin(x)`) are not independent generators in E2.6; they stay `non-rational-coefficients` /
+`not-polynomial` as in E2.5 (sound but loses cancellations such as `(x^2-2)/(x-sqrt(2))`); the chapter that adds atom
+generators is E2.6c (not scheduled). Decision 4's "recursive sparse representation" is read as a distributed
+sparse representation with a recursive algorithm; its modular-proposal tests (the `y*x+1` specialization case and
+"exhausted recombination") apply only to a modular implementation, but the `y*x+1` case is kept as a test.
+
+**Claim (principles 1, 5, 7).** For nonzero integer polynomials a, b in ℤ[x₁…xₙ] (n ≤ `maximumVariables`),
+`multivariateGcd(a, b, options)` returns `{kind: 'gcd', gcd}` where `gcd` is the **primitive part** of the greatest common divisor in ℤ[X]
+(equivalently the normalized gcd in ℚ[X]; the integer content, e.g. 2 in gcd(2x, 4x) = 2x, goes into the operation's
+scalar), positive in the lexicographic leading coefficient, with sorted variable names (code-unit order) as the
+lexicographic order, so the result does not depend on any internal order. It divides a and b exactly (checked by exact division) and the gcd is the
+greatest common divisor in the UFD ℤ[x₁…xₙ] because it is computed by the exact recursive primitive
+pseudo-remainder sequence (Collins; Knuth 4.6.1; Geddes–Czapor–Labahn Alg. 7.1): contents are taken in the
+remaining variables by recursive gcd, so no sampling or modular evaluation is used as evidence. Or
+`{kind: 'limit', limit}` (`polynomial-work`, `algebra-degree`, `algebra-variables`), never a guess. The zero
+polynomial gcd(0, b) = pp(b), gcd(a, a) = pp(a); gcd(0, 0) is a `RangeError`. Modular and sampled specializations are **not** used
+(binding decision 4 would require a coprimality certificate for each cofactor; the exact recursion needs none).
+Atoms such as `sqrt(2)` or `sin(x)` are not generators in E2.5/E2.6 (`non-rational-coefficients` or
+`not-polynomial`), so `(x^2-2)/(x-sqrt(2))` does not cancel (documented).
+
+**Degrees and work (item 4).** Only the inputs are degree-checked (`maximumDegree` on total degree,
+`maximumVariables` on the variable count); pseudo-remainder growth of intermediates is bounded by
+`polynomial-work` only (documented; a test fixes the outcome). The main variable is the first sorted variable that
+occurs, so charged work, and whether a tight budget is reached, may depend on variable names (principle 8; a
+rename test under default budgets pins equal results).
+
+**Representation.** `src/algebra/multivariate.ts`: sparse terms (exponent vector → bigint), lexicographic
+order with the main variable first; `add`, `multiply`, exact `divide` (returns null when inexact), `content`
+and `primitive part` in a main variable, pseudo-remainder in a main variable, and the recursive gcd. Every
+term operation is charged to the shared `PolynomialWork` (terms touched, limb-weighted); degrees above
+`maximumDegree` and more than `maximumVariables` variables are limits before any work.
+
+**Algorithm.** gcd(a, b, V): if no variable of V occurs, the integer gcd. Main variable v = first variable of V that
+occurs. With cont_v(·) the gcd (recursive over V∖{v}) of the coefficients and pp_v the quotient: g₀ = gcd(cont_v a,
+cont_v b); if either primitive part has degree 0 in v, the primitive gcd is 1; otherwise run the primitive PRS
+on pp_v a, pp_v b (r = prem, then pp_v r) until the remainder vanishes; result = g₀ · (last nonzero pp). Normalize
+sign and content. Verification before returning: gcd | a, gcd | b by exact division, and every `RangeError` is
+`unsupported 'verification-failed'` at the operation boundary.
+
+**Operations.** `cancel` and `together` accept several free symbols (generators = all free symbols; the
+`maximumVariables` check compares the count of free symbols, constants excluded, at evaluation step (3), before the
+view, for any input of these two operations, so `maximumVariables: 0` limits even one symbol; `expand` is exempt;
+`variable` is ignored when there are several free symbols and works as before for one): read the rational view, clear rational coefficients to an integer pair and a scalar,
+g = multivariateGcd(N, D), n = N/g, d = D/g, scalar carried in the numerator, emit with a multivariate term
+printer (descending lexicographic, variables in sorted order), record `nonzero(g)`. Condition dedupe (option (a)): univariate input keeps the E2.5 radical key and output
+byte for byte; multivariate input removes only exact duplicates (equal primitive polynomial with canonical sign, so
+`x-y` and `y-x` coincide) and may carry redundant conditions (`x*y ≠ 0` beside `x ≠ 0`, `y ≠ 0`). Acceptance asserts
+the hole set, not an exact list: every hand-listed hole fails some condition, and no point outside the hole set
+fails one that is not implied by an original denominator. Verification reads the emitted
+node back and checks value·D₀ = N₀·D₁ by exact multivariate multiplication. `factor` and `apart` keep
+`multivariate-unsupported` (non-goal: multivariate factorization); the E2.5 evaluation-order step (3) now applies the
+multivariate check to `factor` and `apart` only, so E2.5's `cancel((a+b+c)^60/(x-1))` with tight limits becomes
+`limit` `algebra-degree` (the view's total degree) and the precedence test uses `factor`. New limit key
+`maximumVariables` (default 6, nonnegative safe integer) with kind `algebra-variables` in
+`ExpressionLimitKind`, `ALGEBRA_OPERATION_LIMIT_DEFAULTS`, `docs/api.md`, `public-api.json` (no change: values are
+inside the existing export) and the CHANGELOG; `maximumDegree` bounds the total degree. The docs/api.md "until E2.6"
+wording is updated. The printer reuses the engine's sparse `rebuild()` if its ordering is canonical, else a small
+descending-lexicographic printer.
+
+**Acceptance (independent oracles).**
+1. Constructed products with fixed, recorded seeds: pick a primitive g with positive lexicographic leading
+   coefficient and random a′, b′ (small coefficients, 2–3 variables, integer content included); keep a pair only
+   when an independent oracle certifies gcd(a′, b′) = 1: the integer content gcd is 1 and, running once with each
+   variable as the kept one, every other variable specialized at random integers, the univariate gcd is 1 with the
+   leading coefficient in the kept variable surviving. The expected answer is the hand-constructed g, never a value
+   computed by the implementation. Include common factors living only in a non-main variable (`y+1`,
+   `(y+1)(x*y+1)`), content 2, and a coefficient above 2^53.
+2. Hand-derived known answers: the trap gcd((y·x+1)(x−y), (y·x+1)(x+y+1)) = y·x+1 (the test shows the y = 0
+   specialization is misleading), gcd(x·y, x·z) = x, gcd(x²−y², x−y) = x−y, gcd(x²y+x, xy²+y) = x·y+1, coprime
+   pairs, content-carrying inputs (gcd(2x, 4x) = x, content 2 in the scalar), gcd(0, b) = pp(b), constants, and a
+   coefficient-swell case (Knuth 4.6.1 pair lifted with a y-dependent coefficient times a constructed common factor,
+   expected gcd = that factor, completing under the default budgets).
+3. Division oracle: gcd divides both; cofactors multiply back exactly; gcd is primitive with positive
+   leading coefficient; renaming variables (even reordering the sorted order) and scaling by constants give the
+   same gcd as the renamed gcd up to the sign/term order fixed by the sorted names, and the same denoted value and
+   condition zero sets in the public operations; `multivariateGcd(a, a) = pp(a)`.
+4. Limits: a blow-up case (high-degree dense a, b with a small common factor) returns `polynomial-work`
+   under a small budget, a retry with the default budget matches an unlimited run; `maximumVariables` and
+   `maximumDegree` limits fire before work and have documented kinds.
+5. Public (the emitted n and d are checked lowest-terms by the item 1 oracle; expanded vs factored multivariate input
+   gives equal output; `cancel(cancel(e))` is idempotent; `together(apart(e))` parity stays univariate; a
+   hole is tested on each component of the hole set, e.g. (1,1) for `x-y`, and nearby on both sides off it):
+   `cancel('(x^2-y^2)/(x-y)')` → `x + y` under `x - y ≠ 0`; `cancel('(x*y+x)/(y+1)')` → `x`;
+   `together('1/x+1/y')` → `(x + y)/(x*y)` with `x ≠ 0` and `y ≠ 0`; `cancel('(a*x+a)/(a*x^2-a)')`; holes
+   listed by hand and checked by exact evaluation at points (both sides of and at each hole) as in E2.5;
+   `factor('x*y+x')` still `multivariate-unsupported`; value parity by exact evaluation in a Fraction instance.
+6. Targeted: `test/multivariate.spec.ts`, `test/algebra-operations.spec.ts`, `test/factory-groups.spec.ts`,
+   `test/migration-baseline.spec.ts`, `npm run test:benchmark`, `npm run test:bundle`, `npm run typecheck`, then
+   the full gate. Module map gains `src/algebra/multivariate.ts`; the `algebra` bundle budget is re-baselined; `algebra/multivariate.js` joins the `core` and solver exclusion rows of
+   `verify-bundle.mjs`. `maximumVariables` has its own exhausting test; E2.5's univariate outputs are byte-identical.
 
 ### E2.7 Real-root isolation
 
@@ -1212,6 +1300,7 @@ Under [principles 1, 2, 3, 5 and 8](../computational-principles.md), exercise th
 | 2026-11-29 | E2.4a focused pass | symbolicjs `architect`, Claude Code | ready once R1 folded (no further pass) | R1 (counters are per call) and advisories folded |
 | 2026-11-29 | E2.4b plan (working tree on `cd758b0`), reviews 1–3 | symbolicjs `architect`, Claude Code | revise ×3, then ready once two mechanical fixes folded | folded: child-budget allowance, per-stage counters, invariant on the child budget, degree gate (2–4 real, 2 complex), min(used, cap) accounting |
 | 2026-11-29 | E2.5 plan (working tree on `cc596b4`), reviews 1–2 | symbolicjs `architect`, Claude Code | revise ×2 (items 1–10, then 1–7); no further pass once folded | folded: conform to decisions, A1–A3, total view mapping, evaluation order, limit-key table, RangeError boundary, verification against N₀/D₀ |
+| 2026-11-29 | E2.6 plan (working tree on `e739407`) | symbolicjs `architect`, Claude Code | revise (items 1–10; no further pass once folded, option (a) of item 10) | folded: A4 atoms, representation reading, primitive-part claim, degree/work, canonical order, independent coprimality oracle, known answers, `maximumVariables` scope, E2.5 contract changes, condition dedupe |
 
 ## Review decisions (binding)
 

@@ -142,7 +142,7 @@ describe('E2.5 shapes and edge cases', () => {
       expect(run(op, '1/2+1/3').value.toString().replace(/[()]/g, '')).toBe('5 / 6');
     }
     expect(run('factor', 'x-x').value.toString()).toBe('0');
-    expect(math.cancel!('x/y', {variable: 'x'})).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
+    expect(run('cancel', 'x/y', {variable: 'x', conditions: 'all'}).value.toString()).toBe('x / y');
   });
 
   it('reports unsupported inputs by reason', () => {
@@ -153,11 +153,13 @@ describe('E2.5 shapes and edge cases', () => {
     expect(math.factor!('a*x^2-a')).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
     expect(math.factor!('a*x^2-a', {variable: 'x'})).toEqual({kind: 'unsupported', reason: 'non-rational-coefficients'});
     expect(math.factor!('pi')).toEqual({kind: 'unsupported', reason: 'non-rational-coefficients'});
-    expect(math.cancel!('(x^2-1)/(y-1)')).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
+    expect(math.apart!('1/((x-1)*(y-1))')).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
+    expect(math.factor!('(x^2-1)/(y-1)')).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
     expect(math.apart!('x/0')).toEqual({kind: 'unsupported', reason: 'not-polynomial'});
     expect(math.cancel!('x', {domain: 'complex'})).toEqual({kind: 'unsupported', reason: 'complex-domain'});
     // The multivariate check precedes the view: no limit from a huge view of other symbols.
-    expect(math.cancel!('(a+b+c)^60/(x-1)', {limits: {maximumDegree: 3}})).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
+    expect(math.factor!('(a+b+c)^60/(x-1)', {limits: {maximumDegree: 3}})).toEqual({kind: 'unsupported', reason: 'multivariate-unsupported'});
+    expect(math.cancel!('(a+b+c)^60/(x-1)', {limits: {maximumDegree: 3}})).toEqual({kind: 'limit', limit: 'algebra-degree'});
   });
 
   it('validates options with RangeError and TypeError before any work', () => {
