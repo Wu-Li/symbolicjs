@@ -14,10 +14,20 @@
   both domains, and a numeric search that finds no root returns `partial` with no
   solutions instead of `contradiction`. Complex results are no longer declared
   complete by counting approximations.
-  - Visible effects: real `x^3 - 3*x + 1 = 0`, `x^5 - x - 1 = 0` and the polynomial
-    solver's `x^4 + 1 = 0` move from `finite` or `contradiction` to `partial`.
-    Exact cubic and quartic branch decisions for rational coefficients are the next
-    chapter, and are intended to ship in the same release.
+  - Visible effects: `x^5 - x - 1 = 0`, real quartics whose resolvent has no
+    rational root (such as `x^4 - x - 1 = 0`), and numeric-coefficient results such
+    as `sqrt(2)*x^3 - 3*x + 1 = 0` move from `finite` or `contradiction` to
+    `partial`.
+- Real cubic and quartic factors with rational coefficients are solved exactly,
+  with every branch decided in exact arithmetic: `x^3 - 3*x + 1 = 0` gives three
+  exact `three-real` roots, `x^3 + x + 1 = 0` its exact Cardano root, real
+  `x^4 + 1 = 0` and `x^4 + x + 1 = 0` an exact `contradiction` (an exact real-root
+  count, confirmed by a Sturm count), `x^4 - 4*x^2 + 2 = 0` four exact nested
+  radicals, and Ferrari quartics with a rational resolvent root their exact real
+  roots. Cubics with roots closer than double precision are separated exactly.
+  These routes are declined in favour of the numeric engine when caller
+  assumptions constrain the target. Dispatch traces for these inputs change from
+  `numeric-cubic` to `rational-polynomial`.
 - The real quadratic discriminant's sign is decided exactly in bigint arithmetic
   whenever the coefficients are exact rationals, so a rounded float can no longer
   turn two roots into a false `contradiction`.

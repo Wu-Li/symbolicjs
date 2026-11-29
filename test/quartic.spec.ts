@@ -111,12 +111,12 @@ describe('numeric quartic solving', () => {
     )).toBe(true);
   });
 
-  it('solves an irreducible quartic numerically, never as complete, with a wrapped certificate', () => {
+  it('solves an irreducible biquadratic exactly with a wrapped certificate (E2.2b)', () => {
     // x^4 - 4x^2 + 2 is irreducible over Q (Eisenstein at 2), roots ±sqrt(2 ± sqrt(2)).
     const result = createMath().solveEquation('x^4 - 4*x^2 + 2 =:= 0', 'x');
     const expected = [-Math.sqrt(2 + Math.SQRT2), -Math.sqrt(2 - Math.SQRT2), Math.sqrt(2 - Math.SQRT2), Math.sqrt(2 + Math.SQRT2)];
 
-    expect(result).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
+    expect(result).toMatchObject({kind: 'finite'});
     const solutions = (result as unknown as FiniteSolutions).solutions;
     expectRoots(solutions.map((solution) => Number(solution.value.compile().evaluate())).sort((a, b) => a - b), expected);
     expect(solutions.every((solution) => {

@@ -9,6 +9,7 @@ import {
   derivative,
   fromRationals,
   fromSparse,
+  exactQuotient,
   gcd,
   multiply,
   power,
@@ -29,7 +30,9 @@ import type {
   UnsupportedReason
 } from '../../solve-types.js';
 import type {EqualityNode} from '../../types.js';
-import {NumericPolynomialSolver} from './numeric.js';
+import {CALLER_ASSUMPTIONS} from '../conditions.js';
+import {crossCheckPasses, crossCheckValue, ExactRootPolynomialSolver} from './exact-roots.js';
+import type {ExactRealRoots} from './exact-roots.js';
 import {contradiction} from './core.js';
 import type {Polynomial} from './core.js';
 
@@ -46,6 +49,8 @@ export interface StageOutcome {
   readonly result?: SolveResult;
   /** Recorded as a diagnostics step when the pre-E2.2 path takes over. */
   readonly skipped?: 'rational-root-search-skipped' | 'factorization-check-failed';
+  /** Further diagnostics outcomes from the stage (E2.2b). */
+  readonly steps?: readonly string[];
 }
 
 const NOT_RATIONAL: StageOutcome = Object.freeze({});
@@ -54,7 +59,7 @@ function samePolynomial(left: IntegerPolynomial, right: IntegerPolynomial): bool
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-export abstract class FactorizationPolynomialSolver extends NumericPolynomialSolver {
+export abstract class FactorizationPolynomialSolver extends ExactRootPolynomialSolver {
   /**
    * Splits an exactly rational residual into Yun factors, takes every rational
    * root exactly, routes each remaining factor by domain and degree, and
@@ -81,22 +86,21 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
       values.push(value);
     }
     const work = new PolynomialWork(this.context.limits.polynomialWork);
-    let pieces: readonly FactorPiece[] | 'skipped' | 'mismatch';
     try {
-      pieces = this.#exactPieces(fromRationals(values).primitive, work);
+      const pieces = this.#exactPieces(fromRationals(values).primitive, work);
+      if (pieces === 'skipped') {
+        return Object.freeze({skipped: 'rational-root-search-skipped'});
+      }
+      if (pieces === 'mismatch') {
+        return Object.freeze({skipped: 'factorization-check-failed'});
+      }
+      return this.#compose(equation, target, pieces, domainConditions, options, complexDomain, work);
     } catch (error) {
       if (error instanceof PolynomialWorkExceeded) {
         return Object.freeze({result: limitResult(target, 'polynomial-work')});
       }
       throw error;
     }
-    if (pieces === 'skipped') {
-      return Object.freeze({skipped: 'rational-root-search-skipped'});
-    }
-    if (pieces === 'mismatch') {
-      return Object.freeze({skipped: 'factorization-check-failed'});
-    }
-    return this.#compose(equation, target, pieces, domainConditions, options, complexDomain);
   }
 
   /** Yun, the rational-root search and the independent invariant (B4). */
@@ -141,8 +145,11 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
     pieces: readonly FactorPiece[],
     domainConditions: readonly Condition[],
     options: SolveOptions | undefined,
-    complexDomain: boolean
+    complexDomain: boolean,
+    work: PolynomialWork
   ): StageOutcome {
+    const steps: string[] = [];
+    const declineExact = !complexDomain && this.#assumptionsOnTarget(options, target);
     const tolerance = options?.tolerance ?? DEFAULT_SOLVE_TOLERANCE;
     const nodes = this.dependencies.symbolicKernel.symbolic.nodes;
     const exactNode = (value: ExactRational) => toNode(fromRationals([value]), target, nodes);
@@ -174,32 +181,86 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
           return Object.freeze({skipped: 'factorization-check-failed'});
         }
       }
-      const factorDegree = polynomialDegree(piece.remaining);
-      if (factorDegree < 1) {
+      let remaining = piece.remaining;
+      if (polynomialDegree(remaining) < 1) {
         continue;
       }
-      // An exact route (a quadratic factor) is gated exactly: every divisor of the
-      // target in the equation is decided against the factor by an exact gcd,
-      // never by evaluating a condition at an irrational root (E2.2b review:
-      // (x^2-2)^2/(x^2-2) = 0 must reject both roots).
-      const exactRoute = factorDegree === 2;
+      // An exact route is gated exactly: every divisor of the target in the
+      // equation is decided against the factor by an exact gcd, never by
+      // evaluating a condition at an irrational root ((x^2-2)^2/(x^2-2) = 0
+      // rejects both roots). A quartic sharing a quadratic with a divisor is
+      // deflated by it, and the quadratic cofactor takes the exact quadratic route.
+      const wantsExact = polynomialDegree(remaining) === 2 ||
+        (!complexDomain && polynomialDegree(remaining) <= 4);
+      if (wantsExact && polynomialDegree(remaining) > 2 && declineExact) {
+        steps.push('exact-route-declined-under-assumptions');
+      }
+      const exactRoute = wantsExact && !(polynomialDegree(remaining) > 2 && declineExact);
       if (exactRoute) {
-        const gate = this.#divisorGate(equation, target, piece.remaining);
+        const gate = this.#divisorGate(equation, target, remaining, work);
         if (gate === 'undecided') {
-          return Object.freeze({skipped: 'factorization-check-failed'});
+          return Object.freeze({skipped: 'factorization-check-failed', steps: Object.freeze(steps)});
         }
         if (gate === 'rejected') {
           continue; // every root of the factor is a hole, rejected exactly
         }
+        if (polynomialDegree(gate) !== polynomialDegree(remaining)) {
+          steps.push('divisor-deflated-factor');
+        }
+        remaining = gate;
       }
-      const factorResidual: Polynomial = new Map(piece.remaining.map((coefficient, index) =>
+      const factorDegree = polynomialDegree(remaining);
+      if (exactRoute && factorDegree >= 3) {
+        // The formula degree limit and the branch and candidate budgets apply as
+        // for every other formula route (B6).
+        const degreeLimit = this.context.checkPolynomialDegree(factorDegree);
+        if (degreeLimit) {
+          return Object.freeze({result: degreeLimit, steps: Object.freeze(steps)});
+        }
+        let constructed: ExactRealRoots | 'numeric';
+        try {
+          constructed = factorDegree === 3
+            ? this.exactCubicRoots(target, remaining, work)
+            : this.exactQuarticRoots(target, remaining, work);
+        } catch (error) {
+          if (!(error instanceof RangeError)) {
+            throw error;
+          }
+          // An invariant of the exact construction failed: no claim rests on it.
+          steps.push('exact-construction-invariant-failed');
+          return Object.freeze({skipped: 'factorization-check-failed', steps: Object.freeze(steps)});
+        }
+        if (constructed !== 'numeric') {
+          if (constructed.values.length > 1) {
+            this.limit ??= this.context.consume('branches', constructed.values.length);
+          }
+          for (let index = 0; index < constructed.values.length && !this.limit; index += 1) {
+            this.limit ??= this.context.consume('candidates');
+          }
+          if (this.limit) {
+            return Object.freeze({result: this.limit, steps: Object.freeze(steps)});
+          }
+          const component = this.#exactRealComponent(target, remaining, constructed, domainConditions, piece.multiplicity);
+          if (component === null) {
+            steps.push('exact-construction-cross-check-failed');
+            return Object.freeze({skipped: 'factorization-check-failed', steps: Object.freeze(steps)});
+          }
+          components.push(component);
+          if (component.kind === 'finite') {
+            solutions.push(...component.solutions);
+          }
+          continue;
+        }
+        steps.push('quartic-resolvent-not-rational');
+      }
+      const factorResidual: Polynomial = new Map(remaining.map((coefficient, index) =>
         [index, exactNode({numerator: coefficient, denominator: 1n})]
       ));
       const component = this.#routeFactor(
         equation,
         target,
         factorResidual,
-        piece.remaining,
+        remaining,
         factorDegree,
         domainConditions,
         options,
@@ -213,18 +274,26 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
       if (component.kind === 'limit') {
         return Object.freeze({result: component});
       }
-      if (exactRoute && this.#exactRootCount(piece.remaining, complexDomain) !==
+      if (exactRoute && factorDegree === 2 && this.#exactRootCount(remaining, complexDomain) !==
         (component.kind === 'finite' ? component.solutions.length : component.kind === 'contradiction' ? 0 : -1)) {
         // The owner dropped or added a root against the exact count (a float
         // verification at large coefficients, for example): no claim rests on
         // the stage, the pre-E2.2 path decides.
-        return Object.freeze({skipped: 'factorization-check-failed'});
+        return Object.freeze({skipped: 'factorization-check-failed', steps: Object.freeze(steps)});
       }
       components.push(component);
-      const factorNode = toNode(fromRationals(piece.remaining.map((numerator) => ({numerator, denominator: 1n}))), target, nodes);
+      const factorNode = toNode(fromRationals(remaining.map((numerator) => ({numerator, denominator: 1n}))), target, nodes);
       if (component.kind === 'unsupported') {
         gap ??= component.reason;
         continue;
+      }
+      if (!exactRoute || factorDegree >= 3) {
+        // No exact construction applied (a numeric or previous-owner route):
+        // whatever the owner reports, the factor's roots are not accounted for
+        // exactly, so it is a coverage gap. (In a BigNumber instance the
+        // previous quartic owner treats numeric coefficients as symbolic and
+        // reports verification-inconclusive, which must not read as complete.)
+        gap ??= 'numeric-search-incomplete';
       }
       if (component.kind !== 'finite' && component.kind !== 'partial') {
         // contradiction (an exactly decided empty real quadratic) or another
@@ -251,7 +320,7 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
 
     // R7: with nothing accepted, a single unsupported factor keeps its own shape.
     if (solutions.length === 0 && components.length === 1 && components[0]!.kind === 'unsupported') {
-      return Object.freeze({result: components[0]!});
+      return Object.freeze({result: components[0]!, steps: Object.freeze(steps)});
     }
     const ordered = this.#ordered(solutions, complexDomain);
     const domain = complexDomain ? 'complex' : 'real';
@@ -263,17 +332,17 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
         remainder: equation,
         reason: gap,
         scope: createSearchScope(domain, 'partial')
-      })});
+      }), steps: Object.freeze(steps)});
     }
     if (ordered.length === 0) {
-      return Object.freeze({result: contradiction(target, domainConditions)});
+      return Object.freeze({result: contradiction(target, domainConditions), steps: Object.freeze(steps)});
     }
     return Object.freeze({result: classifySolutions({
       target,
       equation,
       solutions: Object.freeze(ordered),
       ...(complexDomain ? {scope: createSearchScope('complex', 'complete')} : {})
-    })});
+    }), steps: Object.freeze(steps)});
   }
 
   /** Routes one exact square-free factor (B1, B6). */
@@ -392,18 +461,97 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
   }
 
   /**
+   * The roots of an exact cubic or quartic construction as solutions, after the
+   * divisor gate: `construction` evidence on the exact factor, target-free
+   * conditions carried. A float cross-check of every final node against the
+   * factor can only send the factor back to the previous path (null); it never
+   * drops a root or completes on its own.
+   */
+  #exactRealComponent(
+    target: string,
+    factor: IntegerPolynomial,
+    constructed: ExactRealRoots,
+    domainConditions: readonly Condition[],
+    multiplicity: number
+  ): SolveResult | null {
+    const algebra = this.dependencies.symbolicKernel.symbolic.algebra;
+    const kept = this.dependencies.symbolicKernel.normalizeConditions(
+      domainConditions.filter((condition) => !algebra.dependsOn(condition.expression, [target]))
+    );
+    if (kept.contradictory) {
+      return contradiction(target, domainConditions);
+    }
+    for (const value of constructed.values) {
+      const approximate = crossCheckValue(value);
+      if (approximate === null || !crossCheckPasses(factor, approximate)) {
+        return null;
+      }
+    }
+    if (constructed.values.length === 0) {
+      return contradiction(target, domainConditions);
+    }
+    const nodes = this.dependencies.symbolicKernel.symbolic.nodes;
+    const factorNode = toNode(fromRationals(factor.map((numerator) => ({numerator, denominator: 1n}))), target, nodes);
+    const certificate = this.#wrap(constructed.certificate, factorNode, multiplicity);
+    return Object.freeze({
+      kind: 'finite',
+      target,
+      solutions: Object.freeze(constructed.values.map((value) => Object.freeze({
+        value,
+        conditions: kept.conditions,
+        exact: true,
+        verification: Object.freeze({status: 'proven', evidence: Object.freeze({method: 'construction'})}),
+        ...(multiplicity > 1 ? {multiplicity} : {}),
+        certificate
+      })))
+    });
+  }
+
+  /** Whether the caller's assumptions (direct, or carried internally) mention the target. */
+  #assumptionsOnTarget(options: SolveOptions | undefined, target: string): boolean {
+    const carried = options?.assumptions ??
+      (options as {[CALLER_ASSUMPTIONS]?: unknown} | undefined)?.[CALLER_ASSUMPTIONS];
+    if (carried === undefined) {
+      return false;
+    }
+    if (!Array.isArray(carried)) {
+      return true; // an AssumptionSet: conservatively on the target
+    }
+    const algebra = this.dependencies.symbolicKernel.symbolic.algebra;
+    const nodes = this.dependencies.symbolicKernel.symbolic.nodes;
+    return carried.some((entry: unknown) => {
+      try {
+        const node = typeof entry === 'string'
+          ? nodes.parse(entry)
+          : entry && typeof entry === 'object' && 'expression' in entry
+            ? (entry as Condition).expression
+            : entry as MathNode;
+        return algebra.dependsOn(node, [target]);
+      } catch {
+        return true;
+      }
+    });
+  }
+
+  /**
    * Decides the equation's divisors on the target at the roots of an exact
    * square-free factor q with no rational root, exactly. For a quadratic q
    * (irreducible over Q), gcd(q, P) is 1 or q: either no root of q makes P
    * vanish, or both do. 'undecided' when a divisor is not an exactly rational
    * polynomial or the target occurs under a function.
    */
-  #divisorGate(equation: EqualityNode, target: string, q: IntegerPolynomial): 'accepted' | 'rejected' | 'undecided' {
+  #divisorGate(
+    equation: EqualityNode,
+    target: string,
+    q: IntegerPolynomial,
+    work: PolynomialWork
+  ): IntegerPolynomial | 'rejected' | 'undecided' {
     const algebra = this.dependencies.symbolicKernel.symbolic.algebra;
     const divisors = this.#divisors([equation.lhs, equation.rhs], target);
     if (!divisors) {
       return 'undecided';
     }
+    let current = q;
     for (const divisor of divisors) {
       const view = algebra.polynomial(divisor, {
         generators: [target],
@@ -415,15 +563,24 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
       if (!polynomial) {
         return 'undecided';
       }
-      const common = polynomialDegree(gcd(q, polynomial.primitive));
-      if (common === polynomialDegree(q) || polynomial.primitive.length === 0) {
+      if (polynomial.primitive.length === 0) {
+        return 'rejected';
+      }
+      const shared = gcd(current, polynomial.primitive, work);
+      const common = polynomialDegree(shared);
+      if (common === polynomialDegree(current)) {
         return 'rejected';
       }
       if (common > 0) {
-        return 'undecided'; // impossible for an irreducible q; never guessed
+        // q is square-free with no rational root, so a proper common factor is
+        // a quadratic of a quartic (degree 1 or 3 would give a rational root).
+        if (common !== 2 || polynomialDegree(current) !== 4) {
+          return 'undecided';
+        }
+        current = exactQuotient(current, shared, work);
       }
     }
-    return 'accepted';
+    return current;
   }
 
   /** The exact number of roots of a square-free quadratic factor in the domain. */
@@ -522,7 +679,9 @@ export abstract class FactorizationPolynomialSolver extends NumericPolynomialSol
     keyed.sort((left, right) => {
       const [leftRe, leftIm] = left.key;
       const [rightRe, rightIm] = right.key;
-      if (leftRe !== rightRe && !(Number.isNaN(leftRe) || Number.isNaN(rightRe))) return leftRe - rightRe;
+      // Values within float noise keep the owners' order (exact for E2.2b roots).
+      const close = Math.abs(leftRe - rightRe) <= 1e-9 * Math.max(1, Math.abs(leftRe), Math.abs(rightRe));
+      if (!close && !(Number.isNaN(leftRe) || Number.isNaN(rightRe))) return leftRe - rightRe;
       return complexDomain && leftIm !== rightIm ? leftIm - rightIm : 0;
     });
     return keyed.map((entry) => entry.solution);

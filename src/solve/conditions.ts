@@ -296,9 +296,17 @@ export function presentConditions(
  * and no caller assumption is applied, so the outermost public boundary applies
  * the assumptions and presents the combined result exactly once.
  */
+/**
+ * Internal marker: the caller's assumptions, carried through `canonicalOptions`
+ * so an engine can decline an exact route whose roots `applyAssumptions` would
+ * judge by float sign (E2.2b, remedy A(a)). Never applied as assumptions.
+ */
+export const CALLER_ASSUMPTIONS: unique symbol = Symbol.for('symbolicjs.callerAssumptions');
+
 export function canonicalOptions(options: SolveOptions | undefined): SolveOptions {
-  const {assumptions: _assumptions, ...rest} = options ?? {};
-  return {...rest, conditions: 'all'};
+  const {assumptions, ...rest} = options ?? {};
+  const carried = assumptions ?? (options as {[CALLER_ASSUMPTIONS]?: unknown} | undefined)?.[CALLER_ASSUMPTIONS];
+  return {...rest, conditions: 'all', ...(carried === undefined ? {} : {[CALLER_ASSUMPTIONS]: carried})};
 }
 
 /** What applying assumptions needs from the kernel. */

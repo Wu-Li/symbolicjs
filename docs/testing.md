@@ -33,8 +33,10 @@ correct behavior. They are reviewed whenever the corresponding solver changes.
 - Adversarial tests cover deep trees, branch growth, huge parameter intervals,
   high degree, invalid domains, and discontinuity-heavy search.
 - `scripts/benchmark.mjs` names latency regression groups.
-- `scripts/verify-pack.mjs` installs the packed artifact in a temporary ESM consumer,
-  including every package subpath.
+- `scripts/verify-pack.mjs` installs the tarball in a temporary ESM consumer,
+  checks the runtime and TypeScript entry points, and reports the sizes of
+  `dist`, the unpacked package, and the download. Contributor plans, the roadmap,
+  and the software survey are available in the repository.
 - `scripts/verify-release.mjs` checks version metadata, the local hook setup, and
   the publish workflow's invariants.
 
@@ -67,6 +69,12 @@ bundles each install group from `dist/` with esbuild, MathJS external, minified
 and tree-shaken. It fails when a group pulls in another group's modules or
 exceeds its size budget, and prints the sizes.
 
+The parse-only case installs `parseEquationDependencies` from the package root
+and evaluates `x + 1 =:= 3` at two values of `x`. Its 5,000-byte budget catches
+loss of the factory purity annotations that let bundlers drop unused install groups.
+The published modules themselves use readable esbuild output. TypeScript emits
+their declarations, and the package ships maps for both.
+
 Budgets are set about 12% above a recorded measurement and re-baselined only
 explicitly, with the reason. Re-baselines so far:
 
@@ -77,6 +85,9 @@ explicitly, with the reason. Re-baselines so far:
 - E1 close (0.8.0): `refine` and exact radical presentation grew `core` to
   131.9 KB; every group was re-baselined to its measurement plus about 12%
   (`core` 148 KB, `all` 254 KB).
+- E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
+  214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
+  216 KB, as the E2 risk register anticipated.
 
 ## When the suites run
 

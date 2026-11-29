@@ -89,10 +89,7 @@ export class PolynomialEngine extends FactorizationPolynomialSolver {
       options,
       complexDomain
     );
-    if (staged.result) {
-      return staged.result;
-    }
-    const fallback = this.dispatchResidual(
+    const result = staged.result ?? this.dispatchResidual(
       equation,
       target,
       residual,
@@ -101,15 +98,16 @@ export class PolynomialEngine extends FactorizationPolynomialSolver {
       options,
       complexDomain
     );
-    return staged.skipped && options?.diagnostics
+    const outcomes = [...(staged.steps ?? []), ...(staged.skipped ? [staged.skipped] : [])];
+    return outcomes.length > 0 && options?.diagnostics
       ? Object.freeze({
-        ...fallback,
+        ...result,
         diagnostics: Object.freeze({steps: Object.freeze([
-          ...(fallback.diagnostics?.steps ?? []),
-          Object.freeze({stage: 'analysis', rule: 'exact-factorization', outcome: staged.skipped})
+          ...(result.diagnostics?.steps ?? []),
+          ...outcomes.map((outcome) => Object.freeze({stage: 'analysis', rule: 'exact-factorization', outcome}))
         ])})
       }) as SolveResult
-      : fallback;
+      : result;
   }
 
 

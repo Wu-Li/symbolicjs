@@ -56,12 +56,12 @@
   },
   {
     "id": "three-real-cubic",
-    "feature": "numeric cubic (irreducible over Q)",
+    "feature": "symbolic cubic construction",
     "equation": "x^3 - 3*x + 1 =:= 0",
     "target": "x",
-    "expectedKind": "partial",
+    "expectedKind": "finite",
     "tolerance": 1e-9,
-    "assertions": {"reason": "numeric-search-incomplete", "roots": [-1.879385241571817, 0.3472963553338613, 1.532088886237956], "serialize": true},
+    "assertions": {"roots": [-1.879385241571817, 0.3472963553338613, 1.532088886237956], "serialize": true},
     "provenance": {"kind": "independent", "source": "trigonometric depressed-cubic identity"}
   },
   {

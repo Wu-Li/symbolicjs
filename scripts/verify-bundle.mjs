@@ -3,6 +3,7 @@
 // group pulls in only its own modules and stays within its size budget.
 // Run after `npm run build`.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {gzipSync} from 'node:zlib';
 import {relative, resolve} from 'node:path';
 import {build} from 'esbuild';
@@ -26,6 +27,19 @@ const except = (...keep) => Object.entries(SOLVER_MODULES)
 /** Each case: realistic consumer code, modules it must not contain, and a byte budget. */
 const CASES = [
   {
+    name: 'main entry, parse only',
+    source: `import {all, create} from 'mathjs';
+      import {importDependencies, parseEquationDependencies} from 'symbolicjs';
+      const math = importDependencies(create(all), parseEquationDependencies);
+      const equation = math.parseEquation('x + 1 =:= 3').compile();
+      if (equation.evaluate({x: 2}) !== true || equation.evaluate({x: 1}) !== false) {
+        throw new Error('Parse-only bundle evaluated the equation incorrectly');
+      }`,
+    excludes: ['core/symbolic-context.js', 'algebra/engine.js', ...BASE_MODULES, ...allSolvers],
+    budget: 5_000,
+    execute: true
+  },
+  {
     name: 'core',
     source: `import {coreDependencies, importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, coreDependencies);`,
@@ -41,7 +55,7 @@ const CASES = [
   },
   ...[
     ['isolation', 'isolateEquationDependencies', [], 193_000],
-    ['polynomial', 'polynomialSolveDependencies', [], 214_000],
+    ['polynomial', 'polynomialSolveDependencies', [], 216_000],
     ['trigonometric', 'trigonometricSolveDependencies', [], 190_000],
     ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 236_000],
     ['numeric', 'numericSolveDependencies', [], 186_000]
@@ -72,6 +86,7 @@ const CASES = [
 const rows = [];
 for (const testCase of CASES) {
   const result = await build({
+    absWorkingDir: root,
     stdin: {contents: testCase.source, resolveDir: root, loader: 'js'},
     bundle: true,
     minify: true,
@@ -95,6 +110,13 @@ for (const testCase of CASES) {
     output.length <= testCase.budget,
     `${testCase.name} bundle is ${output.length} bytes, over its ${testCase.budget}-byte budget`
   );
+  if (testCase.execute) {
+    execFileSync(process.execPath, ['--input-type=module', '-'], {
+      cwd: root,
+      input: output,
+      stdio: ['pipe', 'inherit', 'inherit']
+    });
+  }
   rows.push({
     group: testCase.name,
     modules: inputs.length,

@@ -14,9 +14,14 @@ try {
     ['pack', '--json', '--pack-destination', temporary],
     {cwd: root, encoding: 'utf8'}
   ));
-  const tarball = join(temporary, pack[0].filename);
+  const [artifact] = pack;
+  const tarball = join(temporary, artifact.filename);
   const consumer = join(temporary, 'consumer');
-  const packedPaths = pack[0].files.map((entry) => entry.path);
+  const packedPaths = artifact.files.map((entry) => entry.path);
+  const distBytes = artifact.files
+    .filter((entry) => entry.path.startsWith('dist/'))
+    .reduce((total, entry) => total + entry.size, 0);
+  console.log(`Package bytes: dist ${distBytes}, unpacked ${artifact.unpackedSize}, tarball ${artifact.size}`);
 
   for (const required of [
     'README.md',
@@ -46,6 +51,15 @@ try {
     assert.ok(packedPaths.includes(required), `Packed artifact omitted ${required}`);
   }
   assert.equal(packedPaths.some((path) => /^(src|test|scripts|\.github)\//.test(path)), false);
+  assert.equal(packedPaths.some((path) => path.startsWith('docs/roadmap/')), false);
+  for (const excluded of [
+    'docs/advanced-solving-plan.md',
+    'docs/implementation-plan.md',
+    'docs/mathematics-software.md',
+    'docs/symbolicjs-mathjs-native-symbolic-layer-plan.md'
+  ]) {
+    assert.ok(!packedPaths.includes(excluded), `Packed artifact included ${excluded}`);
+  }
 
   execFileSync('mkdir', ['-p', consumer]);
   writeFileSync(join(consumer, 'package.json'), JSON.stringify({
@@ -65,6 +79,16 @@ try {
   assert.deepEqual(packageJson.files, ['CHANGELOG.md', 'dist', 'docs']);
   assert.deepEqual(packageJson.dependencies ?? {}, {});
   assert.equal(packageJson.peerDependencies.mathjs, '>=15.2.0 <16');
+
+  const entryProbes = Object.keys(packageJson.exports).map((entry, index) => {
+    const specifier = packageJson.name + entry.slice(1);
+    return `export * as entry${index} from ${JSON.stringify(specifier)};`;
+  });
+  writeFileSync(join(consumer, 'entries.mts'), entryProbes.join('\n'));
+  execFileSync(process.execPath, [
+    join(root, 'node_modules/typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck', 'false',
+    '--module', 'NodeNext', '--target', 'ES2022', 'entries.mts'
+  ], {cwd: consumer, stdio: 'inherit'});
 
   const {all, create} = await import(
     pathToFileURL(join(consumer, 'node_modules/mathjs/lib/esm/index.js')).href
@@ -141,6 +165,18 @@ try {
   const solved = math.solveEquation('x*x - 1 =:= 0', 'x');
   assert.equal(solved.kind, 'finite');
   assert.equal(solved.solutions.length, 2);
+  const quadratic = math.parseEquation('x^2 =:= 4');
+  const revived = JSON.parse(JSON.stringify(quadratic), math.reviver);
+  assert.equal(revived.isEqualityNode, true);
+  for (const input of [quadratic, revived]) {
+    const result = math.solveEquation(input, 'x');
+    assert.equal(result.kind, 'finite');
+    const roots = result.solutions.map(({value}) => value.compile().evaluate());
+    assert.deepEqual(roots.sort((a, b) => a - b), [-2, 2]);
+  }
+  assert.deepEqual(math.solveEquation(equation, 'x', {limits: {inputNodes: 2}}), {
+    kind: 'limit', target: 'x', limit: 'input-nodes'
+  });
   const periodic = math.solveEquation('sin(x) =:= 0', 'x');
   assert.equal(periodic.kind, 'parametric');
   assert.equal(periodic.families.length, 1);
@@ -160,9 +196,6 @@ try {
     }),
     [[0, -1], [0, 1]]
   );
-  const restored = JSON.parse(JSON.stringify(equation), math.reviver);
-  assert.equal(restored.isEqualityNode, true);
-  assert.equal(math.solveEquation(restored, 'x').kind, 'finite');
   assert.deepEqual([...math.solveEquationForAll('x + y =:= 1').keys()], ['x', 'y']);
 
   // Subpath install groups, imported by package specifier through `exports`.
@@ -181,7 +214,14 @@ try {
     const core = importDependencies(create(all), coreDependencies);
     assert.equal(core.parseEquation('x =:= 1').isEqualityNode, true);
     assert.equal('solveEquation' in core, false);
+    assert.throws(() => core.symbolic.nodes.symbol(''), {
+      name: 'TypeError', stack: /node-builder\\.ts:\\d+:\\d+/
+    });
 
+    const base = importDependencies(create(all), solverBaseDependencies);
+    assert.deepEqual(base.solveEquation('x + 1 =:= 3', 'x'), {
+      kind: 'unsupported', target: 'x', reason: 'no-rule'
+    });
     const math = importDependencies(create(all), solverBaseDependencies, polynomialSolveDependencies);
     assert.equal(math.solveEquation('x^2 =:= 4', 'x').kind, 'finite');
     assert.equal(math.solveEquation('sin(x) =:= 0', 'x').kind, 'unsupported');
@@ -193,7 +233,7 @@ try {
     assert.equal(everything.importDependencies, importDependencies);
     assert.equal(Object.keys(everything.all).length, everything.symbolicjsFactories.length);
   `);
-  execFileSync('node', ['subpaths.mjs'], {cwd: consumer, stdio: 'pipe'});
+  execFileSync(process.execPath, ['--enable-source-maps', 'subpaths.mjs'], {cwd: consumer, stdio: 'pipe'});
 } finally {
   rmSync(temporary, {recursive: true, force: true});
 }

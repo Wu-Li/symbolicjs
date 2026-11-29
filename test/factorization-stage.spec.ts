@@ -14,6 +14,8 @@ const math = importsymbolicjs(create(all!));
 type Solver = (equation: unknown, target: string, options?: SolveOptions) => SolveResult;
 const polynomialSolve = (source: string, options?: SolveOptions, instance = math) =>
   (instance as unknown as {polynomialSolve: Solver}).polynomialSolve(instance.parseEquation(source), 'x', options);
+const compoundTrigonometric = (instance: typeof math) => (source: string) =>
+  (instance as unknown as {compoundTrigonometricSolve: Solver}).compoundTrigonometricSolve(instance.parseEquation(source), 'x');
 const solutionsOf = (result: SolveResult): readonly Solution[] => 'solutions' in result ? result.solutions : [];
 const printed = (result: SolveResult) => solutionsOf(result).map((solution) => solution.value.toString());
 const numeric = (result: SolveResult) => solutionsOf(result)
@@ -98,8 +100,8 @@ describe('the exact quadratic discriminant (review Q)', () => {
 
   it('decides an exactly negative discriminant as an exact contradiction', () => {
     expect(polynomialSolve('x^2 + x + 1 =:= 0').kind).toBe('contradiction');
-    // Until E2.4 factors over Q, this product is one quartic factor: numeric, partial.
-    expect(polynomialSolve('(x^2+1)*(x^2+x+1) =:= 0').kind).toBe('partial');
+    // One quartic factor until E2.4 factors over Q; its exact real-root count is 0 (E2.2b).
+    expect(polynomialSolve('(x^2+1)*(x^2+x+1) =:= 0').kind).toBe('contradiction');
     expect(polynomialSolve('(x-1)*(x^2+x+1) =:= 0')).toMatchObject({kind: 'finite', solutions: [{exact: true}]});
   });
 });
@@ -121,10 +123,8 @@ describe('composition and completeness (B3, R2, R3, R7)', () => {
     }
     expect(polynomialSolve('sqrt(2)*x^5 - x - 1 =:= 0')).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
     expect(polynomialSolve('x^6 + x + 1 =:= 0')).toMatchObject({kind: 'partial', solutions: [], reason: 'numeric-search-incomplete'});
-    expect(polynomialSolve('x^4 + 1 =:= 0')).toMatchObject({kind: 'partial', solutions: [], reason: 'numeric-search-incomplete'});
-    const cubic = polynomialSolve('x^3 - 3*x + 1 =:= 0');
-    expect(cubic).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
-    expect(solutionsOf(cubic)).toHaveLength(3);
+    // x^4 - x - 1 has no rational resolvent root: numeric, partial (E2.2b).
+    expect(polynomialSolve('x^4 - x - 1 =:= 0')).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
     expect(polynomialSolve('(x-1)^2*(x-1.0001)*(x^5-x-1) =:= 0', {domain: 'complex'}).kind).toBe('partial');
   });
 
@@ -157,11 +157,14 @@ describe('composition and completeness (B3, R2, R3, R7)', () => {
   });
 
   it('keeps an incomplete trigonometric auxiliary partial, never contradiction', () => {
-    // The auxiliary t^3 + t + 3 is irreducible over Q; its one real root is
-    // below -1 and lifts to nothing, but the numeric search is incomplete.
-    const result = math.solveEquation('sin(x)^3 + sin(x) + 3 =:= 0', 'x');
-    expect(result.kind).not.toBe('contradiction');
-    expect(math.solveEquation('sin(x)^3 + sin(x) + 3 =:= 0', 'x', {assumptions: ['y > 0']}).kind)
+    // The auxiliary t^5 + t + 3 has no rational root and is numeric; its one real
+    // root is below -1 and lifts to nothing, but the search is incomplete.
+    // (The degree-3 analogue t^3 + t + 3 is exact since E2.2b: an exact
+    // contradiction, since its one real root is below -1.)
+    expect(math.solveEquation('sin(x)^3 + sin(x) + 3 =:= 0', 'x').kind).toBe('contradiction');
+    const incomplete = (compoundTrigonometric(math)('sin(x)^5 + sin(x) + 3 =:= 0'));
+    expect(['partial', 'unsupported']).toContain(incomplete.kind);
+    expect(math.solveEquation('sin(x)^5 + sin(x) + 3 =:= 0', 'x', {assumptions: ['y > 0']}).kind)
       .not.toBe('contradiction');
   });
 });
@@ -216,7 +219,7 @@ describe('routes outside the stage and stage edges', () => {
     expect(polynomialSolve('sqrt(2)*x^40 + 1 =:= 0')).toEqual({kind: 'limit', target: 'x', limit: 'numeric-polynomial-degree'});
     expect(kinds('a*x^3 + 1 =:= 0', {domain: 'complex'})).toBe('unsupported');
     expect(kinds('a*x^4 + 1 =:= 0', {domain: 'complex'})).toBe('unsupported');
-  });
+  }, 30_000); // many solves, several through the numeric engine
 
   it('enforces branch and candidate budgets on exact complex quadratic factors', () => {
     expect(polynomialSolve('x^2 + 1 =:= 0', {domain: 'complex', limits: {branches: 1}}))

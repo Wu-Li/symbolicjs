@@ -316,8 +316,12 @@ by the rational root theorem, with its exact multiplicity. Each remaining
 square-free factor is then routed by domain and degree:
 
 - real domain: a quadratic factor to the quadratic formula, with the
-  discriminant's sign decided exactly; cubic and quartic factors to the cubic and
-  quartic owners; degree five and above to the numeric engine;
+  discriminant's sign decided exactly; a cubic factor to the exact `one-real` or
+  `three-real` construction, chosen by the exact sign of its discriminant; a
+  quartic factor to an exact real-root count (zero is an exact `contradiction`),
+  then the exact biquadratic or Ferrari construction when its resolvent has a
+  positive rational root, and otherwise the numeric engine; degree five and above
+  to the numeric engine;
 - complex domain: a quadratic factor to exact `re ± im*i` roots; degree three and
   above to the numeric engine.
 
@@ -338,10 +342,15 @@ answers, and with `diagnostics: true` a step with outcome
 `rational-root-search-skipped` records it. Exhausting `polynomialWork` returns
 `limit` with `polynomial-work`, never a partly deflated answer.
 
-Real cubic and quartic factors are currently solved numerically and are therefore
-`partial`; exact branch decisions for rational cubic and quartic factors are
-planned next. Factorization into irreducible factors of degree two and above is
-planned; until then only rational roots are split off.
+Every denominator of the target is decided exactly against each factor by a
+polynomial gcd, so a root that is a hole is rejected exactly. When the caller's
+`assumptions` constrain the target, cubic and quartic factors take the numeric
+engine instead (`partial`, with a diagnostics step
+`exact-route-declined-under-assumptions`), because assumptions are checked at an
+irrational root by its floating-point sign. A quartic whose resolvent has no
+rational root, such as `x^4 - x - 1`, stays numeric and `partial`. Factorization
+into irreducible factors of degree two and above is planned; until then only
+rational roots are split off.
 
 ## Bounded numeric fallback
 
