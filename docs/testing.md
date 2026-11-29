@@ -89,6 +89,9 @@ explicitly, with the reason. Re-baselines so far:
   (218.9 → 231.9 KB minified), the `algebra` group (153.7 KB) and the multivariate
   gcd lifted `all` to 285.6 KB; budgets are the measurement plus about 1–3%
   (`base + polynomial` 235 KB, `algebra` 157 KB, `all` 289 KB).
+- E3.1a: the registry derivative facets grew `core` by 4.0 KB (132.0 → 136.0 KB); `base + polynomial`
+  (241 KB), `base + compound-trigonometric` (262 KB), `algebra` (162 KB) and `all` (295 KB) were raised to
+  the measurement plus about 2–3%; the other rows keep their budgets.
 - E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
   214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
   216 KB, as the E2 risk register anticipated.
