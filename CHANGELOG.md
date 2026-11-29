@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-11-29
 
 - Solver results present exact numeric radicals and logarithms in reduced form,
   before verification and deduplication, at every candidate-producing site:

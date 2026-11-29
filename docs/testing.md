@@ -74,6 +74,9 @@ explicitly, with the reason. Re-baselines so far:
 - E1.2b: sign inference, the proof gate and the registry facets grew `core` by
   12.3 KB (106.6 → 118.9 KB minified). Every group was re-baselined to its new
   measurement plus about 12% (`core` 133 KB, `all` 236 KB).
+- E1 close (0.8.0): `refine` and exact radical presentation grew `core` to
+  131.9 KB; every group was re-baselined to its measurement plus about 12%
+  (`core` 148 KB, `all` 254 KB).
 
 ## When the suites run
 

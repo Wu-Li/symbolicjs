@@ -3,7 +3,7 @@
 **Survey rows:** "Powers, radicals, logarithms and exact simplification" (3 → 4) and
 "Elementary algebra, expression simplification and scalar equations" (3 → 4).
 **Release:** 0.8.0. **Depends on:** nothing.
-**Progress.** E1.0, E1.1, the E1.1 proof gate and E1.2a (sign facets, rechecked against the gate) and E1.2b (behaviour facets; bundle budgets re-baselined, see `docs/testing.md`) E1.3a and E1.3b (the `assumptions` option) E1.4 (`refine`) and E1.5 (exact radical presentation) landed on `roadmap`. The epic closes with the 0.8.0 release preparation. [Roadmap review](README.md#computational-principles-review)
+**Progress.** E1.0, E1.1, the E1.1 proof gate and E1.2a (sign facets, rechecked against the gate) and E1.2b (behaviour facets; bundle budgets re-baselined, see `docs/testing.md`) E1.3a and E1.3b (the `assumptions` option) E1.4 (`refine`) and E1.5 (exact radical presentation) landed on `roadmap`. Closed: version 0.8.0 prepared on the branch (unpublished until merged to `main`). [Roadmap review](README.md#computational-principles-review)
 
 ## Goal
 

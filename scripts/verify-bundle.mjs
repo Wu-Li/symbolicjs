@@ -30,21 +30,21 @@ const CASES = [
     source: `import {coreDependencies, importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, coreDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers],
-    budget: 133_000
+    budget: 148_000
   },
   {
     name: 'solver base',
     source: `import {importDependencies, solverBaseDependencies} from ${entry('entries/solve.js')};
       export default (math) => importDependencies(math, solverBaseDependencies);`,
     excludes: allSolvers,
-    budget: 161_000
+    budget: 179_000
   },
   ...[
-    ['isolation', 'isolateEquationDependencies', [], 176_000],
-    ['polynomial', 'polynomialSolveDependencies', [], 197_000],
-    ['trigonometric', 'trigonometricSolveDependencies', [], 172_000],
-    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 219_000],
-    ['numeric', 'numericSolveDependencies', [], 168_000]
+    ['isolation', 'isolateEquationDependencies', [], 193_000],
+    ['polynomial', 'polynomialSolveDependencies', [], 214_000],
+    ['trigonometric', 'trigonometricSolveDependencies', [], 190_000],
+    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 236_000],
+    ['numeric', 'numericSolveDependencies', [], 186_000]
   ].map(([name, collection, keep, budget]) => ({
     name: `base + ${name}`,
     source: `import {importDependencies, solverBaseDependencies} from ${entry('entries/solve.js')};
@@ -58,7 +58,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 236_000
+    budget: 254_000
   },
   {
     name: 'main entry, one helper',
