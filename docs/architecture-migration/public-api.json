@@ -54,6 +54,7 @@
     "equationSymbolsDependencies",
     "importDependencies",
     "importsymbolicjs",
+    "analysisDependencies",
     "inequalitiesDependencies",
     "instantiateFamilyDependencies",
     "isEqualityNode",
@@ -105,6 +106,11 @@
     "DifferentiateResult",
     "DomainOfLimits",
     "DomainOfOptions",
+    "AnalysisOptions",
+    "CriticalPoint",
+    "CriticalPointOrigin",
+    "CriticalPointClassification",
+    "CriticalPointsResult",
     "InequalityOptions",
     "InequalityResult",
     "EqualityNode",
@@ -233,6 +239,7 @@
       "strategy",
       "symbolicDependencies"
     ],
+    "./analysis": ["analysisDependencies"],
     "./inequalities": [
       "DOMAIN_OF_LIMIT_DEFAULTS",
       "EndpointBudgetError",

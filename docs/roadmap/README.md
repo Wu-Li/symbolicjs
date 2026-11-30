@@ -1,6 +1,6 @@
 # symbolicjs feature roadmap (after 0.7.0)
 
-**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is complete except the optional E2.6b (0.9.0 prepared on `roadmap`, unpublished); E3 (differentiation) is complete (0.10.0 prepared on `roadmap`, unpublished): E3.1a (facets and engine), E3.1b (formal `Derivative`, tidy step and public `differentiate`), E3.2 (higher-order, mixed and implicit derivatives) and E3.3 (vector calculus). E4 is in progress through E4.4. E2 work done: E2.1 (univariate core), E2.2 (square-free factorization and rational roots in the solver) and E2.2b (exact cubic and quartic branches), E2.7a (real-root isolation) and E2.7b (root enclosures) and E2.3 (factorization modulo p) and E2.4 (factorization over the rationals: internal core and solver integration) and E2.5 (public `expand`, `factor`, `cancel`, `together`, `apart`) are done; E2.6a (exact multivariate gcd and multivariate `cancel`/`together`) is done; the canonicalizer injection E2.6b is deferred (it is opt-in and no later epic depends on it). E5–E7 are planned.
+**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is complete except the optional E2.6b (0.9.0 prepared on `roadmap`, unpublished); E3 (differentiation) is complete (0.10.0 prepared on `roadmap`, unpublished): E3.1a (facets and engine), E3.1b (formal `Derivative`, tidy step and public `differentiate`), E3.2 (higher-order, mixed and implicit derivatives) and E3.3 (vector calculus). E4 is in progress through E4.5. E2 work done: E2.1 (univariate core), E2.2 (square-free factorization and rational roots in the solver) and E2.2b (exact cubic and quartic branches), E2.7a (real-root isolation) and E2.7b (root enclosures) and E2.3 (factorization modulo p) and E2.4 (factorization over the rationals: internal core and solver integration) and E2.5 (public `expand`, `factor`, `cancel`, `together`, `apart`) are done; E2.6a (exact multivariate gcd and multivariate `cancel`/`together`) is done; the canonicalizer injection E2.6b is deferred (it is opt-in and no later epic depends on it). E5–E7 are planned.
 
 ## Computational principles review
 
@@ -153,7 +153,7 @@ for one of three reasons:
    | `inequalities` | E4.1 algebraic and transcendental comparators, E4.2–E4.4 | `algebra` (through E4.4) |
    | `systems` | E5 `solveSystem` and `solveRecurrence` | `solve`, `algebra` |
    | `calculus` | E3 differentiation only | `core` |
-   | `analysis` | E4.5–E4.6, E6, E7 | `calculus`, `inequalities`, `algebra` |
+   | `analysis` | E4.5–E4.6, E6, E7 | `calculus`, `inequalities`, `algebra` via inequalities, isolated trigonometric solver for E4.5 |
 
    `calculus` and `analysis` are split so a derivatives-only user does not pull in
    `inequalities` and `algebra`.

@@ -52,6 +52,10 @@
       "types": "./dist/entries/solve.d.ts",
       "import": "./dist/entries/solve.js"
     },
+    "./analysis": {
+      "types": "./dist/entries/analysis.d.ts",
+      "import": "./dist/entries/analysis.js"
+    },
     "./algebra": {
       "types": "./dist/entries/algebra.d.ts",
       "import": "./dist/entries/algebra.js"

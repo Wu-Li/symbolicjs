@@ -39,6 +39,11 @@ export interface symbolicjsInstance extends MathJsInstance {
     expression: MathNode | string,
     options?: import('./core/refine.js').RefineOptions
   ): import('./core/refine.js').RefineResult;
+  criticalPoints(
+    expression: MathNode | string,
+    target: string,
+    options?: import('./real-analysis/evidence.js').AnalysisOptions
+  ): import('./real-analysis/critical.js').CriticalPointsResult;
   solveInequality(
     input: MathNode | string,
     target: string,

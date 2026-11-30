@@ -242,7 +242,10 @@ export function solveMonotone(
     if (domain.kind !== 'set') return domain;
     if (domain.value.isEmpty()) return truth(false);
     function evaluate(part: Formula<Comparison>): SetResult {
-      if (part.kind === 'comparison') return solveLeaf(part);
+      if (part.kind === 'comparison') {
+        if (structuralKey(part.left) === structuralKey(part.right)) return truth(admits(part.relation, 0));
+        return solveLeaf(part);
+      }
       const op = part.kind === 'and' ? 'intersect' : 'union';
       return part.children.map(evaluate).reduce((a, b) => combine(op, a, b));
     }

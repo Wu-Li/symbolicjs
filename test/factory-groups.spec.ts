@@ -11,6 +11,7 @@ import * as compound from '../src/entries/compound-trigonometric.js';
 import * as numeric from '../src/entries/numeric.js';
 import * as algebra from '../src/entries/algebra.js';
 import * as calculus from '../src/entries/calculus.js';
+import * as analysis from '../src/entries/analysis.js';
 import * as inequalities from '../src/entries/inequalities.js';
 import type {SymbolicDependencies} from '../src/index.js';
 
@@ -45,7 +46,8 @@ describe('install groups', () => {
       ...SOLVERS.flatMap(([, collection]) => names(collection)),
       ...names(algebra.algebraDependencies),
       ...names(calculus.calculusDependencies),
-      ...names(inequalities.inequalitiesDependencies)
+      ...names(inequalities.inequalitiesDependencies),
+      ...names(analysis.analysisDependencies)
     ])].sort());
     expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
@@ -55,7 +57,7 @@ describe('install groups', () => {
   });
 
   it('re-exports every subpath entry from the main entry', () => {
-    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus, inequalities]) {
+    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus, inequalities, analysis]) {
       for (const [name, value] of Object.entries(entry)) {
         expect((everything as Record<string, unknown>)[name], name).toBe(value);
       }
@@ -95,6 +97,16 @@ describe('install groups', () => {
     expect(names(inequalities.inequalitiesDependencies)).toEqual(expect.arrayContaining(['realSetEndpoints', 'domainOf', 'solveInequality', 'expand', 'symbolic']));
     expect(has(math, 'domainOf')).toBe(true);
     expect(has(math, 'solveInequality')).toBe(true);
+  });
+
+  it('installs critical points without the solver dispatcher or numeric strategy', () => {
+    const math = fresh();
+    importDependencies(math, analysis.analysisDependencies);
+    for (const name of ['criticalPoints', 'differentiate', 'solveInequality', 'trigonometricSolve']) expect(has(math, name), name).toBe(true);
+    for (const name of ['solveEquation', 'numericSolve']) expect(has(math, name), name).toBe(false);
+    const calculusOnly = fresh();
+    importDependencies(calculusOnly, calculus.calculusDependencies);
+    expect(has(calculusOnly, 'criticalPoints')).toBe(false);
   });
 
   it('installs the core group alone', () => {

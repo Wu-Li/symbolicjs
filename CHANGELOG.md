@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `criticalPoints` in `symbolicjs/analysis` classifies exact stationary points and included domain boundaries, retains stationary
+  intervals, and reports unresolved regions and supported periodic families.
+
 - `solveInequality` in `symbolicjs/inequalities` solves real polynomial and rational comparisons, chains and Boolean combinations.
   Exact sign charts preserve the original domain, including cancelled denominator holes.
 - Inequality solving also supports monotone inverses, range clamping, absolute-value and sign splits where the preimages have exact

@@ -248,8 +248,8 @@ function run(input: MathNode | string, target: string, options: InequalityOption
 }
 
 export function solveInequalityWith(host: DomainOfHost) {
-  return (input: MathNode | string, target: string, options: InequalityOptions = {}): InequalityResult => {
-    const counter = new CountingWork(validateDomainOptions(options));
+  return (input: MathNode | string, target: string, options: InequalityOptions = {}, shared?: CountingWork): InequalityResult => {
+    const counter = shared ?? new CountingWork(validateDomainOptions(options));
     const node = typeof input === 'string' ? host.nodes.parse(input) : input;
     const rational = run(node, target, options, host, counter);
     if (rational.kind !== 'unsupported' || rational.reason !== 'unsupported-function') return rational;
@@ -262,5 +262,7 @@ export function solveInequalityWith(host: DomainOfHost) {
   };
 }
 
-export const createSolveInequality = customFactory('solveInequality', ['symbolic'], (dependencies) =>
-  solveInequalityWith((dependencies as {symbolic: DomainOfHost}).symbolic));
+export const createSolveInequality = customFactory('solveInequality', ['symbolic'], (dependencies) => {
+  const solve = solveInequalityWith((dependencies as {symbolic: DomainOfHost}).symbolic);
+  return (input: MathNode | string, target: string, options?: InequalityOptions): InequalityResult => solve(input, target, options);
+});

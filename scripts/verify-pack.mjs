@@ -212,6 +212,7 @@ try {
     import {compoundTrigonometricSolveDependencies} from 'symbolicjs/solvers/compound-trigonometric';
     import {numericSolveDependencies} from 'symbolicjs/solvers/numeric';
     import {calculusDependencies} from 'symbolicjs/calculus';
+    import {analysisDependencies} from 'symbolicjs/analysis';
     import {algebraicRoot, inequalitiesDependencies, transcendentalConstant} from 'symbolicjs/inequalities';
     import * as everything from 'symbolicjs';
 
@@ -250,6 +251,12 @@ try {
     assert.equal(field.value.type, 'ArrayNode');
     assert.equal(calculus.gradient('x^2*y', ['x', 'y']).value.items.length, 2);
     assert.equal('solveEquation' in calculus, false);
+    assert.equal('criticalPoints' in calculus, false);
+    const analysis = importDependencies(create(all), analysisDependencies);
+    const critical = analysis.criticalPoints('abs(x)', 'x');
+    assert.equal(critical.kind, 'points');
+    assert.equal(critical.points[0].classification, 'minimum');
+    assert.equal(analysis.criticalPoints('sin(x)', 'x').kind, 'partial');
     const sets = importDependencies(create(all), inequalitiesDependencies);
     const root = algebraicRoot([-2, 0, 1], {index: 1});
     assert.equal(root.toString(), 'root(x^2 - 2, 1)≈1.414214');

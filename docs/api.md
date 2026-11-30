@@ -616,6 +616,31 @@ Monotonicity can also reduce two calls to the same function to a comparison of t
 If the required endpoint lacks a certified representation, the result is `unsupported`.
 The solver keeps the original domain through range clamping, inversion and sign splits.
 
+## Critical points
+
+Install `analysisDependencies` from `symbolicjs/analysis` or use the full install.
+`math.criticalPoints('x^3 - 3*x', 'x')` finds a local maximum at −1 and a local minimum at 1.
+The analysis group includes the isolated trigonometric solver for periodic stationary families.
+
+A `points` result lists exact endpoints with their origins and classifications.
+The origins are `stationary`, `derivative-unestablished` and `boundary`. A boundary
+takes precedence when a point has multiple origins. Minima and maxima are strict
+local extrema on the original real domain restricted by the optional `interval`.
+A certified sign change and continuity establish the classification. A singleton
+or locally constant side may yield `unknown`. Nondegenerate zero sets of the
+established derivative appear in `stationaryIntervals`.
+
+A `partial` result retains the same fields and reports `unresolvedStationarity`,
+`classificationIncomplete` and any exact periodic `families`. Family support covers
+bare default sine and cosine derivatives on the whole real line. A point whose
+derivative was unestablished may still be a certified extremum, as with `abs(x)`
+at zero. For endpoint serialization, wrap the endpoint in a singleton `RealSet`.
+
+`AnalysisOptions` accepts the same assumptions, conditions, diagnostics and
+interval as real inequalities. `limits.work` covers domain and sign evidence and
+endpoint comparisons. `limits.differentiateSteps` and `limits.refineSteps`
+control derivative construction and refinement.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both
