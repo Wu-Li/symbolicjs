@@ -26,6 +26,7 @@ export type ConditionsMode = 'generic' | 'all';
 
 /** A parameter case the result does not cover, such as m = 0 for F = m*a. */
 export interface ExcludedCase {
+  readonly specialization?: MathNode;
   readonly conditions: readonly Condition[];
 }
 

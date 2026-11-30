@@ -449,6 +449,34 @@ not generators (`non-rational-coefficients`), so `(x^2-2)/(x-sqrt(2))` is not ca
 `ALGEBRA_OPERATION_LIMIT_DEFAULTS` exports these defaults. `factor` and `apart` have no
 fallback: a limit is returned, never a partial factorization.
 
+## Exact matrix algebra
+
+The algebra install adds `determinant`, `inverse`, `rref`, `rank` and `nullspace`.
+They accept rectangular nested arrays, MathJS matrices, or an `ArrayNode`.
+Entries can be numbers, exact configured numeric values, nodes or expression
+strings. Arithmetic supports exact rationals and rational functions of real
+parameters. Parsed number literals use their stored values. Use BigNumber or
+a string expression over safe integers when a Number literal would round.
+
+For example, `math.inverse([[1, 2], [3, 4]])` returns an `expression` whose
+`ArrayNode` represents `[[-2, 1], [3/2, -1/2]]`. RREF returns an additional
+`pivots` array of zero-based column indices. Nullspace returns basis vectors
+as rows. Rank returns `kind: 'value'` with an integer value. The empty square
+matrix has determinant one and rank zero.
+
+Matrix results preserve the original denominator conditions. The generic rank
+of `[[1, 0], [0, 'a']]` is two under `a ≠ 0`. An assumption of `a == 0`
+specializes the original entries and gives rank one. In `conditions: 'all'`,
+the generic result includes the applicable condition and a zero-case
+`excluded` record. An unresolved pivot under residual assumptions gives
+`partial` with a certified rank lower bound. An inverse requires the exact
+determinant to be nonzero.
+
+`MatrixOptions` accepts `assumptions`, `conditions`, `diagnostics` and
+`limits` for rows, columns, variables, degree and work. Limits cover parsing,
+elimination and verification. Invalid shapes throw, while unsupported entries,
+a singular inverse and resource exhaustion return typed outcomes.
+
 ## Calculus: differentiation
 
 Install with `symbolicjs/calculus` (`calculusDependencies`, also part of `all`). The group needs only the core

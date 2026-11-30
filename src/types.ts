@@ -1,3 +1,4 @@
+import type {MatrixInput, MatrixOptions, MatrixResult, RankResult, RrefResult} from './algebra/matrix.js';
 import type {MathJsInstance, MathNode, NodeCtor} from 'mathjs';
 import type {SymbolicContext} from './core/symbolic-context.js';
 import type {
@@ -59,6 +60,11 @@ export interface symbolicjsInstance extends MathJsInstance {
     target: string,
     options?: import('./inequalities/solve-inequality.js').InequalityOptions
   ): import('./inequalities/solve-inequality.js').InequalityResult;
+  determinant(input: MatrixInput, options?: MatrixOptions): MatrixResult;
+  inverse(input: MatrixInput, options?: MatrixOptions): MatrixResult;
+  nullspace(input: MatrixInput, options?: MatrixOptions): MatrixResult;
+  rank(input: MatrixInput, options?: MatrixOptions): RankResult;
+  rref(input: MatrixInput, options?: MatrixOptions): RrefResult;
   equationSymbols(equation: EqualityNode): readonly string[];
   readonly symbolic: SymbolicContext;
   readonly symbolicKernel: SymbolicKernel;

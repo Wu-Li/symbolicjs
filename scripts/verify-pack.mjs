@@ -211,6 +211,7 @@ try {
     import {trigonometricSolveDependencies} from 'symbolicjs/solvers/trigonometric';
     import {compoundTrigonometricSolveDependencies} from 'symbolicjs/solvers/compound-trigonometric';
     import {numericSolveDependencies} from 'symbolicjs/solvers/numeric';
+    import {algebraDependencies} from 'symbolicjs/algebra';
     import {calculusDependencies} from 'symbolicjs/calculus';
     import {analysisDependencies} from 'symbolicjs/analysis';
     import {algebraicRoot, inequalitiesDependencies, transcendentalConstant} from 'symbolicjs/inequalities';
@@ -235,7 +236,14 @@ try {
     importDependencies(math, isolateEquationDependencies, compoundTrigonometricSolveDependencies,
       numericSolveDependencies);
     assert.equal(math.solveEquation('x + 1 =:= 3', 'x').kind, 'finite');
+    const algebra = importDependencies(create(all), algebraDependencies);
+    const matrix = algebra.inverse([[1, 2], [3, 4]]);
+    assert.equal(matrix.kind, 'expression');
+    assert.equal(matrix.value.toString(), '[[-2, 1], [3 / 2, -1 / 2]]');
+    assert.equal(algebra.rank([[1, 0], [0, 'a']], {assumptions: ['a==0']}).value, 1);
+    assert.equal('solveEquation' in algebra, false);
     const calculus = importDependencies(create(all), calculusDependencies);
+    assert.equal('rank' in calculus, false);
     assert.equal('differentiate' in core, false);
     const derivative = calculus.differentiate('x^3', 'x');
     assert.equal(derivative.kind, 'expression');

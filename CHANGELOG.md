@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Exact `determinant`, `inverse`, `rref`, `rank` and `nullspace` in `symbolicjs/algebra` support rational matrices and rational functions
+  of parameters. Results retain denominator restrictions and disclose conditional pivot branches.
+
 ## 0.11.0 - 2026-11-30
 
 - `monotonicity` and `convexity` in `symbolicjs/analysis` derive certified intervals from first and second derivative signs and report

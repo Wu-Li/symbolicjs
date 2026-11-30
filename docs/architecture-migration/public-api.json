@@ -3,6 +3,7 @@
   "baselineCommit": "f37f1636689c382cc514d29cc168d0aa010baee7",
   "valueExports": [
     "ALGEBRA_OPERATION_LIMIT_DEFAULTS",
+    "MATRIX_LIMIT_DEFAULTS",
     "CIRCULAR_FUNCTIONS",
     "CompoundTrigonometricEngine",
     "DEFAULT_SOLVER_LIMITS",
@@ -114,6 +115,14 @@
     "ConvexityResult",
     "IntervalsResult",
     "MonotonicityResult",
+    "MatrixEntry",
+    "MatrixInput",
+    "MatrixLimits",
+    "MatrixOptions",
+    "MatrixPartial",
+    "MatrixResult",
+    "RankResult",
+    "RrefResult",
     "InequalityOptions",
     "InequalityResult",
     "EqualityNode",
@@ -209,6 +218,7 @@
   "subpathExports": {
     "./algebra": [
       "ALGEBRA_OPERATION_LIMIT_DEFAULTS",
+      "MATRIX_LIMIT_DEFAULTS",
       "algebraDependencies"
     ],
     "./calculus": [

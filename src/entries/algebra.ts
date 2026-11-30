@@ -9,3 +9,8 @@ export type {
   AlgebraOperationReason,
   AlgebraOperationResult
 } from '../algebra/operations.js';
+
+export {MATRIX_LIMIT_DEFAULTS} from '../algebra/matrix.js';
+export type {
+  MatrixEntry, MatrixInput, MatrixLimits, MatrixOptions, MatrixPartial, MatrixResult, RankResult, RrefResult
+} from '../algebra/matrix.js';

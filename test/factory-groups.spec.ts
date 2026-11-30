@@ -67,10 +67,10 @@ describe('install groups', () => {
   it('installs the algebra group alone, without solvers', () => {
     const math = fresh();
     importDependencies(math, algebra.algebraDependencies);
-    for (const name of ['expand', 'factor', 'cancel', 'together', 'apart', 'symbolic']) expect(has(math, name), name).toBe(true);
+    for (const name of ['expand', 'factor', 'cancel', 'together', 'apart', 'symbolic', 'determinant', 'inverse', 'rref', 'rank', 'nullspace']) expect(has(math, name), name).toBe(true);
     expect(has(math, 'solveEquation')).toBe(false);
     expect(has(math, 'polynomialSolve')).toBe(false);
-    expect(names(algebra.algebraDependencies)).toEqual(['apart', 'cancel', 'expand', 'factor', 'symbolic', 'together', 'EqualityNode'].sort());
+    expect(names(algebra.algebraDependencies)).toEqual(['apart', 'cancel', 'determinant', 'expand', 'factor', 'inverse', 'nullspace', 'rank', 'rref', 'symbolic', 'together', 'EqualityNode'].sort());
   });
 
   it('installs the calculus group alone, without solvers or algebra operations', () => {

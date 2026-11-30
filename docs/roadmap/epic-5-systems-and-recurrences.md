@@ -7,7 +7,7 @@
   constant-coefficient only)
 - As a by-product: "Vector spaces, bases, kernels and images"
 
-**Review:** architect review 1 adopted. The binding *Review decisions* below override the chapter text where they differ.
+**Review:** architect review 1 adopted. Binding decisions are recorded with their owning chapters.
 **Release:** 0.12.0. **Depends on:** E2 (univariate core and gcd, rational
 functions). Runs after E4.
 
@@ -40,9 +40,9 @@ and `algebra`.
 
 | Name | Returns |
 |---|---|
-| `rref(matrix, options?)` | `ExpressionResult` with matrix-valued `value` and `pivots` on success |
-| `rank(matrix, options?)` | `{kind: 'value', value: number, conditions, assumed?}` |
-| `nullspace(matrix, options?)` | `ExpressionResult` with an `ArrayNode` of basis vectors |
+| `rref(matrix, options?)` | `RrefResult` with matrix-valued `value` and `pivots` on success |
+| `rank(matrix, options?)` | `RankResult` with integer `value` on success |
+| `nullspace(matrix, options?)` | `MatrixResult` with an `ArrayNode` of basis vectors |
 | `determinant(matrix, options?)` | `ExpressionResult` with the exact determinant |
 | `inverse(matrix, options?)` | `ExpressionResult` with the exact matrix under `nonzero(determinant)` |
 | `solveSystem(equations, targets, options?)` | `SystemResult` |
@@ -74,21 +74,36 @@ hygienically, as integer parameters are.
 Without initial values, the closed form contains constants `C0…`, which are
 reported as parameters.
 
+**Placement:** the matrix functions go in `algebra`. `solveSystem` and
+`solveRecurrence` go in a new top-level `symbolicjs/systems` group (depending on
+`solve` and `algebra`), with an internal strategy list. They are not
+`solveEquation` strategies under `solvers/`.
+
+**Name collisions (cross-cutting, fixed early as E1.0):**
+- `importDependencies` skips only names it installed itself, and throws on any
+  other collision.
+- Before each release, the collision test runs against the latest MathJS 15.x.
+
+**Input validation.** `solveSystem` is real-domain only. Ragged matrices, duplicate targets and zero equations throw a TypeError.
+
 ## Chapters
 
 ### E5.1 Fraction-free elimination
 
-- Bareiss elimination over entries that are rational functions of the parameters,
-  using E2's gcd to keep entries reduced. Exact rationals for numeric entries.
-- Pivot choice:
-  - a pivot proven nonzero (sign facts, E1) is used directly;
-  - an unproven pivot qualifies for generic disclosure only under the parameter
-    rule in decision 2. Carry remaining cases explicitly.
-- `rref`, `rank`, `nullspace`, `determinant` and `inverse`.
-- Tests:
-  - exact identities on rational matrices, including A·inverse(A) = I wherever the inverse is defined;
-  - the symbolic 2×2 inverse with `nonzero(a*d - b*c)`;
-  - rank of diag(1, a) is two under a ≠ 0 and one at a = 0. The fixed first pivot alone cannot certify rank one.
+Implement rref, rank, nullspace, determinant and inverse in symbolicjs/algebra and full install. This is the first E5 chapter. The public result clauses in this chapter apply to exact matrix operations. No linear-system dispatcher or numerical linear algebra in this chapter.
+
+- Principles 1, 2, 4, 5, 8. Read rectangular nested arrays, MathJS ArrayNode arrays or MathJS Matrix values. Read a configured instance's finite number, bigint, Fraction, BigNumber, expression node and expression string entries exactly, using the shared exact literal reader and sparse multivariate primitives. Accept expressions formed by +, -, *, / and exact integer powers of free real parameters. No opaque function atoms or configured approximate named constants. An assumption equating one parameter with an exact rational may specialize every entry before reading; otherwise ask strict predicate queries on polynomial numerators when considering a pivot. A rational reader owner holds reduced Q(parameters) pairs and original divisor guards, using existing multivariate gcd/exactDivide and cross-product identities. Bound dimensions, variables, degree, coefficients and weighted work before arithmetic. Test large exact decimals, rational nested denominator holes, rounded-but-nonintegral exponents and zero denominator specializations.
+- Principles 1, 3, 4, 5. Clear each input row's polynomial denominators with a bounded product on the original domain and use fraction-free Bareiss elimination. Use a nonzero known numeric pivot first, then a certified symbolic pivot and then a generic eligible pivot. Use deterministic row tie breaks and preserve sign of row swaps. For a square matrix, the signed final Bareiss pivot gives the determinant after correction by the product of the original row scales. A missing pivot proves the formal determinant is zero. Determinant should avoid any symbolic nonzero assumption that is merely an algorithmic pivot, using exact polynomial Bareiss divisions with nonzero polynomials in the fraction field and its fraction-free polynomial identity, valid on all original denominator guards. For rref/nullspace/rank use sufficient conditions on the chosen pivot branch and certify both rank bounds, including the exactly zero trailing block. Zero assumptions observed under the caller's specialization must apply to the input as a whole; avoid replacing a single intermediate Bareiss entry under a parameter fact without preserving the polynomial identity. Use bounded Q(parameters) row reduction for selected branch cases when sparse fraction-free division is inconclusive on specialized facts, or return partial. Include rank of diag(1,a) with a=0, a≠0, and unconstrained; include order/permutation and rectangular rank-zero examples.
+- Principles 1, 4, 7. For row-cleared P=D·A, inverse uses adj(P)·D/det(P), with exact confirmation that the resulting denominators divide det(P) and the original divisor conditions remain intact. Verify the identity A*inverse(A)=I over exact rational-function cross products. For singular matrices return a typed singular outcome unsupported with reason, consistent with ExpressionResult; never emit inverse division by an identically zero polynomial. For rref and nullspace verify row-equivalence evidence and independent exact residuals. For rank, verify a pivot minor lower bound and the justified trailing-zero upper bound. A budget stop is a limit, not a singular claim. Worked numeric case A=[[1,2],[3,4]] has determinant -2 and exact inverse [[-2,1],[3/2,-1/2]], checked by multiplication. Worked symbolic case diag(1,a) has rank 2 under nonzero(a); exact specialization a=0 yields rank 1.
+- Principles 1, 3, 4, 7. Preserve all original denominator guards and validate assumptions. Generic eligible nonzero conditions can move to assumed. All mode keeps conditions and discloses the zero case with a specialization node in excluded metadata. For a non-generic unresolved pivot provide a separate MatrixPartial result with verified branch data if available, unresolved conditions/excluded cases and the reason; do not broaden the shared ExpressionResult union for other operations. An unproved pivot under residual algebraic equality assumptions remains partial because the caller’s parameter locus can lie entirely in its zero set. A generalized branch uses a witnessed proof or returns partial. On representation-preserving row permutations, compare certified rank, nullspace, RREF and determinant sign with original inputs. Add independent rational fixtures by constructing full-rank, deficient, swapped and denominator-bearing matrices, plus a symbolic 2x2 inverse with only the determinant condition.
+- Principles 2, 4, 6, 7, 8. Use a private generic arithmetic/elimination owner that E5.2 can use to reduce an augmented matrix without restating policies. Return frozen outcomes and MathJS ArrayNode values, rref pivots, named rank result, and existing options with explicit limits. Do not mutate matrix entries or assumptions. Add factories to algebraDependencies, public signatures, package manifests, docs, changelog and conformance evidence. Verify full/group install parity, revived ArrayNodes, limits/retry, collision, package contents, bundle ceilings and full commit gate.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed
+`a24a3059c1c7` and returned revise, then proceed with the exact folds. The
+final-pivot determinant, row-scaled adjugate, minor and trailing-block rank
+witnesses, exact whole-input parameter specialization, and explicit residual
+equality cases implement these folds. The accepted input grammar keeps original
+denominator conditions and interprets numeric literals as exact stored values.
 
 ### E5.2 Linear systems
 
@@ -102,6 +117,12 @@ reported as parameters.
 - Each solution is verified by substituting into every equation (shared verifier).
 - Tests: a 3×3 unique system, an underdetermined line, an inconsistent system, and
   a symbolic 2×2 with an excluded determinant case.
+
+**Continuous parameters:**
+- Names are hygienic (avoiding targets, free symbols and namespace names) and
+  deterministic.
+- Permuting the targets may change the parametrization but not the solution set.
+  Documented.
 
 ### E5.3 Nonlinear systems by triangular substitution
 
@@ -123,6 +144,19 @@ reported as parameters.
   - an exponential and linear pair;
   - an inconsistent nonlinear pair.
 
+**Triangular substitution: an exclusion involving a target is a branch, never an
+assumption.**
+- A condition or excluded case that mentions a target is never generic.
+- Its zero case becomes its own branch, substituted into the remaining equations
+  within the branch budget. `x*y = 0, x + y = 1` keeps (1, 0).
+- **Completeness** requires that every isolation step was complete, every
+  univariate remainder solve was complete, and every branch was explored.
+  Otherwise the result is `partial`.
+- The definedness conditions of isolated expressions are carried through
+  substitution, and final verification in all the original equations stays
+  mandatory.
+- Positive-dimensional nonlinear remainders give `unsupported`.
+
 ### E5.4 Resultant elimination for two equations
 
 - The Sylvester resultant of two polynomials in the eliminated variable, computed
@@ -131,6 +165,22 @@ reported as parameters.
   candidates, which are back-substituted and verified.
 - `resultant(p, q, variable)` is internal only in this epic.
 - Tests: two conics, and spurious resultant roots rejected by verification.
+
+**Resultants:**
+- **Res ≡ 0** (a shared factor) gives `unsupported`.
+- **Extraneous roots** are removed only on proof that the original real system
+  fails. A degree drop at a specialized x is a reason to inspect both equations.
+- **Completeness** needs both univariate solves to be complete and every candidate
+  pair to be decided. An inconclusive pair makes the result `partial`; record the unresolved
+  branch separately from verified solutions.
+- Specialize both equations at x₀. Solve a nonzero specialized polynomial
+  and verify in both originals. If one vanishes identically, solve the
+  other; if both vanish, retain the unresolved family using the existing
+  positive-dimensional outcome. Test p = x·y and q = y−1 in both orders.
+- There is no exact gcd over ℚ(x₀), since that is algebraic-number arithmetic.
+- An approximate x₀ gives only approximate candidates. Numerical residuals
+  cannot certify that every pair has been found or that a branch is empty.
+  Preserve the upstream numeric scope and incomplete status.
 
 ### E5.5 Linear constant-coefficient recurrences
 
@@ -150,6 +200,19 @@ reported as parameters.
   symbolically, and the first terms match the initial values exactly.
 - Tests: Fibonacci (Binet form), `a(n+1) = 2*a(n) + 1`, a repeated root, and
   forcing `n*2^n`.
+
+**Recurrences:**
+- **Correctness by construction:** a certificate (characteristic roots with
+  multiplicity, and the exact particular solution) plus an exact check of the
+  first k terms. Uniqueness for order k makes that sufficient.
+- An inconclusive initial-term check gives `unsupported`. Checking further terms
+  is only a falsification test.
+- The result records `index: {name, domain: 'integer', from}`.
+- **Complex roots:** θ is given exactly through `acos`/`atan`, and the basis is
+  `n^j ρ^n cos(nθ)` and `n^j ρ^n sin(nθ)` with multiplicity.
+- Irreducible characteristic factors of degree ≥ 5 give `unsupported`.
+- **Resonant forcing** multiplies by n^m (test: `a(n+1) = 2*a(n) + 2^n`).
+- When supplied, the initial-value keys must be k consecutive integers; otherwise a `TypeError`.
 
 ## Verification and release
 
@@ -172,87 +235,3 @@ reported as parameters.
   candidate is returned as `finite`.
 - **Continuous parameters are a new concept.** Keep them a distinct type from the
   integer parameters of trigonometric families.
-
-## Review decisions (binding)
-
-1. **Triangular substitution: an exclusion involving a target is a branch, never an
-   assumption.**
-   - A condition or excluded case that mentions a target is never generic.
-   - Its zero case becomes its own branch, substituted into the remaining equations
-     within the branch budget. `x*y = 0, x + y = 1` keeps (1, 0).
-   - **Completeness** requires that every isolation step was complete, every
-     univariate remainder solve was complete, and every branch was explored.
-     Otherwise the result is `partial`.
-   - The definedness conditions of isolated expressions are carried through
-     substitution, and final verification in all the original equations stays
-     mandatory.
-   - Positive-dimensional nonlinear remainders give `unsupported`.
-2. **Pivots:**
-   - A symbolic pivot is generic only under `isGenericCondition`, after E1.5
-     normalization. Any other unproven pivot becomes an excluded case, and the result
-     is `partial` in either mode. Atoms are not assumed independent: with
-     `s = sqrt(a)`, `s^2 - a` is identically zero.
-   - Conditions come from the result, not the pivot trail:
-     - **nonsingular square systems:** the definedness of the solution values plus
-       `nonzero(det)`;
-     - **rank r:** a nonzero minor of order r proves a lower bound. Certify the
-       upper bound too, e.g. by exact elimination with a proven zero trailing
-       block. Intersect the hypotheses of both certificates. Use the trivial
-       dimension bounds where applicable, including rank zero.
-   - Pivots proven nonzero (numeric first) are preferred.
-   - `identity` and `contradiction` system results carry `assumed?` and `excluded?`:
-     `x + y = 1, x + y = a` is a contradiction only for a ≠ 1.
-3. **Shapes:**
-   - `determinant`, `inverse`, `rref` and `nullspace` return the shared
-     `ExpressionResult`, with matrices and vectors as `ArrayNode` values. `rref` adds
-     `pivots`. A successful `rank` result has kind `value` and an integer value.
-   - There is no `toMatrix`. Each operation has `unsupported` (for example a
-     non-square input) and `limit` cases.
-   - `RecurrenceResult` uses `value`.
-   - `SystemResult` families carry `verification`, and every kind that carries a
-     solution set has `assumed?`.
-   - **Roadmap amendment:** the shared `ExpressionResult` gains
-     `excluded?: readonly ExcludedCase[]`, present only in `'all'` mode.
-4. **Resultants:**
-   - **Res ≡ 0** (a shared factor) gives `unsupported`.
-   - **Extraneous roots** are removed only on proof that the original real system
-     fails. A degree drop at a specialized x is a reason to inspect both equations.
-   - **Completeness** needs both univariate solves to be complete and every candidate
-     pair to be decided. An inconclusive pair makes the result `partial`; record the unresolved
-     branch separately from verified solutions.
-   - Specialize both equations at x₀. Solve a nonzero specialized polynomial
-     and verify in both originals. If one vanishes identically, solve the
-     other; if both vanish, retain the unresolved family using the existing
-     positive-dimensional outcome. Test p = x·y and q = y−1 in both orders.
-   - There is no exact gcd over ℚ(x₀), since that is algebraic-number arithmetic.
-   - An approximate x₀ gives only approximate candidates. Numerical residuals
-     cannot certify that every pair has been found or that a branch is empty.
-     Preserve the upstream numeric scope and incomplete status.
-5. **Recurrences:**
-   - **Correctness by construction:** a certificate (characteristic roots with
-     multiplicity, and the exact particular solution) plus an exact check of the
-     first k terms. Uniqueness for order k makes that sufficient.
-   - An inconclusive initial-term check gives `unsupported`. Checking further terms
-     is only a falsification test.
-   - The result records `index: {name, domain: 'integer', from}`.
-   - **Complex roots:** θ is given exactly through `acos`/`atan`, and the basis is
-     `n^j ρ^n cos(nθ)` and `n^j ρ^n sin(nθ)` with multiplicity.
-   - Irreducible characteristic factors of degree ≥ 5 give `unsupported`.
-   - **Resonant forcing** multiplies by n^m (test: `a(n+1) = 2*a(n) + 2^n`).
-   - When supplied, the initial-value keys must be k consecutive integers; otherwise a `TypeError`.
-6. **Placement:** the matrix functions go in `algebra`. `solveSystem` and
-   `solveRecurrence` go in a new top-level `symbolicjs/systems` group (depending on
-   `solve` and `algebra`), with an internal strategy list. They are not
-   `solveEquation` strategies under `solvers/`.
-7. **Name collisions (cross-cutting, fixed early as E1.0):**
-   - `importDependencies` skips only names it installed itself, and throws on any
-     other collision.
-   - Before each release, the collision test runs against the latest MathJS 15.x.
-8. **Continuous parameters:**
-   - Names are hygienic (avoiding targets, free symbols and namespace names) and
-     deterministic.
-   - Permuting the targets may change the parametrization but not the solution set.
-     Documented.
-
-**Minor:** `solveSystem` is real-domain only. Malformed input throws a `TypeError`:
-ragged matrices, duplicate targets, and an equation count of zero.
