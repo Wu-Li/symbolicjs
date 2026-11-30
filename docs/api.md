@@ -772,6 +772,13 @@ Logarithmic terms retain their `logPower`, including positive log powers at
 the requested exponent cutoff. An expansion at a hole certifies the relevant
 punctured neighborhood and leaves the input's original domain intact.
 
+At `Infinity` use `t = 1/x`, and at `-Infinity` use `t = -1/x`. In both cases
+the expansion approaches zero through positive `t`, and its remainder order
+refers to that coordinate. The accessible direction is left at positive
+infinity and right at negative infinity. The default uses the accessible side.
+An explicit request for the other side gives `unsupported` with reason
+`inaccessible-direction`.
+
 An undecided branch gives `unsupported`. A work or order bound gives `limit`.
 
 ## Limits

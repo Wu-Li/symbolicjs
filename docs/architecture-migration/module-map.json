@@ -24,6 +24,7 @@
     {"path":"src/inequalities/domain.ts","currentRole":"domainOf: allowlist walk, obligation reduction and one sign chart","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/limits.ts","currentRole":"certified domain-relative finite and infinite limits with composition and oscillation","targetLayer":"analysis.limits","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/growth.ts","currentRole":"exact dominance of certified exponential, power and logarithmic factors","targetLayer":"analysis.limits","migrationChapter":14,"action":"new"},
+    {"path":"src/real-analysis/reciprocal-chart.ts","currentRole":"exact reciprocal expansion coordinates and local-scope condition checks","targetLayer":"analysis.limits","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/singularities.ts","currentRole":"original-domain endpoint enumeration and certified real singularity classification","targetLayer":"analysis.singularities","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/taylor.ts","currentRole":"verified local-domain Taylor expansion over registered analytic models","targetLayer":"analysis.series","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/intervals.ts","currentRole":"certified monotonicity and convexity interval assembly","targetLayer":"analysis.real","migrationChapter":14,"action":"new"},

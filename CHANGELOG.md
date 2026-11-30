@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Series at either infinite endpoint use a positive reciprocal coordinate and retain original tail conditions.
+
 - `singularities` classifies certified real domain boundaries, removable holes, jumps, poles, infinite discontinuities and oscillation.
 
 - Limits certify exponential, power and logarithmic growth, squeeze bounded sinusoidal factors, and report proved oscillation.

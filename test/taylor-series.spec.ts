@@ -108,7 +108,7 @@ describe('regular Taylor expansions', () => {
     for (const input of ['x^x', 'x = 1', 'i+x']) {
       expect(solve(input)).toMatchObject({kind: 'unsupported', reason: 'unsupported-node'});
     }
-    expect(solve('x', Infinity)).toMatchObject({kind: 'unsupported'});
+    expect(solve('x', Infinity)).toMatchObject({kind: 'expression', series: {terms: [{exponent: {numerator: -1, denominator: 1}}]}});
     expect(solve('x', 0, 65)).toMatchObject({kind: 'limit', limit: 'algebra-degree'});
     expect(solve('x^257', 0, 2)).toMatchObject({kind: 'limit', limit: 'algebra-degree'});
     expect(solve('exp(x)', 0, 3, {limits: {work: 2}})).toMatchObject({kind: 'limit', limit: 'polynomial-work'});

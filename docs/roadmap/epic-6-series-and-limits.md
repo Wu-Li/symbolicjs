@@ -253,6 +253,18 @@ The same witness requirement applies to unbounded periodic functions.
   unequal side limits at an interior point give a jump.
 - Tests: `sin(x)/x`, `1/(x-1)^2`, `abs(x)/x`, `log(x)` (a boundary point).
 
+### E6.3/E6.4 completion of infinite-point series
+
+The E6 public shape explicitly includes ±∞ and a remainder in the local coordinate. Existing E6.4 limit code already computes the certified reciprocal chart, but public series accepts finite centers only. Complete that requirement before closing E6.
+- Principles 1, 3, 4, 5. Reuse exactly the E6.4 reciprocal chart x=±1/t, t→0+. Expand the original source there using E6.3 and carry its conditions and exclusion cases. Rebuild the expression by mapping the returned local variable back to ±1/x, preserving t and log(t) interpretation; keep exponent, coefficient and ramification metadata, anchor at the original infinite point, and report the requested direction. At +∞ the accessible side is left; at −∞ right. Default two-sided uses that sole accessible side. Wrong direction, an unproved transformed domain or unbounded log degree gives a typed unsupported result. Check exact Laurent coefficients and remainder order at ±∞, a Puiseux/log tail on the positive chart, and an invalid real-domain tail.
+- Principles 2, 3, 4, 6, 8. Share an internal chart helper between series and limits with exact infinity recognition of numeric, parsed standard Infinity and unary negation forms. The transformer and finite expansion share one budget, and all original ASTs remain intact. Keep known exact end limits unchanged. Update public documentation, packed example and targeted conformance fixtures; verify parsed node and string parity, signed chart coefficients, exhaustion/retry, prior limits and singularities, then the full hook before committing. No new top-level type/export or dependency.
+
+**Review disposition (2026-11-30).** Architect E6 end series approved revision
+`bbcb68680e7a` with folds for original diagnostic nodes, scope consistency,
+an inaccessible-direction outcome and MathJS replacer/reviver parity. The
+reciprocal chart uses the existing variable hygienically. Parsed Infinity is a
+MathJS literal. A constructed Infinity symbol requires the trusted binding.
+
 ## Verification and release
 
 - Full gate per chapter.

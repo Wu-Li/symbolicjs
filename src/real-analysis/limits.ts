@@ -1,4 +1,4 @@
-import {isConstantNode, isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
+import {isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit} from '../algebra/exact-field.js';
 import {sortedTerms} from '../algebra/multivariate.js';
@@ -25,6 +25,7 @@ import type {InternalSetOptions} from '../sets/real-set.js';
 import type {Condition, ExcludedCase} from '../solve-types.js';
 import {continuousOnKnownDomain} from './evidence.js';
 import {growthAtEnd} from './growth.js';
+import {fittedAssumptions, infiniteEnd, reciprocalChart} from './reciprocal-chart.js';
 import {seriesWith, TaylorContext, TaylorFailure} from './taylor.js';
 import type {SeriesDirection, SeriesOptions, SeriesPoint, SeriesResult} from './taylor.js';
 
@@ -60,19 +61,6 @@ const unavailable = (reason: LimitUnsupportedReason): SideLimit => outcome({kind
 const absent = (scope?: LimitScope): SideLimit => outcome({kind: 'does-not-exist', reason: 'not-defined-near-point'}, scope);
 const valueOf = (value: MathNode, scope?: LimitScope): SideLimit => outcome({kind: 'value', value}, scope);
 const unwrap = (n: MathNode): MathNode => isParenthesisNode(n) ? unwrap(n.content) : n;
-
-function infinity(node: MathNode, host: DomainOfHost): -1 | 1 | undefined {
-  const n = unwrap(node);
-  if (isConstantNode(n)) return n.value === Infinity ? 1 : n.value === -Infinity ? -1 : undefined;
-  if (isSymbolNode(n) && n.name === 'Infinity') {
-    const math = host.math as typeof host.math & {lookup(name: string): unknown};
-    return math.lookup('Infinity') === Infinity ? 1 : undefined;
-  }
-  if (isOperatorNode(n) && n.fn === 'unaryMinus' && n.args.length === 1) {
-    const inside = infinity(n.args[0]!, host);
-    return inside === undefined ? undefined : inside === 1 ? -1 : 1;
-  }
-}
 
 export class LimitContext {
   readonly work: CountingWork;
@@ -203,23 +191,8 @@ export class LimitContext {
   }
 
   assumptions(scope: LimitScope) {
-    let current = resolveAssumptions(this.options.assumptions, this.host);
-    for (const condition of [...scope.conditions, ...(scope.assumed ?? [])]) {
-      condition.expression.traverse(() => this.polynomialWork.charge(1));
-      let {kind, expression} = condition;
-      expression = unwrap(expression);
-      while (isOperatorNode(expression) && expression.fn === 'unaryMinus' && expression.args.length === 1) {
-        const reflected = {positive: 'negative', negative: 'positive', nonpositive: 'nonnegative', nonnegative: 'nonpositive'} as const;
-        if (kind in reflected) kind = reflected[kind as keyof typeof reflected];
-        expression = unwrap(expression.args[0]!);
-      }
-      const predicate = conditionToPredicate(this.host.predicates, {kind, expression});
-      if (this.host.ask(predicate, {domain: 'real', mode: 'strict', ...(current ? {assumptions: current} : {})}).truth === 'disproven') {
-        throw new RangeError('Incompatible limit conditions');
-      }
-      current = (current ?? this.host.assumptions()).with(predicate, 'proven');
-    }
-    return current;
+    return fittedAssumptions(this.host, this.polynomialWork, resolveAssumptions(this.options.assumptions, this.host),
+      [...scope.conditions, ...(scope.assumed ?? [])]);
   }
 
   private compatible(scope: LimitScope): boolean {
@@ -248,10 +221,7 @@ export class LimitContext {
   }
 
   private reciprocalChart(expression: MathNode, end: -1 | 1): SideLimit | undefined {
-    const {nodes} = this.host;
-    expression.traverse(() => this.polynomialWork.charge(1));
-    const replacement = nodes.operator('/', 'divide', [nodes.constant(end), nodes.symbol(this.variable)]);
-    const transformed = substituteSymbol(expression, this.variable, replacement);
+    const transformed = reciprocalChart(expression, this.variable, end, this.host, this.polynomialWork);
     return this.fromSeries(this.series(transformed, this.variable, 0, 1, {...this.options, direction: 'right'}, this.polynomialWork));
   }
 
@@ -535,7 +505,7 @@ export function limitWith(host: DomainOfHost) {
       if (typeof point === 'string') ctx.polynomialWork.charge(point.length);
       const expression = typeof input === 'string' ? nodes.parse(input) : input;
       if (!expression?.isNode) throw new TypeError('Expected a MathJS expression');
-      const end = infinity(pointNode, host);
+      const end = infiniteEnd(pointNode, host, ctx.polynomialWork);
       if (end) {
         if (direction === (end === 1 ? 'right' : 'left')) return finish(absent());
         return finish(ctx.side(expression, end === 1 ? 'left' : 'right', end));

@@ -16,6 +16,7 @@ import {customFactory} from '../custom-factory.js';
 import type {DomainOfHost, DomainOfLimits, DomainOfOptions} from '../inequalities/domain.js';
 import {validateDomainOptions} from '../inequalities/domain.js';
 import type {Condition, ExcludedCase} from '../solve-types.js';
+import {fittedAssumptions, infiniteEnd, reciprocalChart} from './reciprocal-chart.js';
 
 export type SeriesDirection = 'two-sided' | 'left' | 'right';
 export type SeriesPoint = MathNode | string | number;
@@ -36,7 +37,7 @@ export interface SeriesExpansion {
   readonly terms: readonly SeriesCoefficient[];
   readonly order: number;
 }
-type FailureReason = 'unsupported-node' | 'unsupported-function' | 'unproved-regularity' | 'invalid-point' | 'complex-domain';
+type FailureReason = 'unsupported-node' | 'unsupported-function' | 'unproved-regularity' | 'invalid-point' | 'inaccessible-direction' | 'complex-domain';
 export type SeriesResult = (Extract<ExpressionResult<FailureReason>, {kind: 'expression'}> & {readonly series: SeriesExpansion}) |
   Exclude<ExpressionResult<FailureReason>, {kind: 'expression'}>;
 
@@ -452,7 +453,7 @@ export class TaylorContext {
 }
 
 export function seriesWith(host: DomainOfHost) {
-  return (input: MathNode | string, variable: string, point: SeriesPoint, order: number, options: SeriesOptions = {}, shared?: PolynomialWork): SeriesResult => {
+  return function runSeries(input: MathNode | string, variable: string, point: SeriesPoint, order: number, options: SeriesOptions = {}, shared?: PolynomialWork): SeriesResult {
     const maximum = validateDomainOptions(options);
     if (typeof variable !== 'string' || !variable.trim() || host.math.has(variable)) throw new TypeError('Expected a free variable');
     if (!Number.isSafeInteger(order) || order < 1) throw new RangeError('Series order must be a positive safe integer');
@@ -468,6 +469,24 @@ export function seriesWith(host: DomainOfHost) {
       const expression = typeof input === 'string' ? nodes.parse(input) : input;
       const pointNode = typeof point === 'string' ? nodes.parse(point) : typeof point === 'number' ? nodes.constant(point) : point;
       if (!expression?.isNode || !pointNode?.isNode) throw new TypeError('Expected a MathJS expression and point');
+      const end = infiniteEnd(pointNode, host, work);
+      if (end !== undefined) {
+        if (direction === (end === 1 ? 'right' : 'left')) throw new TaylorFailure('inaccessible-direction');
+        const transformed = reciprocalChart(expression, variable, end, host, work);
+        const local = runSeries(transformed, variable, 0, order, {...options, direction: 'right', diagnostics: false}, work);
+        if (local.kind !== 'expression') return local;
+        const guards = [...local.conditions, ...(local.assumed ?? [])];
+        try { fittedAssumptions(host, work, resolveAssumptions(options.assumptions, host), guards); }
+        catch (error) {
+          if (error instanceof TypeError || error instanceof RangeError) throw new TaylorFailure('unproved-regularity');
+          throw error;
+        }
+        const value = reciprocalChart(local.value, variable, end, host, work);
+        return Object.freeze({...local, value, series: Object.freeze({...local.series, point: pointNode, direction}),
+          ...(options.diagnostics ? {steps: Object.freeze([Object.freeze({
+            rule: 'reciprocal-end-series', before: expression, after: value
+          })])} : {})});
+      }
       const probe = (size: number, side: SeriesDirection, punctured: boolean) => {
         const ctx = new TaylorContext(variable, pointNode, size, side, options, host, work);
         if (ctx.free(pointNode).includes(variable)) throw new TaylorFailure('invalid-point');

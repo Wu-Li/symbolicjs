@@ -281,6 +281,9 @@ try {
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');
+    const endSeries = analysis.series('1/(x-1)', 'x', -Infinity, 3);
+    assert.equal(endSeries.kind, 'expression');
+    assert.deepEqual(endSeries.series.terms.map(term => term.coefficient.toString()), ['-1', '1']);
     const laurent = analysis.series('1/sin(x)', 'x', 0, 3);
     assert.equal(laurent.kind, 'expression');
     assert.equal(laurent.series.terms[0].exponent.numerator, -1);
