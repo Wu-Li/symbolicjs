@@ -3,7 +3,6 @@
   "baselineCommit": "f37f1636689c382cc514d29cc168d0aa010baee7",
   "valueExports": [
     "ALGEBRA_OPERATION_LIMIT_DEFAULTS",
-    "AlgebraicBudgetError",
     "CIRCULAR_FUNCTIONS",
     "CompoundTrigonometricEngine",
     "DEFAULT_SOLVER_LIMITS",
@@ -11,6 +10,7 @@
     "DIFFERENTIATE_LIMIT_DEFAULTS",
     "EQUALITY_NODE_NAME",
     "EQUALITY_OPERATOR",
+    "EndpointBudgetError",
     "EqualityNodeDependencies",
     "IsolationEngine",
     "NumericSolveEngine",
@@ -77,6 +77,7 @@
     "symbolicDependencies",
     "symbolicKernelDependencies",
     "symbolicjsFactories",
+    "transcendentalConstant",
     "trigonometricSolveDependencies",
     "verifyParametricFamilyDependencies"
   ],
@@ -92,6 +93,8 @@
     "ConditionDisclosure",
     "ConditionKind",
     "ConditionsMode",
+    "ConstantEndpoint",
+    "ConstantName",
     "ContradictionResult",
     "CubicConstructionBranch",
     "CubicConstructionCertificate",
@@ -223,9 +226,10 @@
       "symbolicDependencies"
     ],
     "./inequalities": [
-      "AlgebraicBudgetError",
+      "EndpointBudgetError",
       "algebraicRoot",
-      "inequalitiesDependencies"
+      "inequalitiesDependencies",
+      "transcendentalConstant"
     ],
     "./solve": [
       "DEFAULT_SOLVER_LIMITS",

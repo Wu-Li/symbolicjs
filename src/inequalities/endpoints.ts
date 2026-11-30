@@ -2,10 +2,12 @@
 // (E4.1c adds its kind here). `RealSet.fromJSON(json, math)` reads it with own-property checks.
 import {customFactory} from '../custom-factory.js';
 import {algebraicRoot, reviveAlgebraic} from './algebraic-endpoint.js';
+import {reviveConstant, transcendentalConstant} from './constant-endpoint.js';
 
 export const createRealSetEndpoints = customFactory('realSetEndpoints', [], () => {
   const algebraic = Object.freeze({create: algebraicRoot, reviver: reviveAlgebraic});
   const map = Object.create(null) as Record<string, unknown>;
   map.algebraic = algebraic;
+  map.constant = Object.freeze({create: transcendentalConstant, reviver: reviveConstant});
   return Object.freeze(map);
 });

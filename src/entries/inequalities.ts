@@ -3,5 +3,7 @@
  * chapters, `solveInequality` and `domainOf`.
  */
 export {inequalitiesDependencies} from '../dependencies/inequalities.js';
-export {AlgebraicBudgetError, algebraicRoot} from '../inequalities/algebraic-endpoint.js';
+export {EndpointBudgetError, algebraicRoot} from '../inequalities/algebraic-endpoint.js';
 export type {AlgebraicEndpoint, AlgebraicSelector} from '../inequalities/algebraic-endpoint.js';
+export {transcendentalConstant} from '../inequalities/constant-endpoint.js';
+export type {ConstantEndpoint, ConstantName} from '../inequalities/constant-endpoint.js';

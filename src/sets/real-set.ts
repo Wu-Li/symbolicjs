@@ -208,12 +208,12 @@ export class RealSet {
       if (typeof kind !== 'string') throw new TypeError('An endpoint kind is missing');
       const registry = (math as {realSetEndpoints?: unknown} | undefined)?.realSetEndpoints;
       const entry = registry && typeof registry === 'object' && Object.hasOwn(registry, kind)
-        ? (registry as Record<string, {reviver?: (json: unknown, maxWork: number) => RealSetEndpoint}>)[kind]
+        ? (registry as Record<string, {reviver?: (json: unknown, work: WorkCounter) => RealSetEndpoint}>)[kind]
         : undefined;
       if (!entry || typeof entry.reviver !== 'function') {
         throw new TypeError(`The endpoint kind "${kind}" is unsupported (install symbolicjs/inequalities and pass its math instance)`);
       }
-      const revived = entry.reviver(value, Math.max(0, work.maximum - work.used));
+      const revived = entry.reviver(value, work);
       if (!revived || typeof revived !== 'object' || (isCoreEndpoint(revived) ? false : revived.kind !== kind)) {
         throw new TypeError(`The reviver for "${kind}" returned an unexpected value`);
       }

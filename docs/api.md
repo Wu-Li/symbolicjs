@@ -570,8 +570,17 @@ as a rational endpoint. It prints as `root(x^2 - 2, 1)≈1.414214` (the digits a
 Set operations and predicates compare endpoints within a work budget (`{maxWork}`, in E2 polynomial-work units; default 100,000
 for comparisons, 5,000,000 for construction and revival). A comparison the budget cannot decide throws `RealSetComparisonError`
 (`code: 'undecided-comparison'`, with the two endpoints and the work used); a construction or revival that runs out is an
-`AlgebraicBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
+`EndpointBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
 stay undecided. `complement`, `isEmpty`, `toString` and `toJSON` never compare endpoints.
+
+### Transcendental constants
+
+`transcendentalConstant('pi')`, `('e')`, `('exp', r)` and `('log', r)` (`r` read like any endpoint; `|r| ≤ 1024` for `exp`, `r > 0` for
+`log`, both within 1024 bits) are `RealSet` endpoints whose order is decided by certified enclosures computed in exact integer interval
+arithmetic with outward rounding. `exp(0)` and `log(1)` are the rationals 1 and 0. Equality is claimed only for an identical form
+(`exp` and `log` are injective, and `pi` is never `log(s)` for rational `s`); against rational and algebraic endpoints the constants are
+transcendental, so a comparison terminates by value but can throw `RealSetComparisonError` at the budget. Other closed forms (`atan(r)`,
+`sqrt(r)*pi`, `q*log(r)`, sums) are not representable and give a `RangeError`. Printed digits (`pi≈3.141593`) are not certified.
 
 ## Bounded numeric fallback
 

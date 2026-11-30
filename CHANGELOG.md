@@ -14,8 +14,14 @@
   endpoint (a primitive irreducible integer polynomial and a root index, so equal roots from different descriptions are
   one endpoint) or a rational when the root is rational. `RealSet.fromJSON(json, math)` revives non-core kinds through
   `math.realSetEndpoints`. A comparison the work budget cannot decide throws `RealSetComparisonError` (a `RangeError` with
-  `code: 'undecided-comparison'`) from the public methods, which take an optional `{maxWork}`; `AlgebraicBudgetError` is a
+  `code: 'undecided-comparison'`) from the public methods, which take an optional `{maxWork}`; `EndpointBudgetError` is a
   construction or revival that ran out of budget. `RealSetEndpoint` stays an open union.
+
+- `transcendentalConstant('pi' | 'e' | 'exp' | 'log', argument?, {maxWork?})` (in `symbolicjs/inequalities`) adds certified endpoints for
+  `pi`, `exp(r)` (`|r| <= 1024`) and `log(r)` for rational `r`: exact BigInt interval arithmetic with outward rounding (no floating
+  point), compared by certified enclosures and equal only for an identical canonical form. `exp(0)` and `log(1)` are rationals. The
+  endpoint construction error is `EndpointBudgetError`. `RealSet.fromJSON` now charges every revived endpoint to the call's single
+  `maxWork`.
 
 ## 0.10.0 - 2026-11-29
 

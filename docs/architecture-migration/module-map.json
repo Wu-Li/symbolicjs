@@ -18,6 +18,8 @@
     {"path":"src/calculus/implicit.ts","currentRole":"public implicitDerivative: -F_x/F_y under the implicit function theorem hypotheses","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/vector.ts","currentRole":"gradient, hessian, jacobian, divergence, curl and laplacian over ordered derivative chains","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/algebraic-endpoint.ts","currentRole":"exact algebraic RealSet endpoint: canonical irreducible polynomial and root index, budgeted constructor and reviver","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
+    {"path":"src/inequalities/constant-endpoint.ts","currentRole":"certified transcendental RealSet endpoints (pi, exp(r), log(r)) by outward-rounded BigInt interval arithmetic","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
+    {"path":"src/inequalities/format.ts","currentRole":"decimal text of an exact rational for endpoint printing","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/endpoints.ts","currentRole":"factory owning math.realSetEndpoints, the per-instance map of non-core endpoint kinds","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/dependencies/inequalities.ts","currentRole":"inequalities dependency collection","targetLayer":"integration.install","migrationChapter":14,"action":"new"},
     {"path":"src/entries/inequalities.ts","currentRole":"symbolicjs/inequalities subpath entry","targetLayer":"public-api","migrationChapter":14,"action":"new"},

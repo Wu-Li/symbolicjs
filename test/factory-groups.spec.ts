@@ -89,7 +89,7 @@ describe('install groups', () => {
     expect(has(math, 'expand')).toBe(true);
     for (const name of ['solveEquation', 'differentiate']) expect(has(math, name), name).toBe(false);
     const map = (math as never as {realSetEndpoints: Record<string, unknown>}).realSetEndpoints;
-    expect(Object.keys(map)).toEqual(['algebraic']);
+    expect(Object.keys(map).sort()).toEqual(['algebraic', 'constant']);
     expect(Object.isFrozen(map)).toBe(true);
     expect(Object.getPrototypeOf(map)).toBe(null);
     expect(names(inequalities.inequalitiesDependencies)).toEqual(expect.arrayContaining(['realSetEndpoints', 'expand', 'symbolic']));

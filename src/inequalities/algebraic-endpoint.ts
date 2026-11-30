@@ -9,15 +9,16 @@ import {countRealRootsIn, isolateRealRoots, refineRootInterval} from '../algebra
 import type {RealRootInterval} from '../algebra/real-roots.js';
 import {PolynomialWork, PolynomialWorkExceeded, degree, evaluate, trim} from '../algebra/univariate.js';
 import type {IntegerPolynomial} from '../algebra/univariate.js';
+import {decimalText as decimal} from './format.js';
 import {DEFAULT_CONSTRUCTION_WORK, defineExtensionEndpoint, endpointFromInput, rationalEndpoint} from '../sets/endpoint.js';
 import type {ExtensionEndpoint, OpenInterval, RealSetEndpoint, WorkCounter} from '../sets/endpoint.js';
 
 /** A construction or revival ran out of its work budget (units: E2 `PolynomialWork`). */
-export class AlgebraicBudgetError extends RangeError {
+export class EndpointBudgetError extends RangeError {
   readonly code = 'budget' as const;
   constructor(message = 'The algebraic endpoint construction exceeded its work budget') {
     super(message);
-    this.name = 'AlgebraicBudgetError';
+    this.name = 'EndpointBudgetError';
   }
 }
 
@@ -77,16 +78,6 @@ function polynomialText(coefficients: readonly bigint[]): string {
   return terms.join(' ');
 }
 
-/** `value` rounded to `places` decimals (digits are not certified). */
-function decimal(value: ExactRational, places = 6): string {
-  const scale = 10n ** BigInt(places);
-  let scaled = (value.numerator * scale * 2n + (value.numerator < 0n ? -value.denominator : value.denominator)) / (2n * value.denominator);
-  const negative = scaled < 0n;
-  if (negative) scaled = -scaled;
-  const text = scaled.toString().padStart(places + 1, '0');
-  return `${negative ? '-' : ''}${text.slice(0, -places)}.${text.slice(-places)}`;
-}
-
 function build(g: IntegerPolynomial, index: number, root: RealRootInterval): AlgebraicEndpoint {
   const coefficients = Object.freeze([...g]);
   const bracket: OpenInterval = Object.freeze({lo: root.lower, hi: root.upper});
@@ -144,7 +135,7 @@ function readCoefficient(value: unknown): bigint {
  * The real root of an integer polynomial selected by `{index}` (the k-th distinct real root, ascending) or
  * `{isolating: [lo, hi]}` (a closed rational interval holding exactly one distinct real root). Coefficients are ascending
  * (`[-2, 0, 1]` is `x^2 - 2`). Returns a rational endpoint when the root is rational. `maxWork` (E2 `PolynomialWork` units,
- * default 5,000,000) covers factoring, isolation and the bracket; running out is an `AlgebraicBudgetError`.
+ * default 5,000,000) covers factoring, isolation and the bracket; running out is an `EndpointBudgetError`.
  */
 export function algebraicRoot(
   coefficients: readonly (bigint | number | string)[], selector: AlgebraicSelector, options: {maxWork?: number} = {}
@@ -183,7 +174,7 @@ export function algebraicRoot(
     const interval = roots[selected]!;
     if (interval.exact) return rationalEndpoint(interval.lower);
     const factored = factorRational(f, {work});
-    if (factored.kind === 'limit') throw new AlgebraicBudgetError(`Factoring ran out of budget (${factored.limit})`);
+    if (factored.kind === 'limit') throw new EndpointBudgetError(`Factoring ran out of budget (${factored.limit})`);
     for (const {factor} of factored.factors) {
       if (degree(factor) < 1 || countRealRootsIn(factor, interval.lower, interval.upper, work) !== 1) continue;
       if (degree(factor) === 1) {
@@ -196,7 +187,7 @@ export function algebraicRoot(
     }
     throw new RangeError('No irreducible factor vanishes on the selected root');
   } catch (error) {
-    if (error instanceof PolynomialWorkExceeded) throw new AlgebraicBudgetError();
+    if (error instanceof PolynomialWorkExceeded) throw new EndpointBudgetError();
     throw error;
   }
 }
@@ -204,7 +195,7 @@ export function algebraicRoot(
 const COEFFICIENT = /^-?(0|[1-9]\d*)$/;
 
 /** Revives (and re-validates) an untrusted `{kind: 'algebraic', coefficients, index}` document. */
-export function reviveAlgebraic(json: unknown, maxWork: number = DEFAULT_CONSTRUCTION_WORK): AlgebraicEndpoint {
+export function reviveAlgebraic(json: unknown, counter: WorkCounter = new Budget(DEFAULT_CONSTRUCTION_WORK)): AlgebraicEndpoint {
   if (!json || typeof json !== 'object' || Array.isArray(json)) throw new TypeError('An algebraic endpoint must be an object');
   const keys = Object.keys(json);
   if (keys.length !== 3 || !['kind', 'coefficients', 'index'].every((k) => keys.includes(k))) {
@@ -230,16 +221,16 @@ export function reviveAlgebraic(json: unknown, maxWork: number = DEFAULT_CONSTRU
     divisor = a;
   }
   if (divisor !== 1n) throw new RangeError('The polynomial must be primitive');
-  const work = new PolynomialWork(maxWork);
+  const work = new AdapterWork(counter); // revival is charged to the caller's one counter
   try {
     const factored = factorRational(g, {work});
-    if (factored.kind === 'limit') throw new AlgebraicBudgetError(`Validation ran out of budget (${factored.limit})`);
+    if (factored.kind === 'limit') throw new EndpointBudgetError(`Validation ran out of budget (${factored.limit})`);
     if (factored.factors.length !== 1 || factored.factors[0]!.multiplicity !== 1 || degree(factored.factors[0]!.factor) !== g.length - 1) {
       throw new RangeError('The polynomial must be irreducible over the rationals');
     }
     return canonical(g, index, work);
   } catch (error) {
-    if (error instanceof PolynomialWorkExceeded) throw new AlgebraicBudgetError();
+    if (error instanceof PolynomialWorkExceeded) throw new EndpointBudgetError();
     throw error;
   }
 }

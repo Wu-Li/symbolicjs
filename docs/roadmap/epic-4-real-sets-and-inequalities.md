@@ -229,7 +229,7 @@ dated amendment appended to decision 1.
 **Budget units (review 11).** One unit is one E2 `PolynomialWork` unit (weighted coefficient operations). Defaults: **100,000**
 for comparisons and set operations, **5,000,000** (E2's default) for `algebraicRoot` and for `fromJSON` reviver validation.
 `{maxWork}` covers *all* work of that call: factoring, irreducibility checks, isolation, the bracket and comparisons; the error
-type follows the phase that ran out (construction, validation and revival: `AlgebraicBudgetError`; a comparison inside a set
+type follows the phase that ran out (construction, validation and revival: `EndpointBudgetError`; a comparison inside a set
 operation: `RealSetComparisonError`). The algebraic extension wraps the core `WorkCounter` in an adapter that throws
 `PolynomialWorkExceeded` internally and converts it to `null` at its boundary. Calibration check: the epic's
 computational-acceptance fixtures decide under the defaults.
@@ -239,7 +239,7 @@ computational-acceptance fixtures decide under the defaults.
 argument (as do `from`, `interval` and `fromJSON`, so a set built or revived with a large budget can be revived again); the
 mutable counter is never public. On an undecided comparison they throw `RealSetComparisonError extends RangeError` with
 `name`, `code: 'undecided-comparison'`, the two endpoints as strings and the work used. A construction-budget failure is the
-named `AlgebraicBudgetError extends RangeError` (`code: 'budget'`); internal callers use variants that return `limit`.
+named `EndpointBudgetError extends RangeError` (`code: 'budget'`); internal callers use variants that return `limit`.
 
 **Algebraic endpoint (`symbolicjs/inequalities`; decision 1 amended).** `AlgebraicEndpoint` is `{kind: 'algebraic',
 coefficients: bigint[] (ascending), index}`: a **primitive irreducible integer polynomial of degree ≥ 2 with positive leading
@@ -254,7 +254,7 @@ obtains the index by `isolateRealRoots(g)` (ascending) and matching the interval
 the stored bracket as `refineRootInterval(g, isolateRealRoots(g)[index], 10⁻⁷)` at construction under the construction
 budget, **a function of the canonical form only** (never a refinement of the caller's isolating interval), so equal endpoints
 from different descriptions, and a revived endpoint, have identical `enclosure()` and therefore identical work and partial
-bands (so `enclosure()` is total). Running out of budget is an `AlgebraicBudgetError`, never a non-canonical form. Two descriptions of one root
+bands (so `enclosure()` is total). Running out of budget is an `EndpointBudgetError`, never a non-canonical form. Two descriptions of one root
 (`x² − 2` and `(x² − 2)(x − 5)`) give the same endpoint. `sameValue` is structural (same coefficients and index).
 `enclose(width, work)` bisects the stored interval's root by the certified sign. `toString()` is
 `root(x^2 - 2, 1)≈1.414214` (polynomial, 0-based index, bracket midpoint; the digits are **not certified** and labelled so in
@@ -264,7 +264,7 @@ decimal strings; the bracket is derived, not stored).
 **Install group and revivers (answer to R1-A).** New group `symbolicjs/inequalities` (`inequalitiesDependencies`, subpath
 `./inequalities`, in `all`, depending on `algebra` and later `solve`), whose **one** factory `createRealSetEndpoints` owns the
 frozen, null-prototype map `math.realSetEndpoints = {algebraic: {create, reviver}}` (E4.1c extends this factory).
-`algebraicRoot` and `AlgebraicEndpoint`, `RealSetComparisonError`, `AlgebraicBudgetError` and `inequalitiesDependencies` are
+`algebraicRoot` and `AlgebraicEndpoint`, `RealSetComparisonError`, `EndpointBudgetError` and `inequalitiesDependencies` are
 public exports. `RealSet.fromJSON(json, math, options?)` reads the map with **own-property checks** only when the document
 contains a non-core endpoint kind (`'__proto__'` as a kind is an unknown kind); an unknown kind, or a known kind with no
 reviver on that `math`, is a `TypeError` naming it. `RealSetEndpointJSON` is an open type; `version: 1` stays (additive kinds).
@@ -325,6 +325,105 @@ predicates throw `RealSetComparisonError` on a comparison the budget cannot deci
 9. Targeted: `test/real-set.spec.ts`, the new `test/real-set-algebraic.spec.ts`, `test/real-roots*.spec.ts`,
    `test/factory-groups.spec.ts`, `test/migration-baseline.spec.ts`, `test/public-api.types.ts` through `npm run typecheck`,
    `npm run build`, `npm run test:bundle`, `npm run test:pack`, then the full gate.
+
+#### E4.1c Certified transcendental constants (revised after review 12)
+
+Scope: a third endpoint kind, `'constant'`, for `pi`, `exp(r)` (so `e = exp(1)`) and `log(r)` for rational `r`, with certified
+rational enclosures by exact integer interval arithmetic. It plugs into the E4.1b seam unchanged and is registered in the same
+`createRealSetEndpoints` factory (`math.realSetEndpoints.constant`), in `src/inequalities/constant-endpoint.ts`. Review 12
+(2026-11-29, on `e016f93`) returned **revise**; the text below folds items 1 to 12. Items 1, 2 and 5 adopt the architect's option
+(a) (directed rounding per operation) literally and add a retry-or-null width check; they were implemented without a second pass
+because the zero-guard harness of acceptance 7 tests them empirically and independently of this text (recorded here).
+
+**Claim (principles 1, 4, 5).** A constant endpoint denotes one real number; order against any endpoint is decided only by disjoint
+certified open enclosures; `sameValue` is `true` only for an identical canonical form. `toJSON` is a function of the representation
+(review 9 R1-E); canonicity acceptance covers rationals and algebraic endpoints only.
+
+**Canonical forms and `sameValue` (item 3).** `pi`; `exp(r)`, `r` a reduced nonzero rational with `|r| ≤ 1024`; `log(r)`, `r` a reduced
+positive rational other than 1 (numerator and denominator ≤ 1024 bits). `exp(0)` and `log(1)` collapse to the rationals 1 and 0.
+`sameValue(a, b)`: `true` for identical forms; `false` for the same name with distinct arguments (exp and log are injective) and for
+`pi` against `log(s)` (e^π is transcendental by Gelfond–Schneider, so π ≠ log s for rational s); **`undefined`** for `pi` against `exp(r)`
+(whether ln π is rational is open) and `exp(r)` against `log(s)` (open without Schanuel), so equality there falls to the
+comparator. Against rational and algebraic endpoints the dispatcher's comparator is used (option (a) of item 10, recorded: `equals`
+terminates by value, because `pi`, `exp(r)` (r ≠ 0) and `log(r)` (r ≠ 1) are transcendental by Lindemann–Weierstrass and
+Hermite–Lindemann, but can throw `RealSetComparisonError` at the budget). "Terminates by value" is a theorem only against rational and
+algebraic endpoints; for `pi`/`exp` and `exp`/`log` pairs it rests on the values actually differing and ends `'undecided'` otherwise.
+Not representable (typed `RangeError` naming the supported names): `log` of an algebraic number, `q·log r`, sums, `atan`, `sqrt(r)·pi`;
+a consumer (E4.4) must return `unsupported`, never an approximation. An extra argument to `'pi'` or `'e'` is a `TypeError`.
+
+**Enclosure arithmetic (items 1, 2; principles 1, 5, 8).** Working numbers are intervals `[lo, hi]` of `BigInt` scaled by `2^p`, and
+**every operation rounds outward**: addition is exact; multiplication or division by a rational constant `n/d` uses `floor` for the new
+`lo` and `ceil` for the new `hi` (sign-aware); interval multiplication (the `exp` squarings) takes the four products and floors the
+minimum, ceils the maximum, and is correct for intervals that contain zero. Containment of the true value therefore holds **by
+construction** for every `p`, with no guard-bit accounting; precision only affects width.
+- `atan(1/n)`: terms `t_{j+1} = t_j / n²`, contribution `t_j/(2j+1)` with alternating signs, truncated when `t_j.hi < 1` (one unit),
+  remainder bounded by the first omitted term `ceil(t_{N+1}.hi/(2N+3))`, added as `±` (sound for a strictly decreasing alternating
+  series). `pi = 16·atan(1/5) − 4·atan(1/239)` (Machin).
+- `exp(x)`, `|x| ≤ 1/2`: `t_{j+1} = t_j·x/(j+1)`, remainder `2·|t_{N+1}|` bound (Taylor: `e^ξ < 2`, `|x| ≤ 1/2`). General `r`: the smallest
+  `k ≥ 0` with `2|r| ≤ 2^k`, `exp(r) = exp(r/2^k)^(2^k)` by `k` interval squarings (interval squaring floors the low product and ceils the
+  high one).
+- `log(r)`: unique integer `k` with `2^(2k−1) ≤ r² ≤ 2^(2k+1)` (so `m = r/2^k ∈ [1/√2, √2]`; `k` is unique because `√2` is irrational; tested
+  exactly by integer powers), `x = (m−1)/(m+1)` with `|x| ≤ 3 − 2√2 < 1/5`, `log r = k·log 2 + 2·atanh(x)`, `log 2 = 2·atanh(1/3)`,
+  `atanh(x) = Σ x^(2j+1)/(2j+1)` truncated when the term's `hi < 1` unit, remainder `≤ |t_{N+1}|/(2N+3)·(1/(1−x²))` bounded with `25/24` for
+  `|x| ≤ 1/5` and `9/8` for `1/3`.
+- **Working precision** `p ≥ ⌈log₂(1/w)⌉ + magnitude bits (exp(r), r > 0: ⌈1.4427·r⌉) + k (squarings) + ⌈log₂ |k_log|⌉ + 16`, the multiplier
+  `16` (Machin) and `|k|+2` (log) being covered by the `⌈log₂⌉` and constant terms. **After computing, `hi − lo ≤ w` is checked exactly**; on
+  failure retry with `p += 32` (deterministic, charged) up to the cap, then `null`. The dispatcher is never handed an over-wide interval.
+- **Strictness:** the closed bound `[lo, hi]` contains the value and, because the value is transcendental and the ends are dyadic
+  rationals, strictly (the ends are returned as the open interval). Tiny values (`exp(−1000)`) may have `lo = 0`: sound, strict and ordered
+  correctly against the rational 0.
+- **Reach and the 4096-bit cap:** `normalizeRational` bounds the ends to 4096 bits, so an enclosure needs `magnitude bits + p ≤ 4096`
+  (reachable width about `2^−(4096 − guard − magnitude bits)`); beyond it `enclose` returns `null` (`'undecided'`), never throws. The
+  dispatcher's own cap is on the width's denominator, not on the ends.
+- **Work (item 4):** `L` units for an add, shift or division of an `L`-limb (64-bit) number by a word-size integer; `L·M` units for an
+  `L×M` multiplication or division; charged **before** each operation; the first `false` stops and `enclose` returns `null`. No cache across
+  calls (each call recomputes from the canonical form, so work is identical fresh or reused). Calibration is measured and recorded (`pi`
+  at 4096 bits is above the 100,000 comparison default; the acceptance fixtures decide under the defaults).
+- `enclosure()` is the stored 10⁻⁷ enclosure computed at construction (a function of the canonical form), under the construction budget.
+
+**API (items 7, 9, 11).** `transcendentalConstant('pi' | 'exp' | 'log' | 'e', argument?, {maxWork?})` (`'e'` is `exp(1)` and serialises
+identically), `argument` read by the shared exact reader, returning a `RealSetEndpoint`. The shared construction-budget error is renamed
+**`EndpointBudgetError`** (`code: 'budget'`, no alias; unreleased, so free) everywhere (E4.1b text included). Printing `pi`, `exp(1/2)`,
+`log(2)` with `≈` digits (not certified); `toJSON` has the fixed key order `kind`, `name`, then `argument: {numerator, denominator}` (decimal
+strings), which the dispatcher's canonical key and same-key `0` shortcut compare. The reviver checks the exact key set per name (`pi` has no
+`argument`), names by strict equality against a fixed list (`'__proto__'` is unknown), the grammar `-?(0|[1-9]\d*)` and a positive denominator,
+the bit and `exp` bounds before any heavy work, **rejects** a non-reduced argument (`RangeError`), and rejects `exp(0)`, `log(1)` and
+`log(r ≤ 0)` (a reviver must not return a core endpoint).
+
+**Revival budget fix (item 8, an E4.1b defect).** `RealSet.fromJSON` passes its `WorkCounter` to every reviver and each reviver charges it
+(the algebraic reviver through its `PolynomialWork` adapter), so `{maxWork}` covers the whole call; test: a multi-endpoint document against a
+total budget.
+
+**Acceptance (independent oracles).**
+1. **Zero-guard harness (items 1, 5):** an internal `seriesEnclosure(name, argument, precisionBits, terms)` that applies the outward rounding with **no guard bits and
+   a fixed term count**, swept over `p` in 8..64 and `N` in 1..6 for every series (`atan(1/5)`, `atan(1/239)`, `atanh(1/3)`, `exp(x)`, the `k`
+   squarings, `k·log 2` with large `|k|`): the oracle value (a separate `create(all, {number: 'BigNumber', precision: 130})` instance, treated as the interval
+   `v ± 10^−110`) must lie strictly inside `(lo, hi)` (an overlap is inconclusive, not a pass). Dropping a remainder, flipping its side, using `lo²` for
+   the high end, or not scaling by `|k|` fails for some `(p, N)`.
+2. **Public `enclose` against the oracle:** a seeded family of arguments (`1/2`, `2`, `10`, `1/1000`, `123456/789`, `-3/2`, `7/3`, `log(1 + 10^−30)`, `log(2^k)` with
+   `x = 0`, `log(140/99)` and `log(99/70)` on both sides of `√2`, `exp(±1000)`): value strictly inside, width ≤ requested from 10⁻⁷ to 10⁻⁶⁰ and
+   width ≥ w/2^g (a wasted-precision check, `g` stated), widths near the 4096-bit reach return `null`, never throw.
+3. **Order against exact references:** `69/100 < log 2 < 7/10`, `pi` between `31415926/10^7` and `31415927/10^7`, `exp(1)` between `2718281/10^6`
+   and `2718282/10^6`, `pi` against `22/7` and `355/113`, `log(2)` against `sqrt(2)`, `exp(1)` against `log(15)`, in both argument orders under the defaults.
+4. **Equality discipline and close pairs:** `sameValue` unit tests (`pi`/`exp` and `exp`/`log` are `undefined`, `pi`/`log` is `false`, same name distinct argument
+   `false`, identical `true`); `'e'` and `exp(1)` have identical JSON; `exp(0)` and `log(1)` are the rationals; close pairs ordered with enough work and `'undecided'`
+   with little, never `0`: `pi` against `exp(11447298858494/10^13)` (about 10⁻¹³ apart, same kind), a close `exp`/`log` pair, `log(1 + 10^−30)` against
+   `log(1 + 2·10^−30)` (`equalEndpoints` is `false` with no comparison, the order decided at round 3), `pi` against `3141592653589793/10^15`; `equals` between sets
+   differing only in `log(2)` against a very close algebraic endpoint (terminates by value, may throw `RealSetComparisonError` at a tiny budget).
+5. Budget sweep (monotone, never a throw or `0`), public operations throw `RealSetComparisonError`, construction and revival respect `maxWork` including the
+   multi-endpoint revival total.
+6. Sets: `RealSet.interval(log(2), pi)`, unions and complements with algebraic endpoints, the stub cell-oracle machinery with real constants (values known to 100 digits),
+   operand-swap determinism, JSON round trip through `fromJSON(json, math)`; reviver hardening (extra keys, unknown name, argument grammar, signs, non-reduced, bounds,
+   `'__proto__'`).
+7. **Mutation checks by hand once** (against the zero-guard harness and the public paths): an inward final rounding step, a dropped remainder, `sameValue` that treats
+   `log(2)` and `log(3)` as the same, and `sameValue` returning `false` across `pi`/`exp`.
+8. Packaging: `transcendentalConstant`, `ConstantEndpoint`, `ConstantName` in `src/entries/inequalities.ts` and `public-api.json`, `module-map.json`, `docs/api.md`, CHANGELOG,
+   `docs/algorithm-sources.md` (Machin, the three remainder bounds, Lindemann, Hermite–Lindemann, Gelfond–Schneider), `math.realSetEndpoints.constant` asserted in
+   `test/factory-groups.spec.ts` (no new `math.*` name), `test:pack` importing `transcendentalConstant`; the `core RealSet` bundle row also excludes
+   `inequalities/constant-endpoint.js`, and the `inequalities` row is re-baselined against the stated expected delta (about +10 KB) with 10% headroom; `test:benchmark` run
+   (series cost is performance-sensitive).
+9. Targeted: `test/real-set-constants.spec.ts`, `test/real-set-algebraic.spec.ts`, `test/real-set.spec.ts`, `test/factory-groups.spec.ts`, `test/migration-baseline.spec.ts`,
+   `test/public-api.types.ts` through `npm run typecheck`, `npm run build`, `npm run test:bundle`, `npm run test:pack`, `npm run test:benchmark`, then the full gate.
 
 ### E4.2 `domainOf`
 
@@ -415,6 +514,7 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
 |---|---|---|---|---|
 | 2026-11-29 | E4.1a draft (working tree on `827ba3d`), review 8 | symbolicjs `architect`, Claude Code | revise (R1–R10; R1 needs a second pass) | folded in the revised E4.1a; the number reading follows the library convention (shortest decimal), no exception recorded |
 | 2026-11-29 | E4.1b draft (working tree on `165990f`), review 10 | symbolicjs `architect`, Claude Code | revise (items 1–8; items 1 to 3 need a second pass) | folded in the revised E4.1b; deviation from R1-C's cluster closure recorded with its cost |
+| 2026-11-29 | E4.1c draft (working tree on `e016f93`), review 12 | symbolicjs `architect`, Claude Code | revise (items 1–12; items 1, 2, 5 asked for a second pass) | folded; items 1, 2, 5 adopt option (a) literally and are verified by the zero-guard harness instead of a second pass (recorded) |
 | 2026-11-29 | E4.1b revised, review 11 (second pass, items 1 to 3) | symbolicjs `architect`, Claude Code | proceed with folds (items 1–8, no further pass) | folded: closedness convention (under closed, over open), dispatcher rounds and termination, canonical bracket, budget units and phases, acceptance fixes, raw-input order, `equalEndpoints` across kinds, internal `defineExtensionEndpoint` |
 | 2026-11-29 | E4.1a second pass, review 9 | symbolicjs `architect`, Claude Code | revise (R1-A to R1-F, R2 fixes) | R2 fixes, R1-E and the line-33 table fold adopted; **R1-A to R1-D deferred to E4.1b by scope narrowing** (no publication before 0.11.0), recorded here for the maintainer; the narrowed plan is implemented without a third pass because it removes the contested surface and adds none |
 

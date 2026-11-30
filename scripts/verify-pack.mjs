@@ -212,7 +212,7 @@ try {
     import {compoundTrigonometricSolveDependencies} from 'symbolicjs/solvers/compound-trigonometric';
     import {numericSolveDependencies} from 'symbolicjs/solvers/numeric';
     import {calculusDependencies} from 'symbolicjs/calculus';
-    import {algebraicRoot, inequalitiesDependencies} from 'symbolicjs/inequalities';
+    import {algebraicRoot, inequalitiesDependencies, transcendentalConstant} from 'symbolicjs/inequalities';
     import * as everything from 'symbolicjs';
 
     const core = importDependencies(create(all), coreDependencies);
@@ -256,6 +256,9 @@ try {
     const revived = everything.RealSet.fromJSON(JSON.parse(JSON.stringify(everything.RealSet.interval(0, root))), sets);
     assert.equal(revived.contains(1), true);
     assert.equal(revived.contains(2), false);
+    const pi = transcendentalConstant('pi');
+    assert.equal(pi.toString(), 'pi≈3.141593');
+    assert.equal(everything.RealSet.fromJSON(JSON.parse(JSON.stringify(everything.RealSet.interval(3, pi))), sets).contains('22/7'), false);
     assert.equal(everything.importDependencies, importDependencies);
     assert.equal(Object.keys(everything.all).length, everything.symbolicjsFactories.length);
   `);

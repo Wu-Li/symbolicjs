@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import {all, create} from 'mathjs';
 import {describe, expect, it} from 'vitest';
-import {RealSet, RealSetComparisonError, algebraicRoot, AlgebraicBudgetError, importsymbolicjs} from '../src/index.js';
+import {RealSet, RealSetComparisonError, algebraicRoot, EndpointBudgetError, importsymbolicjs} from '../src/index.js';
 import type {AlgebraicEndpoint, RealSetEndpoint} from '../src/index.js';
 import {CountingWork, compareEndpoints, defineExtensionEndpoint, equalEndpoints} from '../src/sets/endpoint.js';
 import type {ExtensionEndpoint, OpenInterval, WorkCounter} from '../src/sets/endpoint.js';
@@ -428,10 +428,23 @@ describe('canonical form, JSON and revivers', () => {
 
   it('revives under the same maxWork it was built with', () => {
     const json = JSON.parse(JSON.stringify(RealSet.interval(0, SQRT2)));
-    expect(() => RealSet.fromJSON(json, math, {maxWork: 1})).toThrow(AlgebraicBudgetError);
+    expect(() => RealSet.fromJSON(json, math, {maxWork: 1})).toThrow(EndpointBudgetError);
     expect(RealSet.fromJSON(json, math, {maxWork: 5_000_000}).equals(RealSet.interval(0, SQRT2))).toBe(true);
-    expect(() => algebraicRoot([-2, 0, 1], {index: 1}, {maxWork: 1})).toThrow(AlgebraicBudgetError);
+    expect(() => algebraicRoot([-2, 0, 1], {index: 1}, {maxWork: 1})).toThrow(EndpointBudgetError);
     expect(() => RealSet.point(0).union(RealSet.point(1), {maxWork: -1})).toThrow(RangeError);
+  });
+
+  it('charges the revival of every endpoint to the one maxWork of the call', () => {
+    const one = JSON.parse(JSON.stringify(RealSet.interval(0, SQRT2)));
+    const many = JSON.parse(JSON.stringify(RealSet.from([
+      {lo: alg([-2, 0, 1], 0), hi: SQRT2}, {lo: alg([-3, 0, 1], 0), hi: alg([-3, 0, 1], 1)}, {lo: alg([-5, 0, 1], 0), hi: alg([-5, 0, 1], 1)}
+    ].map((p) => ({lo: p.lo, hi: p.hi, loClosed: true, hiClosed: true})).slice(0, 1).concat([{lo: alg([-7, 0, 1], 1), hi: alg([-11, 0, 1], 1), loClosed: true, hiClosed: true}]))));
+    const minimum = (doc: unknown) => { for (let n = 1; n < 20_000_000; n = Math.ceil(n * 1.25)) { try { RealSet.fromJSON(doc, math, {maxWork: n}); return n; } catch { /* too small */ } } return -1; };
+    const single = minimum(one);
+    const total = minimum(many);
+    expect(single).toBeGreaterThan(0);
+    expect(total).toBeGreaterThan(single * 1.5); // the endpoints add up on one counter
+    expect(() => RealSet.fromJSON(many, math, {maxWork: Math.floor(total * 0.7)})).toThrow(EndpointBudgetError);
   });
 
   it('the defaults decide the epic fixtures', () => {
