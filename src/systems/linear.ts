@@ -4,7 +4,7 @@ import {ExactField, MatrixDecline, MatrixLimit, polyKey} from '../algebra/exact-
 import type {Poly} from '../algebra/exact-field.js';
 import {dot} from '../algebra/matrix-elimination.js';
 import {matrixLimits, matrixSpecializations, runMatrixOperation} from '../algebra/matrix.js';
-import type {MatrixDependencies, MatrixOptions, MatrixPartial} from '../algebra/matrix.js';
+import type {MatrixDependencies, MatrixLimits, MatrixOptions, MatrixPartial} from '../algebra/matrix.js';
 import {polynomialFromTerms} from '../algebra/multivariate.js';
 import type {MultivariateTerm} from '../algebra/multivariate.js';
 import {PolynomialWork, PolynomialWorkExceeded} from '../algebra/univariate.js';
@@ -14,12 +14,19 @@ import {structuralKey} from '../core/structural-key.js';
 import {substituteSymbols} from '../core/substitution.js';
 import type {ExpressionLimitKind} from '../core/expression-result.js';
 import {customFactory} from '../custom-factory.js';
+import {solveTriangular} from './triangular.js';
 import {isEqualityNode} from '../equality-node.js';
 import {isGenericCondition} from '../solve/conditions.js';
 import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.js';
 import type {EqualityNode} from '../types.js';
 
-export type SystemOptions = MatrixOptions;
+export interface SystemLimits extends MatrixLimits {
+  readonly branches?: number;
+  readonly candidates?: number;
+}
+export interface SystemOptions extends Omit<MatrixOptions, 'limits'> {
+  readonly limits?: SystemLimits;
+}
 export interface ContinuousParameter {
   readonly name: string;
   readonly domain: 'real';
@@ -50,14 +57,14 @@ export type SystemResult =
     readonly kind: 'partial';
     readonly solutions: readonly SystemSolution[];
     readonly families?: readonly SystemFamily[];
-    readonly reason: 'unresolved-pivot' | 'verification-inconclusive';
+    readonly reason: 'unresolved-pivot' | 'verification-inconclusive' | 'unresolved-branch';
     readonly unresolved?: readonly Condition[];
     readonly conditions: readonly Condition[];
   })
-  | {readonly kind: 'unsupported'; readonly reason: 'nonlinear-system' | 'target-domain' | 'undefined-equation' | 'unsupported-equation' | 'complex-domain'}
+  | {readonly kind: 'unsupported'; readonly reason: 'nonlinear-system' | 'target-domain' | 'undefined-equation' | 'unsupported-equation' | 'complex-domain' | 'positive-dimensional'}
   | {readonly kind: 'limit'; readonly limit: ExpressionLimitKind};
 
-interface SystemDependencies extends MatrixDependencies {
+export interface SystemDependencies extends MatrixDependencies {
   readonly parseEquation: (source: string) => EqualityNode;
 }
 
@@ -103,7 +110,10 @@ function arrayRows(node: MathNode): MathNode[][] {
   });
 }
 
-function run(equations: readonly (EqualityNode | string)[], targets: readonly string[], options: SystemOptions, deps: SystemDependencies): SystemResult {
+function run(
+  equations: readonly (EqualityNode | string)[], targets: readonly string[], options: MatrixOptions,
+  deps: SystemDependencies, work: PolynomialWork
+): SystemResult {
   const host = deps.symbolic;
   const limits = matrixLimits(options);
   if (!Array.isArray(equations) || !equations.length) throw new TypeError('Expected at least one equation');
@@ -123,7 +133,6 @@ function run(equations: readonly (EqualityNode | string)[], targets: readonly st
   }
   const {bindings, residualAssumptions} = matrixSpecializations(assumptions, host);
   const askOptions = {domain: 'real', mode: 'strict', ...(assumptions ? {assumptions} : {})};
-  const work = new PolynomialWork(limits.work);
   try {
     if (equations.length > limits.rows || count > limits.columns) return Object.freeze({kind: 'limit', limit: 'algebra-degree'});
     const parsed = equations.map((entry) => {
@@ -250,5 +259,15 @@ function run(equations: readonly (EqualityNode | string)[], targets: readonly st
 }
 
 export const createSolveSystem = customFactory('solveSystem', ['symbolic', 'parseEquation', 'ArrayNode'], (dependencies) =>
-  (equations: readonly (EqualityNode | string)[], targets: readonly string[], options: SystemOptions = {}): SystemResult =>
-    run(equations, targets, options, dependencies as unknown as SystemDependencies));
+  (equations: readonly (EqualityNode | string)[], targets: readonly string[], options: SystemOptions = {}): SystemResult => {
+    const {branches = 64, candidates = 64, ...matrix} = options.limits ?? {};
+    if (![branches, candidates].every((value) => Number.isSafeInteger(value) && value >= 0)) {
+      throw new RangeError('Branch and candidate limits must be nonnegative safe integers');
+    }
+    const remaining: MatrixOptions = {...options, limits: matrix};
+    const work = new PolynomialWork(matrixLimits(remaining).work);
+    const deps = dependencies as unknown as SystemDependencies;
+    const linear = run(equations, targets, remaining, deps, work);
+    if (linear.kind !== 'unsupported' || linear.reason === 'complex-domain' || linear.reason === 'undefined-equation') return linear;
+    return solveTriangular(equations, targets, remaining, deps, work, branches, candidates) ?? linear;
+  });

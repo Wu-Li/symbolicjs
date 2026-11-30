@@ -126,6 +126,7 @@
     "RrefResult",
     "ContinuousParameter",
     "SystemFamily",
+    "SystemLimits",
     "SystemOptions",
     "SystemResult",
     "SystemSolution",

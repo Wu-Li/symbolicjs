@@ -128,36 +128,19 @@ The augmented-column pivot witnesses contradiction only on its certified branch.
 
 ### E5.3 Nonlinear systems by triangular substitution
 
-1. Repeatedly pick an equation in which some target occurs once, isolate it
-   (isolation engine), and substitute it into the remaining equations.
-2. Then solve the univariate remainder with `solveEquation`.
-3. Back-substitute and branch over the candidates, within the `branches` and
-   `candidates` budgets.
+Extend the installed solveSystem dispatch after the exact affine recognizer. Preserve all affine outcomes, only try a bounded triangular strategy on affine declines for nonlinear, unsupported or target-restricted expressions. Keep E5.4 resultant as the next planned strategy. Retain the current public result family, add branch/candidate limits and a partial reason for unresolved nonlinear branches.
 
-- Every final solution is verified in all of the original equations. Repeat with
-  equations permuted and free symbols consistently renamed. Compare solution sets
-  modulo fresh parameter names, conditions and completeness, including a tight
-  branch budget that cannot produce a complete surviving subset.
-- Without a single-occurrence equation, try the E5.4 resultant on two equations;
-  otherwise the result is `unsupported`.
-- Tests:
-  - the circle and line `x^2 + y^2 = 25`, `x + y = 7`;
-  - `x*y = 6`, `x + y = 5`;
-  - an exponential and linear pair;
-  - an inconsistent nonlinear pair.
+- Principles 1, 3, 4, 5, 8. Walk a branch under a single deterministic system work counter. Canonicalize active equation and target selection, retain original EqualityNodes, substitutions and branch guards. Use E5.1's exact rational reader and its recorded masks to find an equation whose exact numerator is affine in one target x, so P=A*x+B with A and B independent of x. Produce both cases: A!=0 gives x=-B/A, and A=0 gives the equations A=0 and B=0 with x still active. A can be declared zero or nonzero only from exact arithmetic or strict certified parameter facts. Record every original divisor guard and recheck it on candidate assignments. Target guards never move to generic assumptions. A worked split for x*y=0 with x^2+y^2=1 chooses x and coefficient y: y≠0 implies x=0 and y=±1; y=0 retains x=±1. Check all four candidates plus x*y=0 with x+y=1, cancelled target poles, and an unresolved parameter zero branch. Bounds cover branch traversal, polynomial reading and exact verification.
+- Principles 1, 4, 5, 7. When a rational univariate remainder is reached, derive its integer polynomial by exact arithmetic. Intersect all rational univariate equations by an exact gcd, then use E2 factorization and real-root isolation to establish the total roots. Linear factors give exact rational MathNodes independently of a dyadic bracket. Higher-degree factors with no supported exact MathNode representation are unresolved if they have real roots. Do not hide their remaining roots or treat approximations as exact. Verify rational assignments and original definedness by simultaneous exact substitution into every input equation, including after back-substitution; reject an exact target pole or a proven mismatch. A nonzero symbolic residual that may vanish under parameter conditions remains explicit. Parameter requirements keep unresolved cases labeled partial if their feasible branches are not covered. Use the independent circle-line, product-line, inconsistent polynomial branch and irrational residual cases. Allow exact legacy univariate/isolation strategies only when an independent completeness or definedness argument covers the accepted subclass.
+- Principles 1, 4, 5. For the elementary exponential/linear case, use the existing certified inverse builder under the same trusted default registry exp/log meaning and a strictly positive exact rational threshold. Accept an elementary reduced shape exp(x)=c (including rational additive/multiplicative wrappers that are algebraically peeled), where exp is injective on R and the inverse is log(c). If a threshold is positive and the assigned expression remains within the exact replay vocabulary, verify every original equation; otherwise return partial. Recognize exp(0)=1 and exp(log(c))=c for an exact c>0 as exact identities under the default registry; reject unknown functions or configured meanings without their certificate. Test exp(x)=y, y=2 and exp(x)=y, y=1; exp(x)=y, y=0 is contradictory if the original domain is certified.
+- Principles 2, 3, 4, 7, 8. Canonical branch order and exact equality of assignments deduplicate finite results, preserving distinct branch conditions. Recheck independence under equation permutation and capture-free renaming. Typed limit covers exhausted work, branches or candidates; never return complete finite from a truncated search. No single-target affine reduction or supported root representation gives partial/unsupported as appropriate. Positive-dimensional nonlinear remainder is unsupported unless verified finite solutions elsewhere make the combined answer partial. Update existing systems factory and declarations, docs, manifests, fixtures and packed/bundle checks. Run focused exact field, systems, polynomial and isolation regressions and full gate.
 
-**Triangular substitution: an exclusion involving a target is a branch, never an
-assumption.**
-- A condition or excluded case that mentions a target is never generic.
-- Its zero case becomes its own branch, substituted into the remaining equations
-  within the branch budget. `x*y = 0, x + y = 1` keeps (1, 0).
-- **Completeness** requires that every isolation step was complete, every
-  univariate remainder solve was complete, and every branch was explored.
-  Otherwise the result is `partial`.
-- The definedness conditions of isolated expressions are carried through
-  substitution, and final verification in all the original equations stays
-  mandatory.
-- Positive-dimensional nonlinear remainders give `unsupported`.
+**Review record.** The Codex project Architect reviewed `7fe93d7701b8` on
+2026-11-30 and approved implementation with the specified folds. Replacing
+the selected equation on the zero branch makes progress. Replay uses reverse
+composition, partial distinguishes an unknown from a contradiction, and the
+univariate gcd and total-root checks establish rational branch coverage. The
+exponential path checks the registry's default exp and log semantics.
 
 ### E5.4 Resultant elimination for two equations
 

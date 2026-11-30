@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `solveSystem` also uses exact triangular substitution for supported nonlinear systems, exploring coefficient-zero cases
+  and verifying rational or supported elementary solutions in the original equations.
+
 - `solveSystem` in `symbolicjs/systems` solves exact affine systems and verifies finite solutions and continuous families against the
   original equations. Conditional contradictions and unresolved parameter branches remain explicit.
 

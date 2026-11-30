@@ -478,13 +478,14 @@ determinant to be nonzero.
 elimination and verification. Invalid shapes throw, while unsupported entries,
 a singular inverse and resource exhaustion return typed outcomes.
 
-## Exact linear systems
+## Exact equation systems
 
 Install `systemsDependencies` from `symbolicjs/systems` or use the full install.
 `math.solveSystem(['x+y=:=3', 'x-y=:=1'], ['x', 'y'])` returns a verified finite
 solution with `x = 2` and `y = 1`. Inputs are equation strings or `EqualityNode`
-values and a nonempty list of distinct target names. Nonlinear terms and
-original target-dependent divisor restrictions fall outside the affine solver.
+values and a nonempty list of distinct target names. The affine solver preserves
+parameter-dependent divisor restrictions. Nonlinear and target-dependent cases
+may use bounded triangular substitution.
 
 A `parametric` result reports real free coordinates with fresh names.
 An `identity` leaves all targets free under its conditions. A `contradiction`
@@ -498,6 +499,15 @@ conditions. Exhausted work gives `limit`.
 `SystemOptions` accepts the same exact matrix limits and conditions options.
 The work meter covers coefficient extraction, elimination and substitution
 into the original equations. Assumptions may reference parameters.
+
+
+Triangular substitution covers nonlinear systems that simplify to successive
+single-target equations. It explores the zero case of any coefficient used
+for division. For example, `x*y=:=0` and `x+y=:=1` yield both `(0, 1)` and
+`(1, 0)`. Exact rational univariate roots and supported exponential inverses
+are replayed in every original equation. An unrepresentable real root leaves
+a `partial` result. Nonlinear positive-dimensional remainders may be
+`unsupported`. `limits.branches` and `limits.candidates` bound the search.
 
 ## Calculus: differentiation
 

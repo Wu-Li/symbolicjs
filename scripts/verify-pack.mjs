@@ -248,6 +248,9 @@ try {
     const system = systems.solveSystem(['x+y=:=3', 'x-y=:=1'], ['x', 'y']);
     assert.equal(system.kind, 'finite');
     assert.equal(system.solutions[0].values.x.toString(), '2');
+    const nonlinear = systems.solveSystem(['x*y=:=0', 'x^2+y^2=:=1'], ['x', 'y']);
+    assert.equal(nonlinear.kind, 'finite');
+    assert.equal(nonlinear.solutions.length, 4);
     const calculus = importDependencies(create(all), calculusDependencies);
     assert.equal('rank' in calculus, false);
     assert.equal('differentiate' in core, false);

@@ -103,10 +103,8 @@ describe('exact linear systems', () => {
   });
 
   it('declines unsupported expressions and target holes and validates input and limits', () => {
-    for (const input of ['(x^2-1)/(x-1)=:=2', 'x/x=:=1']) {
-      expect(solve([input], ['x'])).toMatchObject({kind: 'unsupported', reason: 'target-domain'});
-    }
-    expect(solve(['x*y=:=0'])).toMatchObject({kind: 'unsupported', reason: 'nonlinear-system'});
+    expect(solve(['x/x=:=1'], ['x'])).toMatchObject({kind: 'unsupported', reason: 'target-domain'});
+    expect(solve(['x*y=:=0'])).toMatchObject({kind: 'unsupported', reason: 'positive-dimensional'});
     expect(solve(['sin(x)=:=0'], ['x'])).toMatchObject({kind: 'unsupported', reason: 'unsupported-equation'});
     expect(solve(['x=:=1'], ['x'], {domain: 'complex'})).toMatchObject({kind: 'unsupported', reason: 'complex-domain'});
     expect(solve(['x=:=1'], ['x'], {limits: {work: 1}})).toMatchObject({kind: 'limit', limit: 'polynomial-work'});
