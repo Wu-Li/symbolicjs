@@ -558,6 +558,21 @@ no tolerance. `toJSON()` is `{kind: 'real-set', version: 1, pieces: [...]}` with
 `{kind: 'infinity', sign}` or `{kind: 'rational', numerator, denominator}` as decimal strings; `fromJSON` validates
 strictly (extra keys, a bad version or an unknown endpoint kind are a `TypeError`).
 
+### Algebraic endpoints and budgets
+
+With `symbolicjs/inequalities` installed, `algebraicRoot([-2, 0, 1], {index: 1})` is the endpoint `sqrt(2)`: coefficients are
+ascending, `{index: k}` selects the k-th distinct real root and `{isolating: [lo, hi]}` a rational closed interval holding exactly
+one root. The endpoint is canonical (a primitive irreducible polynomial of degree ≥ 2 with positive leading coefficient and the
+0-based index of the root), so `x^2 - 2` and `(x - 5)(x^2 - 2)` give the same endpoint and equal sets; a rational root is returned
+as a rational endpoint. It prints as `root(x^2 - 2, 1)≈1.414214` (the digits are **not certified**) and serialises as
+`{kind: 'algebraic', coefficients: ['-2', '0', '1'], index: 1}`; revive with `RealSet.fromJSON(json, math)`.
+
+Set operations and predicates compare endpoints within a work budget (`{maxWork}`, in E2 polynomial-work units; default 100,000
+for comparisons, 5,000,000 for construction and revival). A comparison the budget cannot decide throws `RealSetComparisonError`
+(`code: 'undecided-comparison'`, with the two endpoints and the work used); a construction or revival that runs out is an
+`AlgebraicBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
+stay undecided. `complement`, `isEmpty`, `toString` and `toJSON` never compare endpoints.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

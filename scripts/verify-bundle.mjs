@@ -52,8 +52,19 @@ const CASES = [
     name: 'core RealSet',
     source: `import {RealSet} from ${entry('entries/core.js')};
       export default () => RealSet.interval(0, 1).union(RealSet.fromJSON(RealSet.point('1/3').toJSON())).toString();`,
-    excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...CALCULUS_MODULES, 'core/symbolic-context.js', 'algebra/engine.js'],
-    budget: 10_500
+    excludes: [
+      ...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...CALCULUS_MODULES, 'core/symbolic-context.js', 'algebra/engine.js',
+      'algebra/real-roots.js', 'algebra/univariate.js', 'algebra/squarefree.js', 'algebra/root-count.js', 'inequalities/algebraic-endpoint.js'
+    ],
+    budget: 14_500
+  },
+  {
+    name: 'inequalities',
+    source: `import {inequalitiesDependencies} from ${entry('entries/inequalities.js')};
+      import {importDependencies} from ${entry('entries/core.js')};
+      export default (math) => importDependencies(math, inequalitiesDependencies);`,
+    excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
+    budget: 175_000
   },
   {
     name: 'algebra',
@@ -97,7 +108,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 312_000
+    budget: 322_000
   },
   {
     name: 'main entry, one helper',

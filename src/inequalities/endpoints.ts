@@ -1,0 +1,11 @@
+// E4.1b: the one factory that owns `math.realSetEndpoints`, the per-instance map of non-core RealSet endpoint kinds
+// (E4.1c adds its kind here). `RealSet.fromJSON(json, math)` reads it with own-property checks.
+import {customFactory} from '../custom-factory.js';
+import {algebraicRoot, reviveAlgebraic} from './algebraic-endpoint.js';
+
+export const createRealSetEndpoints = customFactory('realSetEndpoints', [], () => {
+  const algebraic = Object.freeze({create: algebraicRoot, reviver: reviveAlgebraic});
+  const map = Object.create(null) as Record<string, unknown>;
+  map.algebraic = algebraic;
+  return Object.freeze(map);
+});

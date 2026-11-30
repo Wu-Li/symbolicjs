@@ -99,6 +99,8 @@ explicitly, with the reason. Re-baselines so far:
   stays 160 KB) and `all` to 303.3 KB; only the `all` budget moved, 305 KB to 308 KB (the measured delta plus about 1.5%).
 - E3.3: the vector operations grew `calculus` and `all` (`all` 308.2 KB); only the `all` budget moved, 308 KB to
   312 KB (the measured delta plus about 1.3%), and `calculus` stays within its 160 KB budget.
+- E4.1b: the new `inequalities` group is 169.7 KB minified (budget 175 KB), `core RealSet` 14.0 KB (budget 14.5 KB; it excludes
+  every algebra module and the algebraic endpoint), and `all` grew to 316.7 KB (budget 322 KB).
 - E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
   214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
   216 KB, as the E2 risk register anticipated.

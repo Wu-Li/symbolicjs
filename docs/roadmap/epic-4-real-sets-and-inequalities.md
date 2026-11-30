@@ -157,6 +157,175 @@ budget; the existing `core` row is unchanged.
    `test/migration-baseline.spec.ts`, `test/public-api.types.ts` through `npm run typecheck`, `npm run build`,
    `npm run test:bundle`, `npm run test:pack`, then the full gate.
 
+#### E4.1b Algebraic endpoints and undecided comparisons (revised after reviews 10 and 11)
+
+Scope: the algebraic endpoint kind (binding decision 1, amended below), the extension-endpoint seam in `core`, the
+undecided-comparison machinery and the first piece of `symbolicjs/inequalities`. E4.1c (transcendental constants) plugs into
+the same seam. **R1 mapping (reviews 8 to 10):** R1-A reviver location is *Install group and revivers*; R1-B dispatcher
+contract is *Seam in core*; R1-C partial construction is *Set algebra under undecided comparisons* (**deviation:** the
+under/over construction replaces the cluster closure; its cost is stated there); R1-D type openness is *Seam in core*
+(branding) and the open `RealSetEndpointJSON`; R1-E canonicity is *Algebraic endpoint*; R1-F decision-1 amendment is the
+dated amendment appended to decision 1.
+
+**Seam in `core` (principles 2, 3, 4, 6, 8).**
+- *Extension endpoints.* An extension endpoint is an immutable object created through core's `defineExtensionEndpoint(spec)`,
+  which registers it in a module-private `WeakSet` (the brand); `endpointFromInput` accepts only branded instances, so a
+  JSON-shaped `{kind: 'algebraic', ...}` given to `RealSet.interval` is a `TypeError`. The spec supplies `kind`,
+  `enclosure()` (stored, total and pure: an **open** rational interval `(lo, hi)` containing the value **strictly**, width
+  fixed at construction), `enclose(width, work)` (a pure, deterministic open rational interval of width ≤ `width` containing
+  the value strictly, or `null` when `work` is exhausted; never memoised in a way that changes later answers),
+  `sameValue(other)` (`true`/`false` for same-kind canonical forms, `undefined` otherwise), `toString()`, `toTex()` and
+  `toJSON()`. Core does **not** import `algebra`: the budget is a core `WorkCounter` interface `{charge(units: number):
+  boolean}` (false when exhausted, never throws); the extension converts its own budget exhaustion (E2's
+  `PolynomialWorkExceeded`) into `null`. The dispatcher never catches exceptions blanket-style, and checks that results are
+  `-1 | 0 | 1 | 'undecided'`.
+- *Dispatcher* `compareEndpoints(a, b, work?)` returns `-1 | 0 | 1 | 'undecided'`: rationals and infinities exactly; for a pair
+  with an extension the arguments are first put in **canonical order** (kind rank, then the `toJSON` key), so the sequence of
+  calls, the work charged and the answer are identical for `(a, b)` and `(b, a)` and the result is exactly antisymmetric by
+  construction (answer for the reverse order is the negation). Steps: (1) `a.sameValue(b) === true` gives `0`; (2) compare the
+  stored open enclosures, and if one's `hi ≤` the other's `lo` the order is decided (valid because each value is strictly
+  inside its open interval, so a shared dyadic endpoint decides; a rational is the degenerate interval `[r, r]` and
+  `r ≤ lo` or `hi ≤ r` decides); (3) otherwise refine with `enclose(width, work)` in rounds on the schedule `w₀ = ½·(widest extension enclosure width)`,
+  `w_{k+1} = w_k²` (the width squares, so the cost stays linear in the digits), until decided, an `enclose` returns `null`, or
+  the denominators exceed the 4096-bit bound, which gives `'undecided'`. **The dispatcher itself charges at least one unit
+  per round** (termination does not rely on the extension charging honestly), a missing `work` means the **default** budget
+  (never unlimited), and every `enclose` result is checked to be a rational open interval with `lo < hi` and width ≤ the
+  requested one (else `'undecided'`). An infinity against an extension is decided first at no cost. **Canonical order:** core
+  kinds before extension kinds, then the `kind` string, then the canonical `toJSON` string; equal kind and equal canonical
+  string is `0`. `sameValue` is called only between two extension operands of the **same kind**. A rational inside the interval is refined away because the root is
+  irrational (this terminates; the livelock of closed-bracket refinement for a dyadic `r` cannot occur), while two cross-kind
+  values that are equal but not provably so never separate and end `'undecided'` at the budget. Different kinds need no
+  per-kind `compareTo`: every comparison is by enclosures, equality only by `sameValue`.
+- *Work.* One `WorkCounter` per operation call, in the extension's deterministic units; the public default is 10,000 units.
+
+**Set algebra under undecided comparisons (principle 1; answer to R1-C).**
+- *Total algebra and determinism.* Binary operations are deterministic **merges of the two normal forms** (never
+  `Array.prototype.sort` over the concatenation), with symmetric tie handling, so the sequence of endpoint pairs compared is
+  invariant under swapping the operands and `A ∪ B` and `B ∪ A` get the same status and the same set under a budget.
+  Raw input to `from` is sorted by a repo-written merge sort (under a tight budget whether `from` throws can depend on the input
+  order; the value on success cannot, recorded); `fromJSON` validates that the document is already in normal form by comparing
+  consecutive endpoints (which `toJSON` guarantees) instead of sorting. Single-operand operations (`complement`, `isEmpty`,
+  `toString`, `toTex`, `toJSON`) perform **no comparisons** (the instance invariant orders the endpoints). `equals` uses a
+  separate `equalEndpoints` (structural for rationals, `sameValue` for extension kinds), so it is total for canonical kinds. `equalEndpoints` returns `false` only for the same canonical kind or for kinds whose value
+  sets are disjoint (rational against algebraic: degree ≥ 2 means irrational); otherwise it falls back to the comparator and may be
+  undecided (an obligation on E4.1c, whose constants may be algebraic).
+- *Fallback on an undecided comparison.* The internal operation runs the exact merge with a comparator that raises an internal
+  signal at the first `'undecided'`; with none it returns the exact set. On the signal it computes the pair algebra: every
+  operand `A` is replaced by `(under(A), over(A))` with `under ⊆ A ⊆ over`, built by moving **each extension endpoint to the
+  bound of its stored enclosure** (`enclosure()`, total and cheap; rationals and infinities unchanged): `under` moves a lower
+  bound to the enclosure's upper end and an upper bound to its lower end and makes the bound **closed**; `over` moves
+  outward and makes the bound **open** (either closedness is sound because the value is strictly inside the open enclosure;
+  this convention makes `undecided` exactly a union of the open enclosures and decides the rational enclosure ends). An
+  extension point `[a, a]` drops out of `under` (empty after the internal normaliser, which drops empty pieces and merges
+  overlapping ones; the public `from` raises on empty pieces) and becomes the open `(lo, hi)` in `over`. `union`, `intersect`, `complement` (`(¬over, ¬under)`) and
+  `difference` (`(a_under \ b_over, a_over \ b_under)`) act on pairs by the E4.1a total algebra on rational endpoints; the
+  pair algebra is the internal primitive and **accepts partial operands** (so decision 8's and/or composition in E4.3 and
+  E4.4 acts on it directly). The result is `{kind: 'partial', inside: under, undecided: over \ under}`, both `RealSet`s with
+  rational endpoints only (the instance invariant holds), disjoint, with `inside ⊆ truth ⊆ inside ∪ undecided`; an empty
+  `undecided` returns the exact set. Internal predicates `contains`, `isSubsetOf` and `equals` return `true | false |
+  'undecided'`. **Cost of the deviation from the cluster closure:** a partial result loses every algebraic endpoint of the
+  operands, each becoming a band of the stored enclosure's width (≤ 10⁻⁷ for algebraic endpoints); tightness is not claimed.
+
+**Budget units (review 11).** One unit is one E2 `PolynomialWork` unit (weighted coefficient operations). Defaults: **100,000**
+for comparisons and set operations, **5,000,000** (E2's default) for `algebraicRoot` and for `fromJSON` reviver validation.
+`{maxWork}` covers *all* work of that call: factoring, irreducibility checks, isolation, the bracket and comparisons; the error
+type follows the phase that ran out (construction, validation and revival: `AlgebraicBudgetError`; a comparison inside a set
+operation: `RealSetComparisonError`). The algebraic extension wraps the core `WorkCounter` in an adapter that throws
+`PolynomialWorkExceeded` internally and converts it to `null` at its boundary. Calibration check: the epic's
+computational-acceptance fixtures decide under the defaults.
+
+**Public behaviour and budgets.** The class methods `union`, `intersect`, `difference`, `complement` and the predicates
+`contains`, `equals`, `isSubsetOf` keep their `RealSet`/`boolean` signatures and take an optional `{maxWork?: number}` last
+argument (as do `from`, `interval` and `fromJSON`, so a set built or revived with a large budget can be revived again); the
+mutable counter is never public. On an undecided comparison they throw `RealSetComparisonError extends RangeError` with
+`name`, `code: 'undecided-comparison'`, the two endpoints as strings and the work used. A construction-budget failure is the
+named `AlgebraicBudgetError extends RangeError` (`code: 'budget'`); internal callers use variants that return `limit`.
+
+**Algebraic endpoint (`symbolicjs/inequalities`; decision 1 amended).** `AlgebraicEndpoint` is `{kind: 'algebraic',
+coefficients: bigint[] (ascending), index}`: a **primitive irreducible integer polynomial of degree ≥ 2 with positive leading
+coefficient** and the 0-based index of the root among its distinct real roots in increasing order. Constructor
+`algebraicRoot(coefficients, selector, options?)`: `coefficients` is an ascending list of integer `bigint`, `number` or
+decimal strings; `selector` is **exactly one of** `{index: k}` (the k-th distinct real root of the input polynomial) or
+`{isolating: [lo, hi]}` (rational closed interval holding exactly one distinct real root of the input, with `f(lo) = 0` or
+`f(hi) = 0` handled explicitly; zero or two or more roots is a `RangeError`, never a selection); it returns a
+`RealSetEndpoint` (a rational when the root is rational). It factors the input over ℚ with the budgeted `factorRational`,
+picks the irreducible factor `g` that vanishes at the selected root (distinct irreducibles share no root, so exactly one),
+obtains the index by `isolateRealRoots(g)` (ascending) and matching the interval that holds the selected root, and computes
+the stored bracket as `refineRootInterval(g, isolateRealRoots(g)[index], 10⁻⁷)` at construction under the construction
+budget, **a function of the canonical form only** (never a refinement of the caller's isolating interval), so equal endpoints
+from different descriptions, and a revived endpoint, have identical `enclosure()` and therefore identical work and partial
+bands (so `enclosure()` is total). Running out of budget is an `AlgebraicBudgetError`, never a non-canonical form. Two descriptions of one root
+(`x² − 2` and `(x² − 2)(x − 5)`) give the same endpoint. `sameValue` is structural (same coefficients and index).
+`enclose(width, work)` bisects the stored interval's root by the certified sign. `toString()` is
+`root(x^2 - 2, 1)≈1.414214` (polynomial, 0-based index, bracket midpoint; the digits are **not certified** and labelled so in
+the docs), `toTex()` analogous, `toJSON()` is `{kind: 'algebraic', coefficients: ['-2','0','1'], index: 1}` (bigints as
+decimal strings; the bracket is derived, not stored).
+
+**Install group and revivers (answer to R1-A).** New group `symbolicjs/inequalities` (`inequalitiesDependencies`, subpath
+`./inequalities`, in `all`, depending on `algebra` and later `solve`), whose **one** factory `createRealSetEndpoints` owns the
+frozen, null-prototype map `math.realSetEndpoints = {algebraic: {create, reviver}}` (E4.1c extends this factory).
+`algebraicRoot` and `AlgebraicEndpoint`, `RealSetComparisonError`, `AlgebraicBudgetError` and `inequalitiesDependencies` are
+public exports. `RealSet.fromJSON(json, math, options?)` reads the map with **own-property checks** only when the document
+contains a non-core endpoint kind (`'__proto__'` as a kind is an unknown kind); an unknown kind, or a known kind with no
+reviver on that `math`, is a `TypeError` naming it. `RealSetEndpointJSON` is an open type; `version: 1` stays (additive kinds).
+The reviver validates untrusted input **before** any heavy work: coefficients as decimal-integer strings with a degree bound
+(256) and a 4096-bit bound (as the exact-rational reader), then primitive, positive leading coefficient, degree ≥ 2, `index` a
+safe non-negative integer, then irreducibility (budgeted) and `index <` the number of real roots (`RangeError`).
+`realSetEndpoints` goes through the collision test and `public-api.json`.
+
+**Export status.** `defineExtensionEndpoint` is internal (not in `public-api.json`); the dispatcher tests, the bundle stub and the
+type check use the internal path.
+
+**Packaging.** `src/sets/extension.ts` (brand, `WorkCounter`, dispatcher), `src/inequalities/algebraic-endpoint.ts`,
+`src/dependencies/inequalities.ts`, `src/entries/inequalities.ts`, `package.json` export, `all`, `public-api.json`,
+`module-map.json`, `docs/api.md` (Real sets: algebraic endpoints, budgets, errors), CHANGELOG. `scripts/verify-bundle.mjs`: the
+`core RealSet` row now excludes `algebra/real-roots.js`, `algebra/univariate.js`, `algebra/squarefree.js` and
+`algebra/root-count.js` and exercises the dispatcher with a core-branded stub and the reviver lookup; a new `inequalities` row
+excludes the solvers and the calculus modules, with its own budget.
+
+**Decision 1 amendment (dated 2026-11-29, E4.1b).** The exact algebraic endpoint is the pair (primitive irreducible integer
+polynomial of degree ≥ 2 with positive leading coefficient, 0-based index among its distinct real roots), not
+(square-free polynomial, isolating interval); the printed bracket is derived from it. The public set operations and
+predicates throw `RealSetComparisonError` on a comparison the budget cannot decide (extending decision 1's constructor
+`RangeError`); internal operations never throw and return `partial`.
+
+**Acceptance (independent oracles).**
+1. The epic's computational acceptance: `-sqrt(2)` and `+sqrt(2)` from `x^2 - 2` are unequal and ordered; the positive root from
+   `x^2 - 2`, `(x^2 - 2)*(x - 5)` and `2*x^2 - 4` are equal endpoints and equal sets; one root of a reducible `f` selects the
+   right irreducible factor through `isolating`; an `isolating` interval holding two roots, or none, is a `RangeError`.
+2. Order against **exact references**: squares and Vieta (`(7/5)^2 < 2 < (99/70)^2`; golden-ratio conjugates; `cbrt(2)` against
+   `5/4`); the **exact midpoint of the stored bracket** compared at a small budget is decided (the dyadic livelock regression);
+   two brackets sharing a dyadic endpoint are decided; a seeded random family of integer polynomials against an independent
+   BigNumber Newton with a certified bound.
+3. **Forced budgets (sweep):** concrete close roots `x^2 - 2` and `10^24*x^2 - (2*10^24 + 1)` (a test asserts irreducibility)
+   compared at budgets from 0 up to the sufficient value: every outcome is `'undecided'` or the correct order, never a throw
+   or `0`, and once decided it stays decided at every larger budget; public operations throw `RealSetComparisonError`.
+4. **Partial construction against independent truth:** stub extension endpoints with hidden exact rational values and wide
+   enclosures (`'undecided'` below a set budget), including a stub whose value equals another operand's rational enclosure end, and one equal to a rational inside its enclosure: for random operand pairs and each of `union`, `intersect`,
+   `difference`, `complement`, the complete cell oracle (every endpoint of truth, `inside` and `undecided`, plus a rational
+   strictly inside each cell between consecutive endpoints, and every extension endpoint itself) shows `inside ⊆ truth ⊆
+   inside ∪ undecided`, the two disjoint, rational endpoints only, normal-form validated, and the **tightness invariant**
+   `undecided ⊆ ⋃ enclosures of the operands' extension endpoints`; a chain a~b, b~c undecided, a<c decided is covered.
+5. Determinism and operand order: for `union`, `intersect` and `equals` on the forced-budget fixtures, `(A, B)` and `(B, A)`
+   give the same status and the same denoted set and charge the same work; for `difference` and `isSubsetOf` determinism is
+   checked by repeated runs and `A \ B` against `A ∩ ¬B` under the pair algebra; single-operand operations run at budget 0 without
+   comparing. A soundness oracle covers the three-valued internal `contains`, `isSubsetOf` and `equals`: `true` or `false` only
+   when the hidden truth agrees.
+6. Dispatcher: a spy shows `enclose` is never called for a strictly disjoint stored-enclosure pair; exact antisymmetry; two
+   different stub kinds compare through enclosures; a JSON-shaped endpoint passed to `RealSet.interval` is a `TypeError`; a
+   stub is assignable to `RealSetEndpoint` (`test/public-api.types.ts`).
+7. Canonical form, JSON and revivers: equal sets built from different descriptions, orders and refinement states have equal
+   JSON; the reviver rejects non-primitive, non-irreducible, negative-leading, degree-one, out-of-range, oversized and
+   malformed documents, an unknown kind (including `'__proto__'`), an unknown version and a `math` without
+   `realSetEndpoints`; a set built with a large `maxWork` revives with the same `maxWork`.
+8. **Mutation checks by hand once:** overlapping enclosures treated as equal; a `partial` that drops `undecided`; a bound moved
+   the wrong way (`under` moved outward); the enclosure-first rule skipped; a closed-interval stop rule in the rational
+   refinement. The bracket's identity across the three descriptions of acceptance 1 and after a JSON round trip is asserted
+   (`enclosure()` is identical).
+9. Targeted: `test/real-set.spec.ts`, the new `test/real-set-algebraic.spec.ts`, `test/real-roots*.spec.ts`,
+   `test/factory-groups.spec.ts`, `test/migration-baseline.spec.ts`, `test/public-api.types.ts` through `npm run typecheck`,
+   `npm run build`, `npm run test:bundle`, `npm run test:pack`, then the full gate.
+
 ### E4.2 `domainOf`
 
 - Extract the target-dependent domain obligations from `src/core/definedness.ts`. Implement a shared primitive that solves supported polynomial sign/zero constraints using E2's root isolation. Its inputs are polynomials and it does not call `domainOf` or public `solveInequality`. E4.2 intersects the primitive’s results for all supported obligations on the original expression. E4.3 reuses the primitive on the normalized rational form and the already-extracted obligations. Additional function-domain rules may only reduce to a strictly simpler supported obligation.
@@ -245,6 +414,8 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
 | Date | Revision | Reviewer | Verdict | Disposition |
 |---|---|---|---|---|
 | 2026-11-29 | E4.1a draft (working tree on `827ba3d`), review 8 | symbolicjs `architect`, Claude Code | revise (R1–R10; R1 needs a second pass) | folded in the revised E4.1a; the number reading follows the library convention (shortest decimal), no exception recorded |
+| 2026-11-29 | E4.1b draft (working tree on `165990f`), review 10 | symbolicjs `architect`, Claude Code | revise (items 1–8; items 1 to 3 need a second pass) | folded in the revised E4.1b; deviation from R1-C's cluster closure recorded with its cost |
+| 2026-11-29 | E4.1b revised, review 11 (second pass, items 1 to 3) | symbolicjs `architect`, Claude Code | proceed with folds (items 1–8, no further pass) | folded: closedness convention (under closed, over open), dispatcher rounds and termination, canonical bracket, budget units and phases, acceptance fixes, raw-input order, `equalEndpoints` across kinds, internal `defineExtensionEndpoint` |
 | 2026-11-29 | E4.1a second pass, review 9 | symbolicjs `architect`, Claude Code | revise (R1-A to R1-F, R2 fixes) | R2 fixes, R1-E and the line-33 table fold adopted; **R1-A to R1-D deferred to E4.1b by scope narrowing** (no publication before 0.11.0), recorded here for the maintainer; the narrowed plan is implemented without a third pass because it removes the contested surface and adds none |
 
 ## Review decisions (binding)
@@ -324,6 +495,11 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
    - Exact rational evaluation at sample points is a runtime check for polynomial
      and rational inequalities.
    - For transcendental inequalities, sampling is a test oracle only.
+
+**Amendment to decision 1 (2026-11-29, E4.1b):** the exact algebraic endpoint is the pair (primitive irreducible integer
+polynomial of degree ≥ 2 with positive leading coefficient, 0-based index among its distinct real roots); the isolating
+bracket is derived and printed, not part of the identity. The public set operations and predicates throw
+`RealSetComparisonError` on a comparison the budget cannot decide; internal operations never throw and return `partial`.
 
 **Optional:** a general continuity sign chart (complete zero set, plus domain and
 discontinuity points, then one certified sign per piece), for `f(x) > g(x)` with the

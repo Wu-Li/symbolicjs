@@ -1,5 +1,5 @@
 import {all, create} from 'mathjs';
-import type {DifferentiateReason, DifferentiateResult} from '../src/index.js';
+import type {DifferentiateReason, DifferentiateResult, ExtensionEndpoint, RealSetEndpoint} from '../src/index.js';
 import {
   EQUALITY_NODE_NAME,
   EQUALITY_OPERATOR,
@@ -196,3 +196,8 @@ const reasonLabel = (reason: DifferentiateReason): string => {
 const differentiated: DifferentiateResult = {kind: 'unsupported', reason: 'non-open-hypothesis'};
 void reasonLabel;
 void differentiated;
+
+// E4.1b: an extension endpoint is assignable to the open RealSetEndpoint union.
+declare const extension: ExtensionEndpoint;
+const endpoint: RealSetEndpoint = extension;
+void endpoint;

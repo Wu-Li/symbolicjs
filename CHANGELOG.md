@@ -9,6 +9,14 @@
   as everywhere else in symbolicjs. The exported `RealSetEndpoint` type is an open union: its `kind` will gain members
   (algebraic and certified endpoints), which can break exhaustive switches. `ExactRational` is now a public type.
 
+- `symbolicjs/inequalities` (`inequalitiesDependencies`, also in `all`; needs the algebra install) adds exact algebraic
+  `RealSet` endpoints: `algebraicRoot(coefficients, {index} | {isolating: [lo, hi]}, {maxWork?})` returns the canonical
+  endpoint (a primitive irreducible integer polynomial and a root index, so equal roots from different descriptions are
+  one endpoint) or a rational when the root is rational. `RealSet.fromJSON(json, math)` revives non-core kinds through
+  `math.realSetEndpoints`. A comparison the work budget cannot decide throws `RealSetComparisonError` (a `RangeError` with
+  `code: 'undecided-comparison'`) from the public methods, which take an optional `{maxWork}`; `AlgebraicBudgetError` is a
+  construction or revival that ran out of budget. `RealSetEndpoint` stays an open union.
+
 ## 0.10.0 - 2026-11-29
 
 - New install group `symbolicjs/calculus` (`calculusDependencies`, also in `all`) with a first-order

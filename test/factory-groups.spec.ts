@@ -11,6 +11,7 @@ import * as compound from '../src/entries/compound-trigonometric.js';
 import * as numeric from '../src/entries/numeric.js';
 import * as algebra from '../src/entries/algebra.js';
 import * as calculus from '../src/entries/calculus.js';
+import * as inequalities from '../src/entries/inequalities.js';
 import type {SymbolicDependencies} from '../src/index.js';
 
 const {all, importDependencies, importsymbolicjs, symbolicjsFactories} = everything;
@@ -43,7 +44,8 @@ describe('install groups', () => {
       ...names(solve.solverBaseDependencies),
       ...SOLVERS.flatMap(([, collection]) => names(collection)),
       ...names(algebra.algebraDependencies),
-      ...names(calculus.calculusDependencies)
+      ...names(calculus.calculusDependencies),
+      ...names(inequalities.inequalitiesDependencies)
     ])].sort());
     expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
@@ -53,7 +55,7 @@ describe('install groups', () => {
   });
 
   it('re-exports every subpath entry from the main entry', () => {
-    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus]) {
+    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus, inequalities]) {
       for (const [name, value] of Object.entries(entry)) {
         expect((everything as Record<string, unknown>)[name], name).toBe(value);
       }
@@ -78,6 +80,19 @@ describe('install groups', () => {
     const own = math as never as {derivative(e: string, v: string): {toString(): string}};
     expect(own.derivative('x^2', 'x').toString()).toBe('2 * x');
     expect(names(calculus.calculusDependencies)).toEqual(['curl', 'differentiate', 'divergence', 'gradient', 'hessian', 'implicitDerivative', 'jacobian', 'laplacian', 'symbolic', 'EqualityNode'].sort());
+  });
+
+  it('installs the inequalities group with the algebra install and exposes the endpoint map', () => {
+    const math = fresh();
+    importDependencies(math, inequalities.inequalitiesDependencies);
+    expect(has(math, 'realSetEndpoints')).toBe(true);
+    expect(has(math, 'expand')).toBe(true);
+    for (const name of ['solveEquation', 'differentiate']) expect(has(math, name), name).toBe(false);
+    const map = (math as never as {realSetEndpoints: Record<string, unknown>}).realSetEndpoints;
+    expect(Object.keys(map)).toEqual(['algebraic']);
+    expect(Object.isFrozen(map)).toBe(true);
+    expect(Object.getPrototypeOf(map)).toBe(null);
+    expect(names(inequalities.inequalitiesDependencies)).toEqual(expect.arrayContaining(['realSetEndpoints', 'expand', 'symbolic']));
   });
 
   it('installs the core group alone', () => {

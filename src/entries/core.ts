@@ -82,7 +82,8 @@ export type {RefineOptions, RefineResult, RefineUnsupportedReason} from '../core
 export type {ExpressionLimitKind, ExpressionResult, ExpressionStep} from '../core/expression-result.js';
 export type {SymbolicDependencies} from '../dependencies/core.js';
 export {importDependencies} from '../import-dependencies.js';
-export {RealSet} from '../sets/real-set.js';
+export {RealSet, RealSetComparisonError} from '../sets/real-set.js';
 export type {
-  ExactRational, RealSetEndpoint, RealSetInput, RealSetJSON, RealSetPiece, RealSetPieceInput
+  ExactRational, ExtensionEndpoint, OpenInterval, RealSetEndpoint, RealSetEndpointJSON, RealSetInput, RealSetJSON, RealSetOptions,
+  RealSetPiece, RealSetPieceInput, WorkCounter
 } from '../sets/real-set.js';

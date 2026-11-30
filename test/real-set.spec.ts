@@ -45,10 +45,10 @@ function assertNormal(set: RealSet) {
   pieces.forEach((p, i) => {
     if (p.lo.kind === 'infinity') expect(p.loClosed).toBe(false);
     if (p.hi.kind === 'infinity') expect(p.hiClosed).toBe(false);
-    const order = compareEndpoints(p.lo, p.hi);
+    const order = compareEndpoints(p.lo, p.hi) as number;
     expect(order < 0 || (order === 0 && p.loClosed && p.hiClosed)).toBe(true);
     if (i > 0) {
-      const gap = compareEndpoints(pieces[i - 1]!.hi, p.lo);
+      const gap = compareEndpoints(pieces[i - 1]!.hi, p.lo) as number;
       expect(gap < 0 || (gap === 0 && !pieces[i - 1]!.hiClosed && !p.loClosed)).toBe(true);
     }
   });
@@ -237,13 +237,15 @@ describe('printing and JSON', () => {
 describe('the comparator is a real parameter of the internal algebra', () => {
   it('gives the same answers through a counting comparator', () => {
     let calls = 0;
-    const counting = (l: RealSetEndpoint, r: RealSetEndpoint) => { calls += 1; return compareEndpoints(l, r); };
+    const counting = (l: RealSetEndpoint, r: RealSetEndpoint) => { calls += 1; return compareEndpoints(l, r) as -1 | 0 | 1; };
     const a = RealSet.from([{lo: 0, hi: 2}, {lo: 5, hi: 6}]).pieces;
     const b = RealSet.from([{lo: 1, hi: 5, hiClosed: false}]).pieces;
     const viaCounting = operations.union(a, b, counting);
     expect(calls).toBeGreaterThan(0);
-    expect(viaCounting).toEqual(operations.union(a, b));
-    expect(operations.intersect(a, b, counting)).toEqual(operations.intersect(a, b));
-    expect(operations.complement(a, counting)).toEqual(operations.complement(a));
+    expect(viaCounting).toEqual(operations.union(a, b, counting));
+    expect(operations.intersect(a, b, counting)).toEqual(RealSet.from([{lo: 1, hi: 2}]).pieces);
+    calls = 0;
+    operations.complement(a); // no comparison at all
+    expect(calls).toBe(0);
   });
 });

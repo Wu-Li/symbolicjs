@@ -44,6 +44,10 @@
       "types": "./dist/entries/calculus.d.ts",
       "import": "./dist/entries/calculus.js"
     },
+    "./inequalities": {
+      "types": "./dist/entries/inequalities.d.ts",
+      "import": "./dist/entries/inequalities.js"
+    },
     "./solve": {
       "types": "./dist/entries/solve.d.ts",
       "import": "./dist/entries/solve.js"
