@@ -51,6 +51,7 @@ const signature = (scope: LimitScope) => JSON.stringify([
   scope.conditions.map(condKey).sort(), scope.assumed?.map(condKey).sort() ?? [],
   scope.excluded?.map((x) => JSON.stringify([x.conditions.map(condKey).sort(), x.specialization && structuralKey(x.specialization)])).sort() ?? []
 ]);
+export const sameLimitScope = (a: LimitScope, b: LimitScope): boolean => signature(a) === signature(b);
 const disclosed = ({conditions, assumed, excluded}: LimitScope): LimitScope => ({
   conditions, ...(assumed?.length ? {assumed} : {}), ...(excluded?.length ? {excluded} : {})
 });
@@ -73,14 +74,14 @@ function infinity(node: MathNode, host: DomainOfHost): -1 | 1 | undefined {
   }
 }
 
-class LimitContext {
+export class LimitContext {
   readonly work: CountingWork;
   readonly polynomialWork: AdapterWork;
   readonly coefficients: TaylorContext;
   readonly series: ReturnType<typeof seriesWith>;
 
-  constructor(readonly host: DomainOfHost, readonly variable: string, readonly point: MathNode, readonly options: LimitOptions, maximum: number) {
-    this.work = new CountingWork(maximum);
+  constructor(readonly host: DomainOfHost, readonly variable: string, readonly point: MathNode, readonly options: LimitOptions, maximum: number, work = new CountingWork(maximum)) {
+    this.work = work;
     this.polynomialWork = new AdapterWork(this.work);
     this.coefficients = new TaylorContext(variable, point, 1, 'right', options, host, this.polynomialWork);
     this.series = seriesWith(host);
@@ -499,14 +500,21 @@ class LimitContext {
     const mismatch = () => outcome({kind: 'does-not-exist', reason: 'different-one-sided-limits'}, left);
     if (left.kind === 'infinite') return right.kind === 'infinite' && left.sign === right.sign ? left : mismatch();
     if (right.kind === 'infinite') return mismatch();
-    const a = this.coefficients.exact(left.value);
-    const b = this.coefficients.exact(right.value);
-    if (a && b) return compareRationals(a, b) === 0 ? left : mismatch();
-    if (structuralKey(left.value) === structuralKey(right.value)) return left;
-    const difference = this.coefficients.binary('add', left.value, this.coefficients.neg(right.value));
-    if (this.truth('zero', difference, left) === 'proven') return left;
-    if (this.truth('nonzero', difference, left) === 'proven') return mismatch();
+    const comparison = this.compareValues(left.value, right.value, left);
+    if (comparison === 'equal') return left;
+    if (comparison === 'different') return mismatch();
     return outcome({kind: 'unsupported', reason: 'unproved-two-sided'}, left);
+  }
+
+  compareValues(left: MathNode, right: MathNode, scope: LimitScope): 'equal' | 'different' | 'undecided' {
+    const a = this.coefficients.exact(left);
+    const b = this.coefficients.exact(right);
+    if (a && b) return compareRationals(a, b) === 0 ? 'equal' : 'different';
+    if (structuralKey(left) === structuralKey(right)) return 'equal';
+    const difference = this.coefficients.binary('add', left, this.coefficients.neg(right));
+    if (this.truth('zero', difference, scope) === 'proven') return 'equal';
+    if (this.truth('nonzero', difference, scope) === 'proven') return 'different';
+    return 'undecided';
   }
 }
 

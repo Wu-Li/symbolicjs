@@ -40,6 +40,11 @@ export interface symbolicjsInstance extends MathJsInstance {
     expression: MathNode | string,
     options?: import('./core/refine.js').RefineOptions
   ): import('./core/refine.js').RefineResult;
+  singularities(
+    expression: MathNode | string,
+    variable: string,
+    options?: import('./real-analysis/singularities.js').SingularitiesOptions
+  ): import('./real-analysis/singularities.js').SingularitiesResult;
   limit(
     expression: MathNode | string,
     variable: string,

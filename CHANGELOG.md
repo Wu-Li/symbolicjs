@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `singularities` classifies certified real domain boundaries, removable holes, jumps, poles, infinite discontinuities and oscillation.
+
 - Limits certify exponential, power and logarithmic growth, squeeze bounded sinusoidal factors, and report proved oscillation.
 
 - Limits support certified extended-real arithmetic, continuity and reciprocal end coordinates. Positive-base variable powers

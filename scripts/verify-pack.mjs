@@ -297,6 +297,12 @@ try {
     assert.equal(decay.kind, 'value');
     assert.equal(decay.value.toString(), '0');
     assert.equal(analysis.limit('sin(1/x)', 'x', 0).reason, 'oscillatory');
+    for (const install of [analysis, everything.importsymbolicjs(create(all))]) {
+      const singularities = install.singularities('1/(x-1)^2', 'x');
+      assert.equal(singularities.kind, 'points');
+      assert.equal(singularities.points[0].classification, 'pole');
+      assert.equal(singularities.points[0].order, 2);
+    }
     const critical = analysis.criticalPoints('abs(x)', 'x');
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');

@@ -800,6 +800,21 @@ subsequences gives `does-not-exist` with reason `oscillatory`, as for
 Undecided domains and indeterminate forms without a separate proof give
 `unsupported`.
 
+## Singularities
+
+`math.singularities('1/(x-1)^2', 'x')` returns a pole of order two at one.
+The analysis entry reports exact real domain boundaries and classifies
+isolated holes using one-sided limits. A pole requires agreeing signed
+Laurent leading coefficients and a positive integer order. A proven blowup
+without that stronger proof gives `infinite-discontinuity`. The real
+`essential` classification indicates certified oscillation.
+
+A `points` result accounts for the entire requested range under its declared
+conditions. A `partial` result can include certified points and unclassified
+locations when domain, breakpoint or classification evidence is incomplete.
+`interval` filters the reported locations while side proofs use the original
+domain. Periodic singularities with unrepresented families give `partial`.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

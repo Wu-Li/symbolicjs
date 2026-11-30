@@ -6,3 +6,4 @@ export type {ConvexityResult, IntervalsResult, MonotonicityResult} from '../real
 
 export type {SeriesCoefficient, SeriesDirection, SeriesExpansion, SeriesOptions, SeriesPoint, SeriesResult} from '../real-analysis/taylor.js';
 export type {LimitOptions, LimitReason, LimitUnsupportedReason, LimitValueResult} from '../real-analysis/limits.js';
+export type {SingularitiesOptions, SingularitiesResult, Singularity, SingularityClassification} from '../real-analysis/singularities.js';
