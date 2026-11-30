@@ -822,6 +822,22 @@ locations when domain, breakpoint or classification evidence is incomplete.
 `interval` filters the reported locations while side proofs use the original
 domain. Periodic singularities with unrepresented families give `partial`.
 
+## Antiderivatives
+
+`math.integrate('x^3', 'x')` gives `x^4/4` with symbolic verification.
+Install `analysisDependencies` or use the full install. The operation
+uses linearity, exact powers and supported registry tables, including
+tables on affine arguments. The result gives the chosen method, conditions
+and verification status. A symbolic proof compares the derivative with the
+original integrand under the declared real-domain conditions.
+
+For a symbolic exponent, the result for `x^n` requires `x > 0` and
+`n + 1 ≠ 0`. The latter appears in `assumed` in generic mode. In
+`conditions: 'all'` it stays visible alongside the excluded `n = -1` case.
+The literal `x^-1` gives `log(abs(x))` on `x ≠ 0`. Each connected
+component may have its own integration constant. A failed derivative proof
+can give an inconclusive candidate. A counterexample rejects the candidate.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

@@ -159,6 +159,7 @@ describe('symbolic registry', () => {
       maximumArguments: 2,
       semantic: 'logarithm',
       series: 'log',
+      antiderivative: expect.any(Function),
       sign: expect.any(Function),
       monotonicity: expect.any(Function),
       range: expect.any(Function),

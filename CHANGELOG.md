@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `integrate` in `symbolicjs/analysis` returns symbolic antiderivatives with real-domain conditions and derivative verification.
+
 ## 0.13.0 - 2026-11-30
 
 - Series at either infinite endpoint use a positive reciprocal coordinate and retain original tail conditions.

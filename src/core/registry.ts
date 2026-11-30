@@ -1,3 +1,5 @@
+import {DEFAULT_ANTIDERIVATIVE_FACETS} from './antiderivative-facets.js';
+import type {AntiderivativeFacet} from './antiderivative-facets.js';
 import {DEFAULT_DERIVATIVE_FACETS, DERIVATIVE_ONLY_FUNCTIONS} from './derivative-facets.js';
 import type {DerivativeFacet} from './derivative-facets.js';
 import {DEFAULT_DOMAIN_FACETS, DOMAIN_ARITY} from './domain-facets.js';
@@ -71,6 +73,7 @@ export interface FunctionSemantics {
   readonly domain?: DomainFacet;
   /** Experimental: certificate model for local series. */
   readonly series?: SeriesModel;
+  readonly antiderivative?: AntiderivativeFacet;
 }
 
 /** Built-in circular-function facts, installed in every default registry. */
@@ -199,6 +202,9 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
   if (value.domain !== undefined && typeof value.domain !== 'function') {
     throw new TypeError(`Function ${value.name} domain facet must be a function`);
   }
+  if (value.antiderivative !== undefined && typeof value.antiderivative !== 'function') {
+    throw new TypeError(`Function ${value.name} antiderivative facet must be a function`);
+  }
   if (value.series !== undefined && !Object.hasOwn(DEFAULT_SERIES_MODELS, value.series)) {
     throw new TypeError(`Function ${value.name} series facet is invalid`);
   }
@@ -214,7 +220,8 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
     ...(value.continuity === undefined ? {} : {continuity: value.continuity}),
     ...(value.derivative === undefined ? {} : {derivative: value.derivative}),
     ...(value.domain === undefined ? {} : {domain: value.domain}),
-    ...(value.series === undefined ? {} : {series: value.series})
+    ...(value.series === undefined ? {} : {series: value.series}),
+    ...(value.antiderivative === undefined ? {} : {antiderivative: value.antiderivative})
   });
 }
 
@@ -357,6 +364,7 @@ const DEFAULT_FUNCTIONS: readonly FunctionSemantics[] = Object.freeze([
 /** The default functions with their sign facets, plus sign-only functions. */
 const withFacets = (entry: FunctionSemantics): FunctionSemantics => Object.freeze({
   ...entry,
+  ...(DEFAULT_ANTIDERIVATIVE_FACETS[entry.name] ? {antiderivative: DEFAULT_ANTIDERIVATIVE_FACETS[entry.name]!} : {}),
   ...(DEFAULT_SIGN_FACETS[entry.name] ? {sign: DEFAULT_SIGN_FACETS[entry.name]!} : {}),
   ...(DEFAULT_FUNCTION_FACETS[entry.name] ?? {}),
   ...(DEFAULT_DERIVATIVE_FACETS[entry.name] ? {derivative: DEFAULT_DERIVATIVE_FACETS[entry.name]!} : {}),

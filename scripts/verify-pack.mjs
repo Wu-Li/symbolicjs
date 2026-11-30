@@ -278,6 +278,10 @@ try {
     assert.equal('series' in calculus, false);
     assert.equal('limit' in calculus, false);
     const analysis = importDependencies(create(all), analysisDependencies);
+    const primitive = analysis.integrate('x^-1', 'x');
+    assert.equal(primitive.kind, 'expression');
+    assert.equal(primitive.value.toString(), 'log(abs(x))');
+    assert.equal(primitive.verification.status, 'proven');
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

@@ -65,6 +65,19 @@ and `limit`. A numerical computation alone cannot establish divergence.
 
 ### E7.1 Antiderivative framework
 
+- Principles 1, 4, 5, 6. Add the typed optional antiderivative callback on FunctionSemantics and freeze/validate it like derivative/domain. Default unary entries are exp, sin, cos, sinh, cosh, tan (−log(abs(cos(u)))), and log (u*log(u)−u), with explicit real domain and derivative prerequisites. Recognize the exact shared-argument sec² and 1/(1+u²) table forms. Require compatible trusted registry semantics for built-in identities. A custom callback creates only a candidate and cannot bypass verification. Pin changed and maliciously wrong table callbacks as rejected or inconclusive, never proven.
+- Principles 1, 3, 4, 5, 7. Integrate linear combinations, constant-factor products, the exact power rule and supported tables on exact affine arguments. Read symbolic affine coefficients without evaluation, prove or disclose the slope's nonzero condition, and preserve original masks even when a factor simplifies. Integer negative powers require nonzero(x), n=-1 yields log(abs(x)); symbolic/noninteger powers require positive(x) and nonzero(n+1), record x^-1 in the excluded case in all mode. For literal or assumed n=-1, select the logarithmic branch only when decided. Require the original and candidate expressions to be real defined under the reported scope. Constants of integration are independent on each connected component. Test x^3, x^-1 on either component, x^n both modes, symbolic affine exp, sec² and atan, real versus complex, and zero times an undefined expression.
+- Principles 1, 3, 4, 7. Reuse the E3 derivative engine and strict semantic checks. Compare derivative and original in the disclosed scope. Start a bounded exact normalizer using existing rational field over canonically keyed opaque atoms and the reviewed domain-preserving E7 identities (trig Pythagorean with common argument, exp products/powers and real abs squared). Normalization never adds values to the original or derivative domain. Merge E3 and normalization conditions; detect contradictions and preserve assumptions and excluded cases. A deterministic fixed-seed set of admissible finite substitutions may only detect a mismatch and reject the candidate; disagreement gives verification-failed, undecided or agreeing results are inconclusive. No effectful or untrusted function is evaluated speculatively. Later strategy packs reuse the one verification path. Pin symbolic proof and numeric rejection of a wrong primitive.
+- Principles 2, 4, 6, 8. Use a budgeted Integrate context with one polynomial work limit across matching, canonicalization and verification; bound recursive matching and charge E3/refinement work using their bounded counters. Record typed limit outcomes separately. Own calculus/integrate and verification support, registry rules, analysis group/full and type inventories, docs and pack/bundle probes. Run focused differentiator, registry, algebra and integration regressions, test installed and revived inputs, package and full hook before committing.
+
+**Review disposition (2026-11-30).** Architect E7.1 approved revision
+`a66047e23548` with four folds. Verification separately checks the original,
+candidate and derivative real domains and needs an open target germ. Trusted
+log-absolute, circular and exact exponent identities enable the symbolic
+comparison. An antiderivative callback supplies a candidate only. A bounded,
+pure deterministic sampler can reject a mismatch without calling the configured
+MathJS namespace. The shared counter reserves E3 work before each call.
+
 - `FunctionSemantics.antiderivative?: (arg) => {value, conditions} | null`, for
   functions of the bare variable:
   - `exp`, `sin`, `cos`, `sinh` and `cosh`, which need no condition;
