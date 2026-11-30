@@ -293,6 +293,10 @@ try {
     const composed = analysis.limit('(1+1/x)^x', 'x', Infinity);
     assert.equal(composed.kind, 'value');
     assert.equal(composed.value.toString(), 'exp(1)');
+    const decay = analysis.limit('x*exp(-x)', 'x', Infinity);
+    assert.equal(decay.kind, 'value');
+    assert.equal(decay.value.toString(), '0');
+    assert.equal(analysis.limit('sin(1/x)', 'x', 0).reason, 'oscillatory');
     const critical = analysis.criticalPoints('abs(x)', 'x');
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');

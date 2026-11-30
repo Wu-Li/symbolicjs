@@ -24,11 +24,12 @@ import {containsTri} from '../sets/real-set.js';
 import type {InternalSetOptions} from '../sets/real-set.js';
 import type {Condition, ExcludedCase} from '../solve-types.js';
 import {continuousOnKnownDomain} from './evidence.js';
+import {growthAtEnd} from './growth.js';
 import {seriesWith, TaylorContext, TaylorFailure} from './taylor.js';
 import type {SeriesDirection, SeriesOptions, SeriesPoint, SeriesResult} from './taylor.js';
 
 export type LimitOptions = SeriesOptions;
-export type LimitReason = 'not-defined-near-point' | 'different-one-sided-limits';
+export type LimitReason = 'not-defined-near-point' | 'different-one-sided-limits' | 'oscillatory';
 export type LimitUnsupportedReason = 'unsupported-domain' | 'unproved-leading' | 'unproved-two-sided' | 'invalid-point' | 'complex-domain';
 export interface LimitScope {
   readonly conditions: readonly Condition[];
@@ -322,6 +323,83 @@ class LimitContext {
     }
   }
 
+  private oscillation(expression: MathNode, child: (arg: MathNode) => SideLimit): SideLimit | undefined {
+    const {nodes} = this.host;
+    const c = this.coefficients;
+    type Bounded = {phase: MathNode; center: MathNode; amplitude: MathNode};
+    const bounded = (input: MathNode): Bounded | undefined => {
+      this.polynomialWork.charge(1);
+      const n = unwrap(input);
+      if (isFunctionNode(n) && isSymbolNode(n.fn) && (n.fn.name === 'sin' || n.fn.name === 'cos') && n.args.length === 1) {
+        if (this.host.registry.getFunction(n.fn.name)?.continuity !== 'on-domain') return;
+        try { c.standardModel(n.fn.name, 1); }
+        catch (error) { if (error instanceof TaylorFailure) return; throw error; }
+        return {phase: n.args[0]!, center: c.zero, amplitude: c.one};
+      }
+      if (!isOperatorNode(n) || n.args.length !== 2 || !['add', 'subtract', 'multiply'].includes(n.fn)) return;
+      const a = c.exact(n.args[0]!);
+      const b = c.exact(n.args[1]!);
+      if (!a && !b || a && b) return;
+      const factor = bounded(a ? n.args[1]! : n.args[0]!);
+      if (!factor) return;
+      const q = c.q((a ?? b)!);
+      if (n.fn === 'multiply') return {...factor, center: c.binary('multiply', q, factor.center),
+        amplitude: c.binary('multiply', q, factor.amplitude)};
+      if (n.fn === 'subtract' && a) return {...factor, center: c.binary('add', q, c.neg(factor.center)), amplitude: c.neg(factor.amplitude)};
+      return {...factor, center: c.binary('add', factor.center, n.fn === 'subtract' ? c.neg(q) : q)};
+    };
+
+    const witness = (term: MathNode, offsetNode?: MathNode, negated = false): SideLimit | undefined => {
+      const n = unwrap(term);
+      let factor = bounded(n);
+      let multiplier = valueOf(c.one);
+      if (!factor && isOperatorNode(n) && n.fn === 'multiply' && n.args.length === 2) {
+        const left = bounded(n.args[0]!);
+        factor = left ?? bounded(n.args[1]!);
+        if (factor) multiplier = child(n.args[left ? 1 : 0]!);
+      }
+      if (!factor) return;
+      const phase = child(factor.phase);
+      const offset = offsetNode ? child(offsetNode) : valueOf(c.zero);
+      for (const proof of [phase, multiplier, offset]) if (proof.kind === 'limit') return proof;
+      if ((phase.kind !== 'value' && phase.kind !== 'infinite') ||
+          (multiplier.kind !== 'value' && multiplier.kind !== 'infinite') || offset.kind !== 'value') return;
+      const productScope = this.scopes(phase, multiplier);
+      const scope = productScope && this.scopes(productScope, offset);
+      if (!scope) return;
+      const minus = c.binary('add', factor.center, c.neg(factor.amplitude));
+      const plus = c.binary('add', factor.center, factor.amplitude);
+      const leftSign = this.strictSign(minus, scope);
+      const rightSign = this.strictSign(plus, scope);
+      if (this.truth('zero', factor.amplitude, scope) === 'proven' &&
+          this.truth('zero', factor.center, scope) === 'proven') return valueOf(offset.value, scope);
+      if (multiplier.kind === 'value' && this.truth('zero', multiplier.value, scope) === 'proven') return valueOf(offset.value, scope);
+      if (multiplier.kind === 'infinite' && leftSign !== undefined && leftSign === rightSign) {
+        const sign = (leftSign * multiplier.sign * (negated ? -1 : 1)) as -1 | 1;
+        return outcome({kind: 'infinite', sign}, scope);
+      }
+      if (phase.kind !== 'infinite' || this.truth('nonzero', factor.amplitude, scope) !== 'proven') return;
+      const incompatible = multiplier.kind === 'value' ? this.strictSign(multiplier.value, scope) !== undefined :
+        leftSign !== undefined && rightSign !== undefined && leftSign !== rightSign;
+      if (!incompatible) return;
+      let admissiblePowers = true;
+      factor.phase.traverse((part) => {
+        this.polynomialWork.charge(1);
+        if (isOperatorNode(part) && part.fn === 'pow' && c.exact(part.args[1]!)?.denominator !== 1n) admissiblePowers = false;
+      });
+      if (!admissiblePowers || !continuousOnKnownDomain(factor.phase, this.host, this.work)) return;
+      return outcome({kind: 'does-not-exist', reason: 'oscillatory'}, scope);
+    };
+
+    const n = unwrap(expression);
+    if (isOperatorNode(n) && n.args.length === 2 && (n.fn === 'add' || n.fn === 'subtract')) {
+      const [a, b] = n.args as [MathNode, MathNode];
+      const offset = n.fn === 'subtract' ? nodes.operator('-', 'unaryMinus', [b]) : b;
+      return witness(n) ?? witness(a, offset) ?? witness(b, a, n.fn === 'subtract');
+    }
+    return witness(n);
+  }
+
   side(expression: MathNode, direction: 'left' | 'right', end?: -1 | 1, depth = 0): SideLimit {
     this.polynomialWork.charge(1);
     if (depth > 64) return outcome({kind: 'limit', limit: 'recursion-depth'});
@@ -331,6 +409,19 @@ class LimitContext {
       const reciprocal = this.reciprocalChart(expression, end);
       if (reciprocal && reciprocal.kind !== 'unsupported') return reciprocal;
     }
+    const composed = this.compose(expression, base, direction, end, depth);
+    if (composed.kind !== 'unsupported') return composed;
+    if (end) {
+      const growth = growthAtEnd(expression, this.variable, end, this.coefficients);
+      if (growth?.kind === 'zero') return valueOf(this.coefficients.zero);
+      if (growth?.kind === 'absent') return absent();
+      if (growth?.kind === 'infinite') return outcome({kind: 'infinite', sign: growth.sign});
+      if (growth?.kind === 'finite') return valueOf(growth.value);
+    }
+    return composed;
+  }
+
+  private compose(expression: MathNode, base: SideLimit, direction: 'left' | 'right', end: -1 | 1 | undefined, depth: number): SideLimit {
     const node = unwrap(expression);
     const child = (arg: MathNode) => this.side(arg, direction, end, depth + 1);
     if (isFunctionNode(node) && isSymbolNode(node.fn) && node.args.length === 1) {
@@ -345,7 +436,7 @@ class LimitContext {
           return child(argument.args[0]!);
         } catch (error) { if (!(error instanceof TaylorFailure)) throw error; }
       }
-      return this.outer(name, child(argument)) ?? base;
+      return this.outer(name, child(argument)) ?? this.oscillation(node, child) ?? base;
     }
     if (!isOperatorNode(node)) return base;
     if (node.args.length === 1 && (node.fn === 'unaryMinus' || node.fn === 'unaryPlus')) {
@@ -360,7 +451,7 @@ class LimitContext {
     if (a.kind === 'limit' || a.kind === 'does-not-exist' && a.reason === 'not-defined-near-point') return a;
     const b = child(node.args[1]!);
     if (b.kind === 'limit' || b.kind === 'does-not-exist' && b.reason === 'not-defined-near-point') return b;
-    if (node.fn !== 'pow') return this.extended(node.fn, a, b) ?? base;
+    if (node.fn !== 'pow') return this.extended(node.fn, a, b) ?? this.oscillation(node, child) ?? base;
     if (a.kind !== 'value' && a.kind !== 'infinite' || b.kind !== 'value' && b.kind !== 'infinite') return base;
     const scope = this.scopes(a, b);
     if (!scope) return base;
@@ -373,7 +464,9 @@ class LimitContext {
         return outcome({kind: 'infinite', sign: k % 2n === 0n ? 1 : a.sign}, scope);
       }
       if (k < 0n && this.truth('nonzero', a.value, scope) !== 'proven') return base;
-      return valueOf(this.host.nodes.operator('^', 'pow', [a.value, this.coefficients.q(exponent)]), scope);
+      const powered = this.host.nodes.operator('^', 'pow', [a.value, this.coefficients.q(exponent)]);
+      const exact = this.coefficients.exact(powered);
+      return valueOf(exact ? this.coefficients.q(exact) : powered, scope);
     }
     const positive = a.kind === 'infinite' ? a.sign === 1 : this.truth('positive', a.value, scope) === 'proven';
     if (!positive) return base;
@@ -394,6 +487,8 @@ class LimitContext {
   merge(left: SideLimit, right: SideLimit): SideLimit {
     if (left.kind === 'limit') return left;
     if (right.kind === 'limit') return right;
+    if (left.kind === 'does-not-exist' && left.reason === 'oscillatory') return left;
+    if (right.kind === 'does-not-exist' && right.reason === 'oscillatory') return right;
     if (signature(left) !== signature(right)) return unavailable('unproved-two-sided');
     if (left.kind === 'unsupported' || right.kind === 'unsupported') {
       return outcome({kind: 'unsupported', reason: left.kind === 'unsupported' && right.kind === 'unsupported' &&

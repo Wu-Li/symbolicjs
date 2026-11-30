@@ -33,7 +33,7 @@ describe('composition and extended-real limits', () => {
     expect(math.limit('exp(x)', 'x', 'Infinity')).toMatchObject({kind: 'infinite', sign: 1});
     expect(solve('abs(exp(x))')).toMatchObject({kind: 'infinite', sign: 1});
     expect(solve('sqrt(exp(x))')).toMatchObject({kind: 'infinite', sign: 1});
-    expect(solve('sin(x)')).toMatchObject({kind: 'unsupported'});
+    expect(solve('sin(x)')).toMatchObject({kind: 'does-not-exist', reason: 'oscillatory'});
     expect(text(solve('exp(log(x))', 0))).toBe('0');
     expect(text(solve('exp(sqrt(x))', 0))).toBe('1');
     expect(solve('atan(1/x)', 0)).toMatchObject({kind: 'does-not-exist', reason: 'different-one-sided-limits'});
@@ -63,13 +63,13 @@ describe('composition and extended-real limits', () => {
     expect(text(solve('exp(x)^-2'))).toBe('0');
     expect(text(solve('exp(x)^0'))).toBe('1');
     expect(text(solve('exp(-x)+exp(-2*x)'))).toBe('0');
-    expect(text(solve('exp(-x)^2'))).toBe('0 ^ 2');
-    expect(solve('exp(-x)^-2')).toMatchObject({kind: 'unsupported'});
+    expect(text(solve('exp(-x)^2'))).toBe('0');
+    expect(solve('exp(-x)^-2')).toMatchObject({kind: 'infinite', sign: 1});
     expect(solve('+exp(x)')).toMatchObject({kind: 'infinite', sign: 1});
     expect(solve('-exp(x)')).toMatchObject({kind: 'infinite', sign: -1});
     expect(solve('-foo(x)')).toMatchObject({kind: 'unsupported'});
     expect(solve('x!')).toMatchObject({kind: 'unsupported'});
-    for (const input of ['exp(x)-exp(2*x)', 'exp(x)/exp(2*x)', 'x*exp(-x)', 'a*exp(x)']) {
+    for (const input of ['exp(x)-exp(2*x)', 'a*exp(x)']) {
       expect(solve(input)).toMatchObject({kind: 'unsupported'});
     }
     expect(solve('a*exp(x)', Infinity, {assumptions: ['a>0']})).toMatchObject({kind: 'infinite', sign: 1});

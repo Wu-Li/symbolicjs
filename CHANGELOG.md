@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Limits certify exponential, power and logarithmic growth, squeeze bounded sinusoidal factors, and report proved oscillation.
+
 - Limits support certified extended-real arithmetic, continuity and reciprocal end coordinates. Positive-base variable powers
   can use the exact exponential-logarithm identity, as in `(1+1/x)^x` at positive infinity.
 

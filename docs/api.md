@@ -791,6 +791,12 @@ infinity it is right. Reciprocal coordinates can certify limits such as
 `sin(1/x)` at either end. The operation composes certified continuous functions
 and determined sums, products and quotients of finite and signed infinite
 limits. For example, `math.limit('(1+1/x)^x', 'x', Infinity)` gives `exp(1)`.
+Products and quotients of supported polynomial-exponential, power and
+logarithmic factors use exact growth comparison. For example,
+`math.limit('x*exp(-x)', 'x', Infinity)` gives zero. A bounded periodic
+factor times a vanishing multiplier can be squeezed. A proof of incompatible
+subsequences gives `does-not-exist` with reason `oscillatory`, as for
+`sin(1/x)` at zero.
 Undecided domains and indeterminate forms without a separate proof give
 `unsupported`.
 
