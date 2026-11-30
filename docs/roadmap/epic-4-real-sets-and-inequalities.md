@@ -30,7 +30,7 @@
 
 | Name | Returns |
 |---|---|
-| `RealSet` (immutable class) | a union of disjoint intervals and isolated points; finite endpoints have exact representations, and infinite endpoints are open. Methods: `union`, `intersect`, `complement`, `contains(value)`, `isEmpty`, `toString()` (`(-Infinity, 2) ∪ [3, 5]`), `toTex`, `toJSON` and `RealSet.fromJSON`. A certified isolating representation identifies an exact algebraic endpoint |
+| `RealSet` (immutable class) | a union of disjoint intervals and isolated points; finite endpoints have exact representations, and infinite endpoints are open. Methods: `union`, `intersect`, `difference`, `complement`, `equals`, `isSubsetOf`, `contains(value)`, `isEmpty`, `toString()` (`(-Infinity, 2) ∪ [3, 5]`), `toTex`, `toJSON` and `RealSet.fromJSON` (E4.1a) A certified isolating representation identifies an exact algebraic endpoint |
 | `solveInequality(inequality, target, options?)` | `InequalityResult`; comparisons, chains and supported Boolean compositions as specified below |
 | `domainOf(expression, variable, options?)` | `SetResult` |
 | `criticalPoints(expression, variable, options?)` | `CriticalPointsResult` |
@@ -50,10 +50,112 @@ The names are free in MathJS 15.2. A collision test covers them.
 
 ### E4.1 `RealSet`
 
-- First implement rational and infinite endpoint comparison and set normalization in `src/sets/real-set.ts`. Then implement the algebraic comparator and a separate certified comparator for supported transcendental constants using directed rounding and bounded precision escalation. Normalize using proven ordering and equality; bounded comparison outcomes propagate through internal set operations.
+- First implement rational and infinite endpoint comparison and set normalization in `src/sets/real-set.ts`. Then implement the algebraic comparator and a separate certified comparator for supported transcendental constants using directed rounding and bounded precision escalation (E4.1b and E4.1c, in `symbolicjs/inequalities`, decision 6). Normalize using proven ordering and equality; bounded comparison outcomes propagate through internal set operations.
 - Round-trip exact endpoint identities, including their defining polynomial and isolating bracket, through `RealSet.fromJSON(json, math)`.
 - Tests: algebraic laws (De Morgan, idempotence, absorption) by property tests over
   rational endpoints; printing.
+
+#### E4.1a `RealSet` over rational and infinite endpoints (revised after review 8; second pass pending)
+
+Split (README follow-up 3): **E4.1a** the immutable `RealSet` with exact rational and infinite endpoints, the internal
+comparator-parametrised set algebra, printing and JSON (this plan, `symbolicjs/core`); **E4.1b** the algebraic endpoint
+kind and comparator (binding decision 1), which lives in `inequalities`, not in `src/sets/`; **E4.1c** the certified
+comparator for transcendental constants (also `inequalities`). Epic-start fold: the binding *Review decisions* govern; the
+E4.1 bullet and the "Public API" table are brought in line with this section.
+
+**Claim (principles 1, 3, 4, 5).** A `RealSet` denotes exactly one subset of ℝ: the union of its pieces, each an interval
+or a point with exact endpoints. Set operations are the set-theoretic ones on that denotation, with no tolerance and no
+floating point. **Instance invariant:** every endpoint in a `RealSet` has a certified order against every other endpoint
+of the same set (this is what the decision-1 `RangeError` enforces). For rational and infinite endpoints, equal
+denotations have one normal form, so structural equality is set equality; for later endpoint kinds `equals` is defined
+through the comparator, never through `toJSON`.
+
+**Endpoints and the deferred seam (review 8 R1 and review 9; principles 4, 6).** `Endpoint = {kind: 'infinity', sign: -1 | 1} |
+{kind: 'rational', value: ExactRational}`; the exported `RealSetEndpoint` type is documented as an **open union** (`kind` will
+gain members in E4.1b and E4.1c; the CHANGELOG says so). In E4.1a every pair of endpoints has a decided order, the
+internal algebra (`src/sets/operations.ts`, not exported from any entry) takes the comparator as a parameter defaulting to
+the total rational/infinite comparison, and **all operations are total**. **Scope narrowing (review 9, recorded):** the
+extension-endpoint contract (`compareTo`/`enclosure`/`toString`/`toTex`/`toJSON`), the enclosure-first dispatcher rules,
+the budgeted comparator, the per-`math` reviver mechanism (`inequalities` contributing a factory such as
+`math.realSetEndpoints`; the architect's R1-A), the `inside`/`undecided` partial construction (cluster closure, R1-C) and
+the public `RangeError` on undecided comparisons are **E4.1b's** and are specified and reviewed there against real
+algebraic endpoints. Reason: README release mechanics: nothing on `roadmap` is published until the maintainer merges, and
+Epic 4 lands as one 0.11.0, so E4.1a makes no compatibility promise across the E4.1 chapters and E4.1b may extend its
+internals; designing the seam before its first user is the speculative part. The E4.1a `toJSON` is a function of the denoted
+set (rationals and infinities only; for the later kinds E4.1b states the canonical forms, and E4.1c's `toJSON` is a function
+of the representation because equality of transcendental constants cannot be proven by enclosures).
+
+**Normal form.** A piece is `{lo, loClosed, hi, hiClosed}`; a point is the closed degenerate piece `[a, a]`; infinite
+endpoints are open. Pieces are non-empty, sorted, pairwise disjoint and **non-adjacent**. Bounds compare by value and then
+by closedness: as a lower bound closed precedes open at the same value, as an upper bound open precedes closed; pieces that
+overlap, or touch at a shared value where at least one side is closed, are merged (`[1,2) ∪ [2,3]` is `[1,3]`;
+`(1,2) ∪ (2,3)` stays two pieces; `(1,2) ∪ {2} ∪ (2,3)` is `(1,3)`).
+
+**Inputs (R2, R7; principles 4, 5).** One parser: `src/core/exact-rational.ts` gains exported `normalizeRational`,
+`compareRationals` and `parseRational` (reusing its `fromValue`/`fromDecimal`; the duplicates in `real-roots.ts` are
+replaced), and `ExactRational` becomes a public type export. An endpoint input is: a **JS number read as the shortest
+decimal it prints as** (so `0.1` is 1/10, as in every other symbolicjs operation: `solveInequality('x > 0.1')` and
+`RealSet.interval(0.1, Infinity, {loClosed: false})` denote the same set; a caller who wants the binary value passes an
+`ExactRational`), a bigint, a BigNumber or Fraction through the same reader, an `ExactRational` (copied: later mutation of
+the caller's object never changes the set), or a string with the grammar `[+-]?(digits)(.digits)?([eE][+-]?digits)?` or an
+integer fraction `'p/q'` (whitespace trimmed; `'.5'` and `'5.'` accepted, `'Infinity'` and `'-Infinity'` for the infinite
+ends). `-0` is 0. A value above the reader's 4096-bit bound (including an exponent beyond it, `'1e5000'`) is a `RangeError` with its own message, and a zero mantissa is zero whatever the exponent (`'0e5000'` is 0): `parseRational` keeps malformed, bound and zero apart. Wrong types
+(booleans, objects that are none of the above, `NaN`) are a `TypeError`; a finite-only position given `±Infinity` is
+a `RangeError`; a malformed string is a `RangeError` ("not an exact rational"). A closed infinite end, `lo > hi`, or `lo =
+hi` unless both closed is a `RangeError`. `RealSet.from(pieces)` takes `{lo, hi, loClosed?, hiClosed?}` with closedness
+defaulting to closed at finite ends, sorts and normalises, and **drops nothing silently**: an empty piece is a `RangeError`
+(the generator for tests avoids them). The constructor is guarded by a module-private token, so `new RealSet(bogus)` is a
+`TypeError` and normalisation cannot be bypassed.
+
+**API (immutable, frozen; not a MathJS type, decision 8).** `RealSet.empty()`, `RealSet.all()`, `RealSet.point(x)`,
+`RealSet.interval(lo, hi, {loClosed?, hiClosed?})`, `RealSet.from(pieces)`, `RealSet.fromJSON(json, math?)`; instance
+`union`, `intersect`, `difference` (decision 8's "common domain minus the complete equality set"), `complement`, `equals`
+(semantic equality through the comparator), `isSubsetOf` (checks the containment claims of a partial result), `isEmpty`,
+`contains(x)` (same inputs; `NaN` is a `TypeError`, `±Infinity` a `RangeError`: no point of ℝ is infinite), `pieces`, `toString`, `toTex`, `toJSON`. `toString()` is
+`(-Infinity, 2) ∪ [3, 5]`, a point `{2}`, `∅`, the whole line `(-Infinity, Infinity)`, rationals as `3`, `1/3`, `-1/3`;
+`toTex()` uses `\cup`, `\infty`, `\{2\}`, `\varnothing`, `\frac{1}{3}`.
+
+**JSON (R4; principle 2).** `{kind: 'real-set', version: 1, pieces: [{lo, loClosed, hi, hiClosed}]}`, endpoints
+`{kind: 'infinity', sign}` or `{kind: 'rational', numerator, denominator}` as strings under the grammar `^-?(0|[1-9]\d*)$`
+and `^[1-9]\d*$` (a zero denominator is a `RangeError`; `''`, `' 1'`, `'0x10'` are rejected); booleans are strict; **extra keys
+are rejected** (`TypeError`); the document is validated and normalised through the constructor path (`TypeError` for shape,
+`RangeError` for an invalid piece). Round trip `fromJSON(JSON.parse(JSON.stringify(s)))` equals `s`.
+
+**Packaging (R5, R8; principle 8).** `src/sets/endpoint.ts`, `src/sets/operations.ts`, `src/sets/real-set.ts` (no static
+initialisers and no top-level effects, so the main-entry one-helper case stays within 5 KB), `RealSet` and the types
+`RealSetPiece`, `RealSetEndpoint`, `RealSetJSON`, `RealSetInput`, `ExactRational` exported from `symbolicjs/core` and the
+main entry; `public-api.json`; `module-map.json`; `docs/api.md` "Real sets"; CHANGELOG. `scripts/verify-bundle.mjs` gains a
+**`core RealSet`** case (imports `RealSet` from `entries/core.js` and runs `union`, `toString` and `fromJSON` so it is not
+tree-shaken) excluding every `algebra/*` module, `BASE_MODULES`, the solvers and the calculus modules, with its own recorded
+budget; the existing `core` row is unchanged.
+
+**Acceptance (independent oracles).**
+1. **Exhaustive membership oracle (principles 1, 5):** for random raw piece lists over small rational endpoints (duplicates,
+   overlaps, touching, degenerate closed `[a,a]` pieces), the oracle for binary operations is built from the union of both
+   operands' raw endpoints: membership is constant on every open cell between consecutive endpoints, so checking each
+   endpoint, each midpoint of consecutive endpoints and one point beyond each end is a **complete decision** and is claimed
+   as one. `contains` on the normalised set must agree with the direct definition on the raw list, and `union` is `or`,
+   `intersect` is `and`, `difference` is `and not`, `complement` is `not`, `isSubsetOf` and `equals` agree with the oracle.
+2. **Canonicity:** two random raw lists are oracle-equal exactly when their `toJSON()` outputs are equal and exactly when
+   `equals` holds. An independent **normal-form validator** (sorted, non-empty, disjoint, non-adjacent, infinities open)
+   runs on every output.
+3. Algebraic laws on normal forms: commutativity, associativity, distributivity, idempotence, absorption, De Morgan, double
+   complement, `A ∪ ¬A = ℝ`, `A ∩ ¬A = ∅`, `A \ B = A ∩ ¬B`, subset reflexive and antisymmetric.
+4. Boundary cases: closedness ties (`[1,3) ∪ [1,3]`, `(1,3) ∪ {1}`, `(1,3] ∪ {3}`, `[1,2] ∪ (2,3]`, `(1,2) ∪ (2,3)` kept
+   apart, `(1,2) ∪ {2} ∪ (2,3)` merged), complements of a point, ∅ and ℝ, infinity edges (`point(Infinity)`,
+   `interval(Infinity, Infinity)`, a lower end of +∞, an upper end of −∞ are errors), `-0`.
+5. **Float-exposing and form cases:** `2^53` against `2^53 + 1` as bigints; `1/3` against `33333333333333333/10^17`; `2/4`
+   against `1/2`; `0.5`, `'1/2'`, `'0.5'` and `{numerator: 1n, denominator: 2n}` give equal sets; `0.1` is 1/10 (the cross-interface
+   point with the solver's decimal reading); an `ExactRational` mutated after construction leaves the set unchanged; the
+   4096-bit bound is a `RangeError` (`'1e5000'`) while `'0e5000'` is 0; every error case above, including `new RealSet(bogus)`.
+6. **Parametrised comparator (E4.1a scope):** the internal operations run with a counting rational comparator and give the same results as the default one (the parametrisation is real, not decorative); the undecided branch, the partial construction and their acceptance are E4.1b's.
+7. Printing (hand-written expected strings, including fractions, negatives, points, ∅, the whole line, in `toString` and
+   `toTex`), JSON round trip and strict rejection of malformed documents (extra keys, bad grammar, unknown kind and
+   version), immutability (frozen set, pieces and endpoints; operands never mutated). A 2,000-piece smoke run is not an
+   acceptance criterion for performance (correctness and timing stay separate).
+8. Targeted: `test/real-set.spec.ts`, `test/exact-rational.spec.ts` (if present) and the real-roots tests (the shared parser),
+   `test/migration-baseline.spec.ts`, `test/public-api.types.ts` through `npm run typecheck`, `npm run build`,
+   `npm run test:bundle`, `npm run test:pack`, then the full gate.
 
 ### E4.2 `domainOf`
 
@@ -138,6 +240,13 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
 - **Silent loss of solutions when a sign split is skipped.** Every unhandled sign
   case is `unsupported`, never dropped.
 
+### Review record
+
+| Date | Revision | Reviewer | Verdict | Disposition |
+|---|---|---|---|---|
+| 2026-11-29 | E4.1a draft (working tree on `827ba3d`), review 8 | symbolicjs `architect`, Claude Code | revise (R1–R10; R1 needs a second pass) | folded in the revised E4.1a; the number reading follows the library convention (shortest decimal), no exception recorded |
+| 2026-11-29 | E4.1a second pass, review 9 | symbolicjs `architect`, Claude Code | revise (R1-A to R1-F, R2 fixes) | R2 fixes, R1-E and the line-33 table fold adopted; **R1-A to R1-D deferred to E4.1b by scope narrowing** (no publication before 0.11.0), recorded here for the maintainer; the narrowed plan is implemented without a third pass because it removes the contested surface and adds none |
+
 ## Review decisions (binding)
 
 1. **Exact algebraic endpoints and one comparator.**
@@ -219,3 +328,4 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
 **Optional:** a general continuity sign chart (complete zero set, plus domain and
 discontinuity points, then one certified sign per piece), for `f(x) > g(x)` with the
 target on both sides.
+

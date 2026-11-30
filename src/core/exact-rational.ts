@@ -196,3 +196,75 @@ export function exactIntegerSource(value: bigint): string {
   const magnitude = abs(value);
   return `${sign}(${exactIntegerSource(magnitude / BASE)} * ${BASE} + ${magnitude % BASE})`;
 }
+
+/** Reduced form with a positive denominator, or `null` for a zero denominator or a value beyond the size bound. */
+export function normalizeRational(numerator: bigint, denominator: bigint): ExactRational | null {
+  const reduced = rational(numerator, denominator);
+  return reduced === null ? null : Object.freeze(reduced);
+}
+
+/** Exact order of two rationals. */
+export function compareRationals(left: ExactRational, right: ExactRational): -1 | 0 | 1 {
+  const difference = left.numerator * right.denominator - right.numerator * left.denominator;
+  return difference < 0n ? -1 : difference > 0n ? 1 : 0;
+}
+
+/** The outcome of reading an arbitrary value as an exact rational (see `parseRational`). */
+export type RationalParse =
+  | {readonly kind: 'ok'; readonly value: ExactRational}
+  | {readonly kind: 'malformed'}
+  | {readonly kind: 'bound'}
+  | {readonly kind: 'type'};
+
+const DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i;
+const FRACTION = /^([+-]?\d+)\s*\/\s*(\d+)$/;
+
+function parseDecimal(text: string): RationalParse {
+  const match = DECIMAL.exec(text);
+  if (!match) return {kind: 'malformed'};
+  const [, sign, whole = '', fraction = '', exponentText = '0'] = match;
+  if (whole === '' && fraction === '') return {kind: 'malformed'};
+  let numerator = BigInt((whole + fraction) || '0');
+  if (numerator === 0n) return {kind: 'ok', value: Object.freeze({numerator: 0n, denominator: 1n})};
+  const exponent = Number(exponentText) - fraction.length;
+  if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > MAXIMUM_BITS) return {kind: 'bound'};
+  if (sign === '-') numerator = -numerator;
+  const value = exponent >= 0 ? rational(numerator * 10n ** BigInt(exponent), 1n) : rational(numerator, 10n ** BigInt(-exponent));
+  return value === null ? {kind: 'bound'} : {kind: 'ok', value: Object.freeze(value)};
+}
+
+/**
+ * One reader for endpoints and bounds: a JS number is the shortest decimal it prints as (`0.1` is 1/10, as everywhere in
+ * symbolicjs), a bigint, a string (a decimal, or `p/q`), a BigNumber, a Fraction or an `{numerator, denominator}` pair.
+ * `malformed`, `bound` (beyond the size bound) and `type` are kept apart so callers can report them; a zero
+ * mantissa is zero whatever the exponent.
+ */
+export function parseRational(input: unknown): RationalParse {
+  const finish = (value: ExactRational | null): RationalParse =>
+    value === null ? {kind: 'bound'} : {kind: 'ok', value: Object.freeze(value)};
+  if (typeof input === 'bigint') return finish(rational(input, 1n));
+  if (typeof input === 'number') {
+    if (Number.isNaN(input)) return {kind: 'type'};
+    return Number.isFinite(input) ? parseDecimal(input.toString()) : {kind: 'malformed'};
+  }
+  if (typeof input === 'string') {
+    const text = input.trim();
+    const fraction = FRACTION.exec(text);
+    if (fraction) {
+      const denominator = BigInt(fraction[2]!);
+      return denominator === 0n ? {kind: 'malformed'} : finish(rational(BigInt(fraction[1]!), denominator));
+    }
+    return parseDecimal(text);
+  }
+  if (input && typeof input === 'object') {
+    const candidate = input as {numerator?: unknown; denominator?: unknown; isBigNumber?: boolean; isFraction?: boolean};
+    if (typeof candidate.numerator === 'bigint' && typeof candidate.denominator === 'bigint') {
+      return candidate.denominator === 0n ? {kind: 'malformed'} : finish(rational(candidate.numerator, candidate.denominator));
+    }
+    if (candidate.isBigNumber === true || candidate.isFraction === true) {
+      const value = fromValue(input);
+      return value === null ? {kind: 'malformed'} : {kind: 'ok', value: Object.freeze(value)};
+    }
+  }
+  return {kind: 'type'};
+}

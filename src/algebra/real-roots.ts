@@ -2,6 +2,7 @@
 // integer polynomials, by Sturm's theorem (Sturm 1829; Basu–Pollack–Roy,
 // Algorithms in Real Algebraic Geometry, Thm 2.50). Every interval is certified
 // by an exact count or an exact sign change; nothing here uses floating point.
+import {compareRationals} from '../core/exact-rational.js';
 import type {ExactRational} from '../core/exact-rational.js';
 import {sturmChain, sturmVariations} from './root-count.js';
 import {squareFreeDecomposition} from './squarefree.js';
@@ -27,10 +28,7 @@ export interface RealRootInterval {
 const rational = (numerator: bigint, denominator = 1n): ExactRational =>
   Object.freeze({numerator, denominator});
 
-const compare = (a: ExactRational, b: ExactRational): number => {
-  const difference = a.numerator * b.denominator - b.numerator * a.denominator;
-  return difference < 0n ? -1 : difference > 0n ? 1 : 0;
-};
+const compare = compareRationals;
 
 const midpoint = (a: ExactRational, b: ExactRational): ExactRational => {
   const numerator = a.numerator * b.denominator + b.numerator * a.denominator;

@@ -82,3 +82,7 @@ export type {RefineOptions, RefineResult, RefineUnsupportedReason} from '../core
 export type {ExpressionLimitKind, ExpressionResult, ExpressionStep} from '../core/expression-result.js';
 export type {SymbolicDependencies} from '../dependencies/core.js';
 export {importDependencies} from '../import-dependencies.js';
+export {RealSet} from '../sets/real-set.js';
+export type {
+  ExactRational, RealSetEndpoint, RealSetInput, RealSetJSON, RealSetPiece, RealSetPieceInput
+} from '../sets/real-set.js';

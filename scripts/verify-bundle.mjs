@@ -49,6 +49,13 @@ const CASES = [
     budget: 148_000
   },
   {
+    name: 'core RealSet',
+    source: `import {RealSet} from ${entry('entries/core.js')};
+      export default () => RealSet.interval(0, 1).union(RealSet.fromJSON(RealSet.point('1/3').toJSON())).toString();`,
+    excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...CALCULUS_MODULES, 'core/symbolic-context.js', 'algebra/engine.js'],
+    budget: 10_500
+  },
+  {
     name: 'algebra',
     source: `import {algebraDependencies} from ${entry('entries/algebra.js')};
       import {importDependencies} from ${entry('entries/core.js')};

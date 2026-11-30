@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `RealSet` (in `symbolicjs/core` and the main entry): an immutable union of disjoint intervals and points with exact
+  rational and infinite endpoints, a single normal form (so `equals` and `toJSON` are functions of the denoted set),
+  `union`, `intersect`, `difference`, `complement`, `equals`, `isSubsetOf`, `isEmpty`, `contains`, `toString`, `toTex`,
+  `toJSON` and `RealSet.fromJSON`. Endpoint inputs read a JS number as the shortest decimal it prints as (`0.1` is 1/10),
+  as everywhere else in symbolicjs. The exported `RealSetEndpoint` type is an open union: its `kind` will gain members
+  (algebraic and certified endpoints), which can break exhaustive switches. `ExactRational` is now a public type.
+
 ## 0.10.0 - 2026-11-29
 
 - New install group `symbolicjs/calculus` (`calculusDependencies`, also in `all`) with a first-order

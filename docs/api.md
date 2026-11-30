@@ -534,6 +534,30 @@ total differentiability; `divergence`, `curl` and `laplacian` are Cartesian in t
 `hessian` and `laplacian` for second-order claims about `f`. Permuting `variables` permutes entries; `curl` is a
 pseudovector (an odd permutation flips its sign).
 
+## Real sets: `RealSet`
+
+`RealSet` (from `symbolicjs/core`) is an immutable union of disjoint intervals and isolated points with exact endpoints.
+Build one with `RealSet.interval(lo, hi, {loClosed?, hiClosed?})` (closed at finite ends by default; an infinite end is
+always open), `RealSet.point(x)`, `RealSet.from([{lo, hi, ...}])`, `RealSet.empty()`, `RealSet.all()` or
+`RealSet.fromJSON(json)`.
+
+```ts
+const s = RealSet.interval(-Infinity, 2, {hiClosed: false}).union(RealSet.interval(3, 5));
+s.toString();            // (-Infinity, 2) ∪ [3, 5]
+s.contains('5/2');       // false
+s.complement().toString(); // [2, 3) ∪ (5, Infinity)
+```
+
+An endpoint input is a JS number (read as the shortest decimal it prints as: `0.1` is 1/10, as in every symbolicjs
+operation), a bigint, a decimal or fraction string (`'0.1'`, `'1/3'`, `'1e-3'`), a BigNumber or Fraction, an
+`{numerator, denominator}` of bigints, or `±Infinity`. A malformed string or a value beyond the 4096-bit size bound is a
+`RangeError`; an unsupported type or `NaN` is a `TypeError`; `lo > hi`, an empty piece or a closed infinite end is a
+`RangeError`; `contains(±Infinity)` is a `RangeError`. Pieces that overlap or touch with at least one closed side are
+merged, so `(1, 2) ∪ {2} ∪ (2, 3)` is `(1, 3)` while `(1, 2) ∪ (2, 3)` stays two pieces. Operations are set-theoretic with
+no tolerance. `toJSON()` is `{kind: 'real-set', version: 1, pieces: [...]}` with endpoints
+`{kind: 'infinity', sign}` or `{kind: 'rational', numerator, denominator}` as decimal strings; `fromJSON` validates
+strictly (extra keys, a bad version or an unknown endpoint kind are a `TypeError`).
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both
