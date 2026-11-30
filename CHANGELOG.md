@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.11.0 - 2026-11-30
+
 - `monotonicity` and `convexity` in `symbolicjs/analysis` derive certified intervals from first and second derivative signs and report
   unresolved regions. Exact domain restrictions preserve poles, and a certified isolated zero can bridge adjacent same-sign intervals.
 

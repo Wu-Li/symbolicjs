@@ -161,3 +161,28 @@ ones are left as they are.
 
 Sampling of remaining symbolic parameters is falsification evidence only. A match
 does not become a general proof; a mismatch rejects the candidate.
+
+
+## Real sets and inequalities
+
+Rational functions are read as exact numerator and denominator polynomials.
+The solver retains each original denominator guard, including restrictions
+that disappear during cancellation. On the defined domain, the sign of
+`N/D` equals the sign of `N·D`. One Sturm partition isolates all roots
+of the distinct factors. The chart decides the Boolean predicate in each
+open cell and at each root. Exact evaluation at rational samples checks
+the resulting set against the original operands.
+
+Monotone isolation certifies the common original domain before applying
+an inverse. It clamps the threshold against the function's range, reverses
+direction for a decreasing inverse, and handles zero multipliers separately
+from positive and negative multipliers. Certified endpoints represent
+supported transcendental cuts such as `log(2)`. An unrepresentable preimage
+yields an unsupported result.
+
+Real analysis intersects the original domain with the regions where the
+derivative and its requirements are established. Certified one-sided signs
+and continuity classify critical points and included boundaries.
+Monotonicity can bridge a certified isolated derivative zero. Curvature
+uses a second-derivative chart and retains gaps where that evidence fails.
+Endpoint closure uses relative continuity on the original domain.

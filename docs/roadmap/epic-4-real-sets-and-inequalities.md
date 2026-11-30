@@ -5,7 +5,7 @@
 - "Extrema, monotonicity and convexity of real functions" (2 → 4)
 
 **Review:** architect review 1 adopted. The binding *Review decisions* below override the chapter text where they differ.
-**Release:** 0.11.0. **Depends on:**
+**Release:** 0.11.0 prepared on `roadmap`. E4.1a–E4.6 are complete. **Depends on:**
 - E1: sign facts and monotonicity facets;
 - E2: factorization and real-root isolation;
 - E3: derivatives.
@@ -690,7 +690,7 @@ budget clipping and both installs.
 
 ## Verification and release
 
-- Full gate per chapter.
+- The full gate passed per chapter. The packed install groups and E4 operations also passed a compatibility check with MathJS 15.3.0.
 - Epic close:
   - CHANGELOG `0.11.0`;
   - `docs/api.md` "Real sets and inequalities";
