@@ -20,6 +20,7 @@ import type {RealSetEndpoint} from '../sets/endpoint.js';
 import {fromNormalizedPieces, operate} from '../sets/real-set.js';
 import type {RealSet} from '../sets/real-set.js';
 import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.js';
+import {ordinaryImproper} from './ordinary-improper.js';
 import {Decline as IntegrationDecline, IntegrationContext, integrateWith, unwrapIntegralNode} from './integrate.js';
 import type {IntegrateOptions, IntegrationHost} from './integrate.js';
 
@@ -28,15 +29,15 @@ export interface DefiniteIntegralOptions extends IntegrateOptions {
   readonly numericFallback?: boolean;
 }
 export type DefiniteIntegralReason = 'complex-domain' | 'invalid-bound' | 'unordered-bounds' |
-  'unproved-domain' | 'outside-domain' | 'unproved-antiderivative' | 'improper-required';
+  'unproved-domain' | 'outside-domain' | 'unproved-antiderivative' | 'improper-required' | 'unproved-convergence';
 type Outcome = ExpressionResult<DefiniteIntegralReason>;
 export type DefiniteIntegralResult = Exclude<Outcome, {kind: 'expression'}> |
   (Extract<Outcome, {kind: 'expression'}> & {
     readonly method: 'fundamental-theorem';
     readonly verification: VerificationResult & {readonly status: 'proven'};
-  });
+  }) | (IntegralScope & {readonly kind: 'divergent'; readonly reason: 'infinite' | 'oscillation'; readonly sign?: -1 | 1});
 
-type Bound = {readonly node: MathNode; readonly endpoint?: RealSetEndpoint};
+export type Bound = {readonly node: MathNode; readonly endpoint?: RealSetEndpoint};
 type IntegralScope = {
   readonly conditions: readonly Condition[];
   readonly assumed?: readonly Condition[];
@@ -210,7 +211,14 @@ export function definiteIntegralWith(host: IntegrationHost) {
         if (start.endpoint && isInfinity(start.endpoint)) throw new DefiniteFailure('invalid-bound');
         return context.exact(context.zero);
       }
-      return order < 0 ? context.proper(expression, start, end, false) : context.proper(expression, end, start, true);
+      const [left, right] = order < 0 ? [start, end] : [end, start];
+      const initial = context.snapshot();
+      try { return context.proper(expression, left, right, order > 0); }
+      catch (error) {
+        if (!(error instanceof DefiniteFailure) || error.reason !== 'improper-required' && error.reason !== 'unproved-antiderivative') throw error;
+        context.restore(initial);
+        return ordinaryImproper(expression, left, right, order > 0, context);
+      }
     } catch (error) {
       if (error instanceof DefiniteFailure) return Object.freeze({kind: 'unsupported', reason: error.reason});
       if (error instanceof IntegrationDecline) return Object.freeze({kind: 'unsupported', reason: 'unproved-antiderivative'});

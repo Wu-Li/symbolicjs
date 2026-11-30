@@ -3,7 +3,10 @@ import {describe, expect, it} from 'vitest';
 import {analysisDependencies, importDependencies, importsymbolicjs} from '../src/index.js';
 import type {DefiniteIntegralOptions, DefiniteIntegralResult, IntegralBound} from '../src/index.js';
 import {DefiniteContext, DefiniteFailure} from '../src/calculus/definite-integral.js';
-import {CountingWork} from '../src/sets/endpoint.js';
+import {CountingWork, rationalEndpoint} from '../src/sets/endpoint.js';
+import {constantEndpointWithWork} from '../src/inequalities/constant-endpoint.js';
+import {normalizeRational} from '../src/core/exact-rational.js';
+import {PolynomialWorkExceeded} from '../src/algebra/univariate.js';
 
 const math = importsymbolicjs(create(all!));
 const integrate = (input: string, a: IntegralBound, b: IntegralBound, options?: DefiniteIntegralOptions) =>
@@ -40,10 +43,10 @@ describe('exact proper integration', () => {
 
   it('distinguishes original gaps, incomplete primitive domains and unresolved methods', () => {
     expect(integrate('log(x)', -1, 1)).toMatchObject({kind: 'unsupported', reason: 'outside-domain'});
-    expect(integrate('1/x', -1, 1)).toMatchObject({kind: 'unsupported', reason: 'improper-required'});
-    expect(integrate('1/sqrt(x)', 0, 1)).toMatchObject({kind: 'unsupported', reason: 'improper-required'});
+    expect(integrate('1/x', -1, 1)).toMatchObject({kind: 'divergent', reason: 'infinite'});
+    expect(exact(integrate('1/sqrt(x)', 0, 1)).value.evaluate()).toBe(2);
     expect(integrate('exp(-x)', 0, Infinity)).toMatchObject({kind: 'unsupported', reason: 'improper-required'});
-    expect(integrate('x*asin(x)', -1, 1)).toMatchObject({kind: 'unsupported', reason: 'unproved-antiderivative'});
+    expect(exact(integrate('x*asin(x)', -1, 1)).value.evaluate()).toBeCloseTo(Math.PI / 4);
     expect(integrate('unknown(x)', 0, 1)).toMatchObject({kind: 'unsupported', reason: 'unproved-domain'});
     expect(integrate('sign(x)', -1, 1)).toMatchObject({kind: 'unsupported', reason: 'unproved-domain'});
     expect(integrate('exp(x^300)', 0, 1)).toMatchObject({kind: 'limit', limit: 'algebra-degree'});
@@ -76,6 +79,14 @@ it('keeps interval requirements out of parameter scope and rejects opaque define
   expect(() => context.scope({conditions: [{kind: 'positive', expression: math.parse('x')}]})).toThrow(DefiniteFailure);
   expect(() => context.guard({kind: 'defined', expression: math.parse('x')})).toThrow(DefiniteFailure);
   expect(context.conditions.size).toBe(0);
+  expect(integrate('x', 0, 1, {assumptions: ['x==0']})).toMatchObject({kind: 'unsupported', reason: 'unproved-antiderivative'});
+  const pi = constantEndpointWithWork('pi', undefined, new CountingWork(10_000));
+  if (!('enclosure' in pi)) throw new Error('Expected an irrational pi endpoint');
+  const {lo, hi} = pi.enclosure();
+  const midpoint = normalizeRational(lo.numerator * hi.denominator + hi.numerator * lo.denominator,
+    2n * lo.denominator * hi.denominator)!;
+  const endpointWork = new DefiniteContext('x', {}, math.symbolic, new CountingWork(1));
+  expect(() => endpointWork.endpointOrder(rationalEndpoint(midpoint), pi)).toThrow(PolynomialWorkExceeded);
   const bound = context.readBound(1);
   const exhausted = new DefiniteContext('x', {}, math.symbolic, new CountingWork(2));
   expect(() => exhausted.valueAt(math.parse('x^2'), bound, 'left')).toThrow('polynomial-work');

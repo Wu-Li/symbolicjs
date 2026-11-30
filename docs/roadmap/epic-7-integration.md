@@ -182,6 +182,19 @@ and primitive domain certificates, and scoped endpoint evaluation. The proper
 path requires the derivative scope on the closed interval, and leaves
 exceptional endpoints for the improper chapters.
 
+#### E7.5b Finite ordinary improper integrals
+
+- Principles 1, 3, 4, 5, 7. Establish the exact original finite-span domain and on-domain continuity. A positive-width gap gives outside-domain. Enumerate every remaining missing point from the exact normalized domain plus any exceptional points required by a proposed primitive's definition and derivative conditions. Split at these points using exact endpoint ordering. A positive-width gap in the primitive's scope needs another verified primitive or remains unresolved. Preserve original-domain parameter conditions and exclusions. Use E4 and E6 evidence to establish complete breakpoints; unresolved periodic/uncertified breakpoints give unsupported. Test the isolated hole (x²−1)/(x−1), 1/x on an interval crossing zero, an endpoint log hole, and a positive-width source gap.
+- Principles 1, 4, 5, 7. On every open piece require an independently verified primitive and proof its derivative conditions cover the piece. Collect piece scopes transactionally, projecting parameter-only conditions to the result. Add a finite real side rule for 1/sqrt(abs(x)) (and the signed one-sided reciprocal square roots): strict piece sign fixes the trusted abs branch; the piece primitive ±2sqrt(±x) differentiates back under that sign. Prove the original specialization before using E3 equality. Keep the source hole and never assume a target sign outside its piece. Check ∫₋₁¹1/sqrt(abs x)=4, ∫₀¹1/sqrt(x)=2, and identical finite bounds.
+- Principles 1, 2, 4, 5, 7, 8. Use E6 inward one-sided limits of the verified primitive at every exceptional end, with one shared work counter. For two improper ends choose an interior anchor or use its proved existence and symbolic cancellation within the same piece after proving both limits individually. Sum exact differences only when every end converges. Prove ordinary divergence when a verified piece has an infinite or oscillatory endpoint; preserve sign only when the aggregate divergent contributions have one decided sign and all other ends are decided. Opposite infinities never cancel. Decline unsupported end limits and preserve exhaustion. Test one-end divergence and sign, opposite infinities of 1/x, reversal, convergent cancellation, and exact branch verification.
+- Principles 2, 3, 4, 6, 8. Keep earlier proper proofs and use additional machinery only for their declined finite spans. Add divergent result variant and stable reasons, docs, pack and focused worked cases. Include a helper for later unbounded tails that keeps endpoint proofs independent. Run full verification before chapter commit.
+
+**Review disposition (2026-11-30).** Architect E7.5b approved revision
+`72971f222db6` with folds for exact cut coverage, piece-local square-root
+signs, and independent inward limits at every end. The piece proof checks an
+interior rational anchor, then cancels its primitive value symbolically.
+Unresolved contributions suppress the sign of a proved divergence.
+
 #### Overall FTC and improper requirements
 
 1. Order the bounds and determine the original domain. Split at every exceptional

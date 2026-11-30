@@ -298,6 +298,12 @@ try {
     assert.equal(proper.kind, 'expression');
     assert.equal(proper.value.toString(), '2');
     assert.equal(proper.verification.status, 'proven');
+    const improper = analysis.definiteIntegral('1/sqrt(abs(x))', 'x', -1, 1);
+    assert.equal(improper.kind, 'expression');
+    assert.equal(improper.value.evaluate(), 4);
+    const divergence = analysis.definiteIntegral('1/x', 'x', -1, 1);
+    assert.equal(divergence.kind, 'divergent');
+    assert.equal(divergence.sign, undefined);
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

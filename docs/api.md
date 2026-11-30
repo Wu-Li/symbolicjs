@@ -859,6 +859,13 @@ The exact result reports method `fundamental-theorem` and the applicable
 parameter conditions. A positive-width original-domain gap gives
 `unsupported` with reason `outside-domain`.
 
+Finite improper integrals split at certified holes and derivative chart
+boundaries. One-sided primitive limits prove convergence on each piece.
+For example, the integral of `1/sqrt(abs(x))` from −1 to 1 is 4. The ordinary
+integral of `1/x` across zero gives `divergent` with reason `infinite` and no
+global sign. A proved oscillatory primitive endpoint gives reason
+`oscillation`.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

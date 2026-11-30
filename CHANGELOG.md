@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Finite improper integrals split at certified exceptional points and prove convergence or divergence from independent inward limits.
+
 - `definiteIntegral` checks proper real domains and uses verified antiderivatives for exact definite values.
 
 - Antiderivatives support tabular and cyclic integration by parts and exact circular-power reductions.
