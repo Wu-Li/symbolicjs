@@ -43,7 +43,7 @@ export class IntegralNormalForm {
         if (n.fn.name === 'cos' && c.trusted('sin', 'cos')) {
           this.#squares.set(name, c.sub(c.one, c.pow(this.#atom(c.call('sin', argument)), two)));
         }
-        if (n.fn.name === 'abs' && c.trusted('abs')) this.#squares.set(name, c.pow(this.encode(argument), two));
+        if ((n.fn.name === 'abs' || n.fn.name === 'sqrt') && c.trusted(n.fn.name)) this.#squares.set(name, n.fn.name === 'abs' ? c.pow(this.encode(argument), two) : this.encode(argument));
       }
       return atom;
     }

@@ -828,7 +828,11 @@ domain. Periodic singularities with unrepresented families give `partial`.
 Install `analysisDependencies` or use the full install. The operation
 uses linearity, exact powers and supported registry tables, including
 tables on affine arguments. Substitution can recognize a composite argument
-and its derivative, as in `math.integrate('2*x*cos(x^2)', 'x')`. The result gives the chosen method, conditions
+and its derivative, as in `math.integrate('2*x*cos(x^2)', 'x')`.
+Rational integration uses exact partial fractions and repeated-factor
+reduction. Linear factors and decided quadratic branches have elementary
+primitives. A required higher-degree irreducible factor gives `rootsum`.
+The result gives the chosen method, conditions
 and verification status. A symbolic proof compares the derivative with the
 original integrand under the declared real-domain conditions.
 

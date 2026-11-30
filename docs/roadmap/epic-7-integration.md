@@ -121,6 +121,17 @@ Pulled-back scope and a checked derivative determine the returned proof.
 
 ### E7.3 Rational functions
 
+- Principles 1, 3, 4, 5, 7. Reuse the existing E2 exact univariate apart decomposition and polynomial division, factor powers and original denominator guards. Extract verified partial fraction terms or reuse their structured intermediate with the existing bounded field; don't reinfer factors from formatted strings. Give polynomial parts to the exact power/linearity path. A linear factor ax+b gives log(abs(ax+b))/a for simple poles and the integer negative power formula at higher multiplicity. Rational irreducibles of degree above two give typed rootsum. Pin canceled original holes, 1/(x^2−1), (x^3+1)/(x^2−x), 1/(x−1)^3, and 1/(x^3+x+1).
+- Principles 1, 4, 5, 7. For a quadratic factor, split its linear numerator into a multiple of the derivative plus a constant. Integrate the derivative term by log or the negative power rule. For the residual complete the square in t=x+b/(2a), with s=c/a−b²/(4a²). For s>0 use atan(t/sqrt(s))/sqrt(s); for s<0 use log(abs((t−sqrt(−s))/(t+sqrt(−s))))/(2sqrt(−s)). For repeated powers use Hermite's recurrence on k with t/[2s(k−1)(t²+s)^(k−1)] plus (2k−3)/(2s(k−1)) times the previous integral. A symbolic s requires strict decided sign (or exact zero with a linear repeated factor). Explicit symbolic linear factors or a single exact symbolic quadratic can use the same formulas when the leading coefficient and discriminant branch are certified. Other unrepresented parameter factorizations decline. Use trusted sqrt/abs/atan/log identities and independent derivative verification with real sqrt² normalization. Pin 1/(x²+2x+5), 1/(x²−2), repeated quadratic, symbolic sign under each assumption, and unresolved sign.
+- Principles 2, 3, 4, 6, 8. Follow earlier verified strategies, and roll back unaccepted candidate scope. Reuse one work meter or debit bounded apart reservations before delegation. Preserve actual resource failures and original restrictions throughout. Introduce private rational strategy and method 'rational', update docs, roadmap and pack check. Verify exact derivative, coverage, installed parity and full chapter commit.
+
+**Review disposition (2026-11-30).** Architect E7.3 approved revision
+`f76d51e30093` with folds for a shared structured decomposition, the nonmonic
+quadratic scale, and trusted square-root identities after candidate domain
+checks. An explicit pair of symbolic lines requires a proved nonzero
+separation determinant. Only a required irreducible factor of degree greater
+than two produces `rootsum`.
+
 1. Polynomial division gives the polynomial part plus a proper fraction (E2.1).
 2. Square-free factorization of the denominator, then Hermite reduction for the
    repeated factors, gives the rational part.

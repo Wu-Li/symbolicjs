@@ -23,12 +23,13 @@ import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.j
 import {differentiateNode} from './derivative.js';
 import type {DifferentiateHost} from './differentiate.js';
 import {substitution} from './integration-substitution.js';
+import {rationalPrimitive} from './integration-rational.js';
 import {IntegralNormalForm} from './integration-normal-form.js';
 import {disproveIntegralDerivative} from './integration-sampling.js';
 
 export type IntegrateOptions = Omit<DomainOfOptions, 'interval'>;
-export type AntiderivativeReason = 'complex-domain' | 'no-rule' | 'unsupported-domain' | 'verification-failed';
-export type AntiderivativeMethod = 'constant' | 'linearity' | 'power' | 'table' | 'affine' | 'substitution';
+export type AntiderivativeReason = 'complex-domain' | 'no-rule' | 'unsupported-domain' | 'verification-failed' | 'rootsum';
+export type AntiderivativeMethod = 'constant' | 'linearity' | 'power' | 'table' | 'affine' | 'substitution' | 'rational';
 type Outcome = ExpressionResult<AntiderivativeReason>;
 export type AntiderivativeResult = Exclude<Outcome, {kind: 'expression'}> |
   (Extract<Outcome, {kind: 'expression'}> & {readonly method: AntiderivativeMethod; readonly verification: VerificationResult});
@@ -412,7 +413,20 @@ export function integrateWith(host: IntegrationHost) {
         if (substituted) {
           candidate = substituted;
           verification = substituted.verification;
-        } else context.restore(prior);
+        } else {
+          context.restore(initial);
+          try {
+            const value = rationalPrimitive(expression, context);
+            const proof = value && context.verify(expression, value);
+            if (value && proof?.status === 'proven') {
+              candidate = {value, method: 'rational'};
+              verification = proof;
+            } else context.restore(prior);
+          } catch (error) {
+            if (!(error instanceof Decline) || error.reason === 'rootsum' && !baseline) throw error;
+            context.restore(prior);
+          }
+        }
       }
       if (!candidate || !verification) return Object.freeze({kind: 'unsupported', reason: 'no-rule'});
       if (verification.status === 'rejected') return Object.freeze({kind: 'unsupported', reason: 'verification-failed'});

@@ -1,3 +1,4 @@
+import {partialFractionTerms} from './partial-fractions.js';
 // E2.5: public expand, factor, cancel, together and apart over exact rationals.
 // See docs/roadmap/epic-2-polynomial-algebra.md (E2.5).
 import {isSymbolNode} from 'mathjs';
@@ -25,8 +26,8 @@ import type {AlgebraLimits, RationalFunctionView} from './types.js';
 import {DEFAULT_FACTOR_COMBINATIONS, DEFAULT_FACTOR_PRIMES, DEFAULT_HENSEL_STEPS, factorRational} from './factor-rational.js';
 import type {RationalFactorization} from './factor-rational.js';
 import {
-  DEFAULT_POLYNOMIAL_WORK, degree, divideRational, equalRational, exactIntegerSource, exactQuotient,
-  extendedGcdRational, fromRationals, fromSparse, gcd, multiplyRational, PolynomialWork, PolynomialWorkExceeded,
+  DEFAULT_POLYNOMIAL_WORK, degree, equalRational, exactIntegerSource, exactQuotient,
+  fromRationals, fromSparse, gcd, multiplyRational, PolynomialWork, PolynomialWorkExceeded,
   scaleRational, toNode, toRationalPolynomial
 } from './univariate.js';
 import type {IntegerPolynomial, QPolynomial, RationalPolynomial} from './univariate.js';
@@ -347,52 +348,25 @@ function verifyAgainst(value: MathNode, source: Reader, context: Context): void 
 function partialFractions(reduced: Reduced, context: Context, result: {limit?: AlgebraOperationResult}): MathNode | null {
   const {nodes} = context.host;
   const numerator = scaleRational(toRationalPolynomial({content: Q(1n), primitive: reduced.n}), reduced.scalar, context.work);
-  const denominator = toRationalPolynomial({content: Q(1n), primitive: reduced.d});
-  const {quotient, remainder} = divideRational(numerator, denominator, context.work);
-  const pieces: MathNode[] = [];
-  if (quotient.length > 0) pieces.push(ratNode(quotient, context));
-  if (remainder.length > 0) {
-    const outcome = factorRational(reduced.d, {
-      factorPrimes: context.limits.factorPrimes,
-      factorCombinations: context.limits.factorCombinations,
-      henselSteps: context.limits.henselSteps,
-      work: context.work,
-      usage: context.usage
-    });
-    if (outcome.kind === 'limit') {
-      result.limit = limitResult(outcome.limit);
-      return null;
-    }
-    const powers = outcome.factors.map(({factor, multiplicity}) => {
-      const q = toRationalPolynomial({content: Q(1n), primitive: factor});
-      let full: RationalPolynomial = Object.freeze([Q(1n)]);
-      for (let i = 0; i < multiplicity; i += 1) full = multiplyRational(full, q, context.work);
-      return {factor, q, multiplicity, full};
-    });
-    const terms: {readonly b: RationalPolynomial; readonly factor: IntegerPolynomial; readonly k: number; readonly index: number}[] = [];
-    for (const [index, entry] of powers.entries()) {
-      const {quotient: others, remainder: zero} = divideRational(denominator, entry.full, context.work);
-      if (zero.length !== 0) throw new RangeError('A prime power does not divide the denominator');
-      const reducedOthers = divideRational(others, entry.full, context.work).remainder;
-      const {g, s} = extendedGcdRational(reducedOthers, entry.full, context.work);
-      if (g.length !== 1 || g[0]!.numerator !== g[0]!.denominator) throw new RangeError('Prime powers are not coprime');
-      let rest: RationalPolynomial = divideRational(multiplyRational(remainder, s, context.work), entry.full, context.work).remainder;
-      for (let j = 0; j < entry.multiplicity; j += 1) {
-        const step = divideRational(rest, entry.q, context.work);
-        if (step.remainder.length > 0) terms.push({b: step.remainder, factor: entry.factor, k: entry.multiplicity - j, index});
-        rest = step.quotient;
-      }
-      if (rest.length !== 0) throw new RangeError('A partial fraction exceeded its degree bound');
-    }
-    terms.sort((x, y) => x.index - y.index || x.k - y.k);
-    for (const term of terms) {
-      const base = polyNode(term.factor, context);
-      const bottom = term.k === 1 ? base : nodes.operator('^', 'pow', [base, nodes.constant(term.k)]);
-      pieces.push(fraction(ratNode(term.b, context), bottom, context));
-    }
+  const decomposition = partialFractionTerms(numerator, reduced.d, {
+    factorPrimes: context.limits.factorPrimes,
+    factorCombinations: context.limits.factorCombinations,
+    henselSteps: context.limits.henselSteps,
+    work: context.work,
+    usage: context.usage
+  });
+  if (decomposition.kind === 'limit') {
+    result.limit = limitResult(decomposition.limit);
+    return null;
   }
-  if (pieces.length === 0) return integerNode(0n, context);
-  return pieces.reduce((total, piece) => nodes.operator('+', 'add', [total, piece]));
+  const pieces: MathNode[] = [];
+  if (decomposition.quotient.length) pieces.push(ratNode(decomposition.quotient, context));
+  for (const term of decomposition.terms) {
+    const base = polyNode(term.factor, context);
+    const bottom = term.power === 1 ? base : nodes.operator('^', 'pow', [base, nodes.constant(term.power)]);
+    pieces.push(fraction(ratNode(term.numerator, context), bottom, context));
+  }
+  return pieces.length ? pieces.reduce((total, piece) => nodes.operator('+', 'add', [total, piece])) : integerNode(0n, context);
 }
 
 

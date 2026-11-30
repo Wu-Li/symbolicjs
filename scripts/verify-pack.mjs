@@ -286,6 +286,10 @@ try {
     assert.equal(substitution.kind, 'expression');
     assert.equal(substitution.method, 'substitution');
     assert.equal(substitution.verification.status, 'proven');
+    const rationalIntegral = analysis.integrate('1/(x^2+2*x+5)^2', 'x');
+    assert.equal(rationalIntegral.kind, 'expression');
+    assert.equal(rationalIntegral.method, 'rational');
+    assert.equal(rationalIntegral.verification.status, 'proven');
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

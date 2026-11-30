@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rational antiderivatives use exact partial fractions and repeated-factor reduction, with decided real quadratic branches.
+
 - Antiderivatives support verified derivative-divides substitution, preserving the original integrand domain.
 
 - `integrate` in `symbolicjs/analysis` returns symbolic antiderivatives with real-domain conditions and derivative verification.
