@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `solveSystem` in `symbolicjs/systems` solves exact affine systems and verifies finite solutions and continuous families against the
+  original equations. Conditional contradictions and unresolved parameter branches remain explicit.
+
 - Exact `determinant`, `inverse`, `rref`, `rank` and `nullspace` in `symbolicjs/algebra` support rational matrices and rational functions
   of parameters. Results retain denominator restrictions and disclose conditional pivot branches.
 

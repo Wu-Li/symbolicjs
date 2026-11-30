@@ -57,6 +57,7 @@
     "importsymbolicjs",
     "analysisDependencies",
     "inequalitiesDependencies",
+    "systemsDependencies",
     "instantiateFamilyDependencies",
     "isEqualityNode",
     "isolateEquationDependencies",
@@ -123,6 +124,12 @@
     "MatrixResult",
     "RankResult",
     "RrefResult",
+    "ContinuousParameter",
+    "SystemFamily",
+    "SystemOptions",
+    "SystemResult",
+    "SystemSolution",
+    "SystemStep",
     "InequalityOptions",
     "InequalityResult",
     "EqualityNode",
@@ -253,6 +260,7 @@
       "symbolicDependencies"
     ],
     "./analysis": ["analysisDependencies"],
+    "./systems": ["systemsDependencies"],
     "./inequalities": [
       "DOMAIN_OF_LIMIT_DEFAULTS",
       "EndpointBudgetError",

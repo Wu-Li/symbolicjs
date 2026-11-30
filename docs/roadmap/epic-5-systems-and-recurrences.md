@@ -107,16 +107,18 @@ denominator conditions and interprets numeric literals as exact stored values.
 
 ### E5.2 Linear systems
 
-- `solveSystem` recognizes when every equation is linear in the targets (sparse
-  linear views) and builds the augmented matrix.
-- Results from E5.1:
-  - a unique solution gives `finite`;
-  - an underdetermined system gives `parametric`, with continuous parameters for
-    the free variables;
-  - an inconsistent system gives `contradiction`.
-- Each solution is verified by substituting into every equation (shared verifier).
-- Tests: a 3×3 unique system, an underdetermined line, an inconsistent system, and
-  a symbolic 2×2 with an excluded determinant case.
+Add solveSystem(equations, targets, options?) to symbolicjs/systems and the full install. Use the reviewed SystemResult kinds and hygienic continuous parameters. Support finite real affine systems over exact rational functions of free real parameters. Nonlinear, unrepresentable or target-domain-restricted paths decline explicitly until the later system chapters.
+
+- Principles 1, 3, 4, 5, 8. Parse strings with the existing EqualityNode parser and accept constructed EqualityNodes. Validate a nonempty equation list, distinct free-symbol targets, real domain, options and parameter-only assumptions. Collect original definedness with the E5.1 exact field reader on all symbols. Require each original guard and denominator to be target-free. For lhs-rhs, inspect the exact sparse numerator. Target exponents sum to zero or one per term, with the coefficient and denominator living in Q(parameters). Preserve even cancelled original holes. Reject a nonlinear term, unsupported node, or target restriction rather than treating it as affine. Pin negative guards, x/x=1 declining for a target hole, rational parameter coefficients and exact cancelling syntactic quadratics.
+- Principles 1, 4, 5, 7, 8. Reuse E5.1 whole-input literal specializations before checking guards. Assemble A and b in canonical internal target order with canonically sorted exact rows. Restore caller target order in reported values. The canonical order preserves pivot coverage under both permutations and carry parameter-domain conditions from inputs. Reuse the exact augmented matrix reduction and all-mode solution evidence under the same meter. A pivot in the appended column certifies contradiction; an entirely zero augmented matrix certifies identity; other row-reduced matrices give unique or free solutions. The existence witnesses use the original equations and the branch's exact conditions. Prefer the nonsingular square path with E5.1 adjugate evidence so a unique solution carries its original-definedness conditions and determinant nonzero, without unrelated pivot guards. Square determinants proven zero use the augmented path or become partial when reduction cannot certify the specialized branch. A nonzero-det solution remains a conditional partial when residual assumptions prevent generic coverage. Retain E5.1 unresolved pivot evidence explicitly. Use no automatic generic displacement under residual assumptions when their open locus cannot be certified. Worked example a*x=b gives x=b/a under nonzero(a), and a=0 yields contradiction for b=1 and identity for b=0. In all mode report excluded zero or specialization cases with the earlier conditions needed to reach them.
+- Principles 1, 3, 4, 6, 7. Allocate free coordinate names deterministically avoiding targets, all original free symbols, every existing parameter, and configured namespace names. Each solution or family maps targets to exact MathNodes and carries its conditions and a verified witness. Verify every original equation by exact substitution into its parsed AST and rational cross products. Also verify original parameter-only holes are still disclosed and emitted expression denominators are justified by original domain and pivot/determinant guards. A failed or unrepresentable certificate yields partial or unsupported, not a solution labeled proven. Test equations permuted, targets permuted, free-parameter collisions, an underdetermined line and a rectangular consistent system. Compare denoted solution sets, including identity / contradiction conditions. Distinguish unresolved branches from unconditional contradiction in x+y=1, x+y=a.
+- Principles 2, 4, 7, 8. Add a SymbolicJS systems group with the solve and algebra dependencies and the new factory. Place SystemOptions and SystemResult, targets, solutions/families, conditions/assumed/excluded and verification in public declarations, and keep SolveResult exhaustive callers unaffected. Reuse deterministic bounded matrix work and charge original traversal, sparse extraction, elimination and verification in the same meter. Exercise work exhaustion, undefined-input outcome, diagnostics, retry, full/group install parity, revived inputs, algebra-only install independence and packed artifacts. Update fixtures, architecture manifests, API and changelog; measure graph and bundle budgets; run the targeted suite, package checks and full commit gate.
+
+**Review record.** The Codex project Architect reviewed `daa1074dd434` on
+2026-11-30 and approved implementation after the specified folds. Canonical
+row and target order, separate original domain guards, exact simultaneous replay,
+a shared work meter and conservative coverage under residual assumptions are binding.
+The augmented-column pivot witnesses contradiction only on its certified branch.
 
 **Continuous parameters:**
 - Names are hygienic (avoiding targets, free symbols and namespace names) and

@@ -212,6 +212,7 @@ try {
     import {compoundTrigonometricSolveDependencies} from 'symbolicjs/solvers/compound-trigonometric';
     import {numericSolveDependencies} from 'symbolicjs/solvers/numeric';
     import {algebraDependencies} from 'symbolicjs/algebra';
+    import {systemsDependencies} from 'symbolicjs/systems';
     import {calculusDependencies} from 'symbolicjs/calculus';
     import {analysisDependencies} from 'symbolicjs/analysis';
     import {algebraicRoot, inequalitiesDependencies, transcendentalConstant} from 'symbolicjs/inequalities';
@@ -242,6 +243,11 @@ try {
     assert.equal(matrix.value.toString(), '[[-2, 1], [3 / 2, -1 / 2]]');
     assert.equal(algebra.rank([[1, 0], [0, 'a']], {assumptions: ['a==0']}).value, 1);
     assert.equal('solveEquation' in algebra, false);
+    assert.equal('solveSystem' in algebra, false);
+    const systems = importDependencies(create(all), systemsDependencies);
+    const system = systems.solveSystem(['x+y=:=3', 'x-y=:=1'], ['x', 'y']);
+    assert.equal(system.kind, 'finite');
+    assert.equal(system.solutions[0].values.x.toString(), '2');
     const calculus = importDependencies(create(all), calculusDependencies);
     assert.equal('rank' in calculus, false);
     assert.equal('differentiate' in core, false);

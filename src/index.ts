@@ -13,5 +13,6 @@ export * from './entries/algebra.js';
 export * from './entries/calculus.js';
 export * from './entries/inequalities.js';
 export * from './entries/analysis.js';
+export * from './entries/systems.js';
 export {all} from './dependencies/all.js';
 export {importsymbolicjs, symbolicjsFactories} from './install.js';

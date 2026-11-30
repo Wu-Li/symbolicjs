@@ -11,6 +11,7 @@ import * as compound from '../src/entries/compound-trigonometric.js';
 import * as numeric from '../src/entries/numeric.js';
 import * as algebra from '../src/entries/algebra.js';
 import * as calculus from '../src/entries/calculus.js';
+import * as systems from '../src/entries/systems.js';
 import * as analysis from '../src/entries/analysis.js';
 import * as inequalities from '../src/entries/inequalities.js';
 import type {SymbolicDependencies} from '../src/index.js';
@@ -47,7 +48,8 @@ describe('install groups', () => {
       ...names(algebra.algebraDependencies),
       ...names(calculus.calculusDependencies),
       ...names(inequalities.inequalitiesDependencies),
-      ...names(analysis.analysisDependencies)
+      ...names(analysis.analysisDependencies),
+      ...names(systems.systemsDependencies)
     ])].sort());
     expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
@@ -57,7 +59,7 @@ describe('install groups', () => {
   });
 
   it('re-exports every subpath entry from the main entry', () => {
-    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus, inequalities, analysis]) {
+    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus, inequalities, analysis, systems]) {
       for (const [name, value] of Object.entries(entry)) {
         expect((everything as Record<string, unknown>)[name], name).toBe(value);
       }
@@ -70,6 +72,7 @@ describe('install groups', () => {
     for (const name of ['expand', 'factor', 'cancel', 'together', 'apart', 'symbolic', 'determinant', 'inverse', 'rref', 'rank', 'nullspace']) expect(has(math, name), name).toBe(true);
     expect(has(math, 'solveEquation')).toBe(false);
     expect(has(math, 'polynomialSolve')).toBe(false);
+    expect(has(math, 'solveSystem')).toBe(false);
     expect(names(algebra.algebraDependencies)).toEqual(['apart', 'cancel', 'determinant', 'expand', 'factor', 'inverse', 'nullspace', 'rank', 'rref', 'symbolic', 'together', 'EqualityNode'].sort());
   });
 
@@ -107,6 +110,13 @@ describe('install groups', () => {
     const calculusOnly = fresh();
     importDependencies(calculusOnly, calculus.calculusDependencies);
     for (const name of ['criticalPoints', 'monotonicity', 'convexity']) expect(has(calculusOnly, name), name).toBe(false);
+  });
+
+  it('installs systems with the exact algebra and solver base', () => {
+    const math = fresh();
+    importDependencies(math, systems.systemsDependencies);
+    for (const name of ['solveSystem', 'solveEquation', 'inverse']) expect(has(math, name), name).toBe(true);
+    for (const name of ['polynomialSolve', 'criticalPoints', 'differentiate']) expect(has(math, name), name).toBe(false);
   });
 
   it('installs the core group alone', () => {

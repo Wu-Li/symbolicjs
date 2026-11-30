@@ -36,6 +36,7 @@ come from the instance, as with `create(all)`.
 | `symbolicjs/calculus` | `calculusDependencies` | |
 | `symbolicjs/inequalities` | `inequalitiesDependencies` | |
 | `symbolicjs/analysis` | `analysisDependencies` | |
+| `symbolicjs/systems` | `systemsDependencies` | |
 | `symbolicjs` | `all` | all of the above |
 
 Each subpath also exports the functions, engine classes, and types of its group.
@@ -476,6 +477,27 @@ determinant to be nonzero.
 `limits` for rows, columns, variables, degree and work. Limits cover parsing,
 elimination and verification. Invalid shapes throw, while unsupported entries,
 a singular inverse and resource exhaustion return typed outcomes.
+
+## Exact linear systems
+
+Install `systemsDependencies` from `symbolicjs/systems` or use the full install.
+`math.solveSystem(['x+y=:=3', 'x-y=:=1'], ['x', 'y'])` returns a verified finite
+solution with `x = 2` and `y = 1`. Inputs are equation strings or `EqualityNode`
+values and a nonempty list of distinct target names. Nonlinear terms and
+original target-dependent divisor restrictions fall outside the affine solver.
+
+A `parametric` result reports real free coordinates with fresh names.
+An `identity` leaves all targets free under its conditions. A `contradiction`
+applies on the stated parameter branch. For example, the pair `x+y=:=1` and
+`x+y=:=a` is inconsistent under `a ≠ 1` and gives a family under `a == 1`.
+The generic result exposes branch assumptions in `assumed`. All mode carries
+the conditions and any skipped branches in `excluded`. A `partial` result
+identifies an unresolved branch and retains any verified solutions with their
+conditions. Exhausted work gives `limit`.
+
+`SystemOptions` accepts the same exact matrix limits and conditions options.
+The work meter covers coefficient extraction, elimination and substitution
+into the original equations. Assumptions may reference parameters.
 
 ## Calculus: differentiation
 

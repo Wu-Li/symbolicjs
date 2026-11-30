@@ -79,6 +79,10 @@
     "./solvers/numeric": {
       "types": "./dist/entries/numeric.d.ts",
       "import": "./dist/entries/numeric.js"
+    },
+    "./systems": {
+      "types": "./dist/entries/systems.d.ts",
+      "import": "./dist/entries/systems.js"
     }
   },
   "scripts": {

@@ -68,6 +68,11 @@ export interface symbolicjsInstance extends MathJsInstance {
   equationSymbols(equation: EqualityNode): readonly string[];
   readonly symbolic: SymbolicContext;
   readonly symbolicKernel: SymbolicKernel;
+  solveSystem(
+    equations: readonly (EqualityNode | string)[],
+    targets: readonly string[],
+    options?: import('./systems/linear.js').SystemOptions
+  ): import('./systems/linear.js').SystemResult;
   solveEquation(
     equation: EqualityNode | string,
     target: string,

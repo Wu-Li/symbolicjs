@@ -69,7 +69,7 @@ interface MatrixHost extends RefineHost {
   readonly math: {has(name: string): boolean};
 }
 
-interface Dependencies {
+export interface MatrixDependencies {
   readonly symbolic: MatrixHost;
   readonly ArrayNode: MathJsInstance['ArrayNode'];
 }
@@ -77,7 +77,7 @@ interface Dependencies {
 const unwrap = (node: MathNode): MathNode => isParenthesisNode(node) ? unwrap(node.content) : node;
 const condition = (kind: Condition['kind'], expression: MathNode): Condition => Object.freeze({kind, expression});
 
-function limitsOf(options: MatrixOptions): Required<MatrixLimits> {
+export function matrixLimits(options: MatrixOptions): Required<MatrixLimits> {
   if (options.conditions !== undefined && options.conditions !== 'all' && options.conditions !== 'generic') throw new TypeError('Invalid conditions mode');
   if (options.domain !== undefined && options.domain !== 'real' && options.domain !== 'complex') throw new TypeError('Invalid matrix domain');
   const limits = {...MATRIX_LIMIT_DEFAULTS, ...options.limits};
@@ -130,36 +130,40 @@ function exactBinding(node: MathNode, host: MatrixHost): readonly [string, Exact
   if (b && y) return [b, y];
 }
 
-function specializations(assumptions: AssumptionSet | undefined, host: MatrixHost) {
+export function matrixSpecializations(assumptions: AssumptionSet | undefined, host: MatrixHost) {
   const bindings = new Map<string, ExactRational>();
   let residualEqualities = false;
+  let residualAssumptions = false;
   for (const {predicate, truth} of assumptions?.entries() ?? []) {
     if (predicate.kind !== 'property' || !(predicate.property === 'zero' && truth === 'proven' ||
-        predicate.property === 'nonzero' && truth === 'disproven')) continue;
+        predicate.property === 'nonzero' && truth === 'disproven')) { residualAssumptions = true; continue; }
     const binding = exactBinding(predicate.expression, host);
-    if (!binding) { residualEqualities = true; continue; }
+    if (!binding) { residualEqualities = true; residualAssumptions = true; continue; }
     const [name, value] = binding;
     const existing = bindings.get(name);
     if (existing !== undefined && compareRationals(existing, value) !== 0) throw new TypeError(`Inconsistent exact bindings for ${name}`);
     bindings.set(name, value);
   }
-  return {bindings, residualEqualities};
+  return {bindings, residualEqualities, residualAssumptions};
 }
 
 type Operation = 'determinant' | 'inverse' | 'rref' | 'rank' | 'nullspace';
 
-function run(operation: Operation, input: MatrixInput, options: MatrixOptions, deps: Dependencies): MatrixResult | RrefResult | RankResult {
+export function runMatrixOperation(
+  operation: Operation, input: MatrixInput, options: MatrixOptions, deps: MatrixDependencies,
+  policy: {readonly work?: PolynomialWork; readonly allowGenericPivots?: boolean} = {}
+): MatrixResult | RrefResult | RankResult {
   const host = deps.symbolic;
-  const limits = limitsOf(options);
+  const limits = matrixLimits(options);
   const assumptions = resolveAssumptions(options.assumptions, host);
   try {
-    const work = new PolynomialWork(limits.work);
+    const work = policy.work ?? new PolynomialWork(limits.work);
     const inputRows = matrixRows(input, host, limits, work);
     const width = inputRows[0]?.length ?? 0;
     const height = inputRows.length;
     if (options.domain === 'complex') throw new MatrixDecline('complex-domain');
     if ((operation === 'inverse' || operation === 'determinant') && width !== height) throw new MatrixDecline('non-square');
-    const {bindings, residualEqualities} = specializations(assumptions, host);
+    const {bindings, residualEqualities} = matrixSpecializations(assumptions, host);
     const variables = [...new Set(inputRows.flatMap((row) => row.flatMap((node) =>
       discoverFreeSymbols(node, (name) => host.math.has(name) || bindings.has(name)))))].sort();
     if (variables.length > limits.variables) throw new MatrixLimit('algebra-variables');
@@ -177,7 +181,7 @@ function run(operation: Operation, input: MatrixInput, options: MatrixOptions, d
       if (totalDegree(p) === 0) return 'proven';
       return host.ask(host.predicates.nonzero(field.emitPolynomial(p)), askOptions).truth;
     };
-    const canBeGeneric = (p: Poly, c: Condition) => p.size > 0 && !residualEqualities &&
+    const canBeGeneric = (p: Poly, c: Condition) => p.size > 0 && !residualEqualities && policy.allowGenericPivots !== false &&
       isGenericCondition(c, {symbolic: {algebra: host.algebra}} as never);
     const zeroCase = (c: Condition) => {
       const zero = condition('zero', c.expression);
@@ -286,7 +290,7 @@ function run(operation: Operation, input: MatrixInput, options: MatrixOptions, d
 
 function make<T extends MatrixResult | RrefResult | RankResult>(operation: Operation) {
   return customFactory(operation, ['symbolic', 'ArrayNode'], (dependencies) =>
-    (input: MatrixInput, options: MatrixOptions = {}): T => run(operation, input, options, dependencies as unknown as Dependencies) as T);
+    (input: MatrixInput, options: MatrixOptions = {}): T => runMatrixOperation(operation, input, options, dependencies as unknown as MatrixDependencies) as T);
 }
 
 export const createDeterminant = make<MatrixResult>('determinant');
