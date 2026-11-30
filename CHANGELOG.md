@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.12.0 - 2026-11-30
+
 - `solveRecurrence` handles exact linear constant-coefficient recurrences, including rational repeated roots, real and complex
   quadratic pairs, and polynomial-exponential forcing with resonance.
 

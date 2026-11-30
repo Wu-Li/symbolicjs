@@ -8,7 +8,7 @@
 - As a by-product: "Vector spaces, bases, kernels and images"
 
 **Review:** architect review 1 adopted. Binding decisions are recorded with their owning chapters.
-**Release:** 0.12.0. **Depends on:** E2 (univariate core and gcd, rational
+**Release:** 0.12.0 prepared on `roadmap`. E5.1–E5.5 are complete. **Depends on:** E2 (univariate core and gcd, rational
 functions). Runs after E4.
 
 ## Goal
@@ -175,7 +175,7 @@ index, while homogeneous basis functions start at the first initial index.
 
 ## Verification and release
 
-- Full gate per chapter.
+- Every chapter passed the full gate. The 0.12.0 packed install was checked with MathJS 15.3.0.
 - Epic close:
   - CHANGELOG `0.12.0`;
   - `docs/api.md` "Systems and linear algebra" and "Recurrences";

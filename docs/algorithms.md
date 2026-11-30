@@ -186,3 +186,27 @@ and continuity classify critical points and included boundaries.
 Monotonicity can bridge a certified isolated derivative zero. Curvature
 uses a second-derivative chart and retains gaps where that evidence fails.
 Endpoint closure uses relative continuity on the original domain.
+
+
+## Matrices, systems and recurrences
+
+Matrix elimination first certifies the original rational-function domain
+and clears the row denominators. Bareiss division remains exact over the
+integer polynomial ring. The signed final pivot gives the determinant after
+correction for row scaling. Rank needs a nonzero minor and a zero trailing
+block or dimension bound. RREF verifies a row-equivalence witness, and
+nullspace checks both residuals and independence on the free coordinates.
+
+The affine system solver fixes an internal row and target order before
+pivoting. For nonlinear equations that become affine in one target, triangular
+substitution preserves the coefficient-zero case as a separate branch.
+Exact gcd and factorization establish the univariate rational candidates
+and count other real roots. Sylvester elimination applies to supported
+two-variable systems and verifies both original equations after specialization.
+An infinite or unrepresented fiber leaves the result partial.
+
+Recurrence solutions reconstruct the characteristic polynomial from its factors
+with multiplicities. The forcing term satisfies an exact polynomial identity
+after its exponential factor is removed. Exact checks of the first terms use the
+observed recurrence order and first index. Together with the characteristic
+and forcing certificates, those terms determine the sequence uniquely.
