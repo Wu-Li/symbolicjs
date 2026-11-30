@@ -308,6 +308,10 @@ try {
     assert.equal(tail.kind, 'expression');
     assert.equal(tail.value.toString(), '1 / a');
     assert.equal(tail.conditions[0].kind, 'positive');
+    const chart = analysis.definiteIntegral('1/(2+cos(x))', 'x', 0, '2*pi');
+    assert.equal(chart.kind, 'expression');
+    assert.equal(chart.verification.status, 'proven');
+    assert.ok(Math.abs(chart.value.evaluate() - 2 * Math.PI / Math.sqrt(3)) < 1e-12);
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

@@ -20,6 +20,7 @@ import type {RealSetEndpoint} from '../sets/endpoint.js';
 import {fromNormalizedPieces, operate} from '../sets/real-set.js';
 import type {RealSet} from '../sets/real-set.js';
 import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.js';
+import {halfAngleIntegral} from './half-angle-integral.js';
 import {exponentialTail} from './exponential-tail.js';
 import {ordinaryImproper} from './ordinary-improper.js';
 import {Decline as IntegrationDecline, IntegrationContext, integrateWith, unwrapIntegralNode} from './integrate.js';
@@ -57,6 +58,13 @@ const whole = (set: RealSet): boolean =>
   set.pieces.length === 1 && isInfinity(set.pieces[0]!.lo) && isInfinity(set.pieces[0]!.hi);
 
 export class DefiniteContext extends IntegrationContext {
+  override normalizeAssumptions(): void {
+    super.normalizeAssumptions();
+    if (this.assumptions?.entries().some(({predicate}) => this.symbols(predicate.expression).includes(this.target))) {
+      throw new TypeError('Definite integration assumptions must concern parameters');
+    }
+  }
+
   readBound(input: IntegralBound): Bound {
     if (typeof input === 'string') this.work.charge(input.length);
     const {nodes} = this.host;
@@ -207,6 +215,14 @@ export function definiteIntegralWith(host: IntegrationHost) {
       if (typeof input === 'string') context.work.charge(input.length);
       const expression = typeof input === 'string' ? host.nodes.parse(input) : input;
       if (!expression?.isNode) throw new TypeError('Expected a MathJS expression');
+      const beforeChart = context.snapshot();
+      try {
+        const chart = halfAngleIntegral(expression, lower, upper, context);
+        if (chart) return chart;
+      } catch (error) {
+        if (!(error instanceof IntegrationDecline)) throw error;
+      }
+      context.restore(beforeChart);
       const start = context.readBound(lower);
       const end = context.readBound(upper);
       const order = context.boundOrder(start, end);

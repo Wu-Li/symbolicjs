@@ -207,6 +207,18 @@ exponential matching and exhaustive nondecay branches. The conditional
 decay sign stays visible in both modes. The template rejects a source
 whose apparent affine argument would discard a domain mask.
 
+#### E7.5d Finite half-angle branches
+
+The binding E7.5 decision cites 1/(2+cos x) as a primitive-jump example. The ordinary E4 finite cut engine does not represent all tan(x/2) cuts, so this focused certified strategy covers that requirement before E7 close.
+- Principles 1, 3, 4, 5, 7. Recognize a rational constant numerator over a+b*cos(x) with exact rational a>|b| and trusted original sin/cos/tan/atan/sqrt data. Positive a−|b| certifies the original real domain and continuity independently of the primitive. On each exact interval between consecutive odd multiples of π, use t=tan(x/2), its exact derivative (1+t²)/2 and cos(x)=(1−t²)/(1+t²). Use E3 and the equality normalizer to independently verify the transformed primitive 2/sqrt(a²−b²)·atan((a−b)t/sqrt(a²−b²)) against the transformed integrand; multiply by the original rational numerator. Its certified one-sided principal endpoints give ±π/sqrt(a²−b²). Decline untrusted semantics or undecided parameter/domain branches. Test 1/(2+cos x), a stricter invalid denominator 1/(1+cos x), and a changed function registry.
+- Principles 1, 3, 4, 5, 8. Support rational and exact rational multiples of trusted π on this strategy. Compute branch indices for F on the inward sides exactly. For rational multiples use exact rational floor and cut detection. For rational bounds bracket (x/π+1)/2 using certified rational π enclosures and refine with the shared meter until their floors agree. Every strictly interior cut contributes the signed primitive jump 2π/sqrt(a²−b²); exact counting covers all cuts without allocating them. At a cut use the appropriate inward bound of the primitive. Ordinary sums represent independent piece convergence and never use a principal value. Pin [-π,π], [0,2π], a rational interval across π, reversed bounds, exact equality and multiple periods.
+- Principles 2, 4, 6, 8. Dispatch the narrow strategy before general bound parsing when it recognizes both representations, with transactional failure and shared work. No new public types or endpoint serialization. Update E7 document, API exception for π multiples, packaged example and targeted exact regressions, then full gated commit.
+
+**Review disposition (2026-11-30).** Architect E7.5d approved revision
+`dcfccb6163aa` with folds for original masks, principal inward atan values,
+exact signed cut counts and bounded rational comparison. The jump sum
+telescopes the independently convergent chart integrals.
+
 #### Overall FTC and improper requirements
 
 1. Order the bounds and determine the original domain. Split at every exceptional

@@ -872,6 +872,11 @@ under the explicit condition `a > 0`. In all mode the result also records
 the excluded range `a <= 0`. A supplied nonpositive `a` gives proven
 divergence.
 
+For an integrand of the form `k/(a+b*cos(x))` with exact rational
+coefficients and `a > abs(b)`, finite bounds may also be exact rational
+multiples of `pi`. The definite integral accounts for all half-angle chart
+jumps between the bounds.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both
