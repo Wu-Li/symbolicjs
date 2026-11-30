@@ -21,6 +21,7 @@ const SOLVER_MODULES = {
 };
 const BASE_MODULES = ['kernel.js', 'solve.js', 'solve-all.js', 'parametric.js'];
 const ALGEBRA_OPERATION_MODULES = ['algebra/operations.js', 'algebra/factor-rational.js', 'algebra/modular.js', 'algebra/multivariate.js'];
+const CALCULUS_MODULES = ['calculus/derivative.js', 'calculus/differentiate.js'];
 const allSolvers = Object.values(SOLVER_MODULES).flat();
 const except = (...keep) => Object.entries(SOLVER_MODULES)
   .filter(([name]) => !keep.includes(name)).flatMap(([, modules]) => modules);
@@ -44,7 +45,7 @@ const CASES = [
     name: 'core',
     source: `import {coreDependencies, importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, coreDependencies);`,
-    excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES],
+    excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...CALCULUS_MODULES],
     budget: 148_000
   },
   {
@@ -52,14 +53,22 @@ const CASES = [
     source: `import {algebraDependencies} from ${entry('entries/algebra.js')};
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, algebraDependencies);`,
-    excludes: [...BASE_MODULES, ...allSolvers],
+    excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
     budget: 162_000
+  },
+  {
+    name: 'calculus',
+    source: `import {calculusDependencies} from ${entry('entries/calculus.js')};
+      import {importDependencies} from ${entry('entries/core.js')};
+      export default (math) => importDependencies(math, calculusDependencies);`,
+    excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES],
+    budget: 160_000
   },
   {
     name: 'solver base',
     source: `import {importDependencies, solverBaseDependencies} from ${entry('entries/solve.js')};
       export default (math) => importDependencies(math, solverBaseDependencies);`,
-    excludes: [...allSolvers, 'algebra/multivariate.js'],
+    excludes: [...allSolvers, 'algebra/multivariate.js', ...CALCULUS_MODULES],
     budget: 179_000
   },
   ...[
@@ -81,7 +90,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 295_000
+    budget: 305_000
   },
   {
     name: 'main entry, one helper',

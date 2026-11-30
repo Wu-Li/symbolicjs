@@ -40,6 +40,10 @@
       "types": "./dist/entries/core.d.ts",
       "import": "./dist/entries/core.js"
     },
+    "./calculus": {
+      "types": "./dist/entries/calculus.d.ts",
+      "import": "./dist/entries/calculus.js"
+    },
     "./solve": {
       "types": "./dist/entries/solve.d.ts",
       "import": "./dist/entries/solve.js"

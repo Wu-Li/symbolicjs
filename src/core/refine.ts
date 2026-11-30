@@ -59,7 +59,7 @@ interface Rule {
   apply(node: MathNode, host: RefineHost, options: RefineOptions): Rewrite | null;
 }
 
-const DEFAULT_REFINE_STEPS = 500;
+export const DEFAULT_REFINE_STEPS = 500;
 
 function strip(node: MathNode): MathNode {
   let current = node;
@@ -247,6 +247,23 @@ function contextOptions(options: RefineOptions): object {
 
 class RefineLimit extends Error {}
 
+/** The caller's assumptions as an `AssumptionSet` (strings and conditions are parsed against the host). */
+export function resolveAssumptions(
+  input: readonly SolveAssumption[] | AssumptionSet | undefined,
+  host: RefineHost
+): AssumptionSet | undefined {
+  return input === undefined
+    ? undefined
+    : isAssumptionSet(input)
+      ? input
+      : host.assumptions(parseAssumptions(input, {
+        parse: (source) => host.nodes.parse(source),
+        predicates: host.predicates,
+        nodes: host.nodes,
+        conditionToPredicate: (condition) => conditionToPredicate(host.predicates, condition)
+      }).map((predicate) => ({predicate, truth: 'proven' as const})));
+}
+
 /**
  * Simplifies an expression under assumptions, real domain only, to a bounded
  * fixpoint. Returns the rewritten value and the conditions under which it equals
@@ -261,16 +278,7 @@ export function refineExpression(
   if (options.domain === 'complex') {
     return Object.freeze({kind: 'unsupported', reason: 'complex-domain'});
   }
-  const assumptions = options.assumptions === undefined
-    ? undefined
-    : isAssumptionSet(options.assumptions)
-      ? options.assumptions
-      : host.assumptions(parseAssumptions(options.assumptions, {
-        parse: (source) => host.nodes.parse(source),
-        predicates: host.predicates,
-        nodes: host.nodes,
-        conditionToPredicate: (condition) => conditionToPredicate(host.predicates, condition)
-      }).map((predicate) => ({predicate, truth: 'proven' as const})));
+  const assumptions = resolveAssumptions(options.assumptions, host);
   const previous = activeAssumptions;
   activeAssumptions = assumptions;
   try {

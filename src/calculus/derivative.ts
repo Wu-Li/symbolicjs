@@ -13,6 +13,12 @@ import type {AssumptionSet} from '../core/assumptions.js';
 import type {DerivativeFacet, DerivativeFacetNodes} from '../core/derivative-facets.js';
 import type {SymbolicRegistry} from '../core/registry.js';
 
+export interface DerivativeRuleStep {
+  readonly rule: string;
+  readonly before: MathNode;
+  readonly after: MathNode;
+}
+
 export type DifferentiateLimit = 'differentiate-steps';
 export type DifferentiateUnsupportedReason =
   | 'no-derivative-rule'
@@ -23,7 +29,13 @@ export type DifferentiateUnsupportedReason =
   | 'unrepresentable-requirement';
 
 export type DerivativeResult =
-  | {readonly kind: 'derivative'; readonly value: MathNode; readonly requirements: readonly SymbolicPredicate[]}
+  | {
+    readonly kind: 'derivative';
+    readonly value: MathNode;
+    readonly requirements: readonly SymbolicPredicate[];
+    /** One entry per rule family, in the order each family first completes (diagnostics; not budgeted). */
+    readonly rules: readonly DerivativeRuleStep[];
+  }
   | {readonly kind: 'unsupported'; readonly reason: DifferentiateUnsupportedReason}
   | {readonly kind: 'limit'; readonly limit: DifferentiateLimit};
 
@@ -42,6 +54,12 @@ export interface DerivativeOptions {
   readonly assumptions?: AssumptionSet;
   /** Visited input nodes plus constructed output nodes (default 10,000). */
   readonly maximumSteps?: number;
+  /**
+   * `'unsupported'` (default): an unresolved function applied to the variable is `unknown-function`.
+   * `'formal'`: it becomes the slot-indexed `Derivative(f(u...), [slot])` node (E3.1b; at most one
+   * dependent argument slot, else `unsupported-node`).
+   */
+  readonly unknownFunctions?: 'unsupported' | 'formal';
 }
 
 export const DEFAULT_DIFFERENTIATE_STEPS = 10_000;
@@ -98,7 +116,10 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
     if (known !== undefined) return known;
     let result = false;
     if (isSymbolNode(n)) result = n.name === variable;
-    else n.forEach((child: MathNode) => { if (depends(child)) result = true; });
+    else if (isFunctionNode(n) && isSymbolNode(n.fn)) {
+      // The callee is not an occurrence of the variable (MathJS visits it as a child).
+      for (const argument of n.args) if (depends(argument)) result = true;
+    } else n.forEach((child: MathNode) => { if (depends(child)) result = true; });
     dependsMemo.set(n, result);
     return result;
   };
@@ -116,12 +137,41 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
     return result.partials;
   };
 
+  const resolves = (name: string) => host.registry.getFunction(name) !== undefined || host.math.has(name);
+  const FORMAL = 'Derivative';
+
+  /** A well-formed formal node: its call (parentheses stripped) and slots, or null. */
+  const formalParts = (n: MathNode): {call: MathNode & {args: MathNode[]}; slots: number[]} | null => {
+    const args = (n as unknown as {args: MathNode[]}).args;
+    if (args.length !== 2) return null;
+    const call = strip(args[0]!);
+    const callee = callName(call);
+    if (callee === null || callee === FORMAL || resolves(callee)) return null;
+    const list = args[1]!;
+    const entries = (list as unknown as {items?: MathNode[]}).items;
+    if (list.type !== 'ArrayNode' || !entries || entries.length === 0) return null;
+    const slots: number[] = [];
+    const arity = (call as unknown as {args: MathNode[]}).args.length;
+    for (const entry of entries) {
+      const exact = isConstantNode(entry) ? exactRationalValue(entry) : null;
+      if (exact === null || exact.denominator !== 1n || exact.numerator < 1n || exact.numerator > BigInt(arity)) return null;
+      slots.push(Number(exact.numerator));
+    }
+    return {call: call as MathNode & {args: MathNode[]}, slots};
+  };
+
+  /** Rejects a resolved `Derivative` name and every malformed formal node. */
+  const checkFormal = (n: MathNode): void => {
+    if (callName(n) !== FORMAL) return;
+    if (resolves(FORMAL) || formalParts(n) === null) stop({kind: 'unsupported', reason: 'unsupported-node'});
+  };
+
   /** Facet requirements of every call in a subtree that does not depend on the variable. */
   const collect = (n: MathNode): void => {
     charge();
     if (isSymbolNode(n) && n.name === 'i' && host.math.has('i')) stop({kind: 'unsupported', reason: 'complex-domain'});
-    const name = callName(n);
-    if (name !== null) {
+    checkFormal(n);
+    const name = callName(n);    if (name !== null) {
       const facet = facetOf(name);
       if (facet !== undefined) runFacet(facet, (n as unknown as {args: MathNode[]}).args);
     }
@@ -157,6 +207,12 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
       : nodes.operator('/', 'divide', [num(Number(numerator)), num(Number(exact.denominator))]);
   };
 
+  const seenRules = new Map<string, DerivativeRuleStep>();
+  const record = (rule: string, before: MathNode, after: MathNode): MathNode => {
+    if (!seenRules.has(rule)) seenRules.set(rule, Object.freeze({rule, before, after}));
+    return after;
+  };
+
   const d = (n: MathNode): MathNode => {
     charge();
     if (!depends(n)) {
@@ -165,8 +221,8 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
     }
     if (isParenthesisNode(n)) return d(n.content);
     if (isSymbolNode(n)) return num(1); // reached only for the variable
-    if (isOperatorNode(n)) return dOperator(n);
-    if (isFunctionNode(n)) return dFunction(n);
+    if (isOperatorNode(n)) return record(`operator:${n.fn}`, n, dOperator(n));
+    if (isFunctionNode(n)) return record(callName(n) === FORMAL ? 'formal' : `function:${callName(n) ?? '?'}`, n, dFunction(n));
     return stop({kind: 'unsupported', reason: 'unsupported-node'});
   };
 
@@ -222,11 +278,31 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
     }
   };
 
+  /** `d/dx f(u...)` (slots empty) or `d/dx Derivative(f(u...), slots)`: one dependent slot only. */
+  const formal = (call: MathNode & {args: MathNode[]}, slots: readonly number[]): MathNode => {
+    if (resolves(FORMAL)) return stop({kind: 'unsupported', reason: 'unsupported-node'});
+    const derivatives = call.args.map((argument) => d(argument)); // every argument keeps its requirements
+    const dependent = call.args.map((argument, i) => (depends(argument) ? i : -1)).filter((i) => i >= 0);
+    if (dependent.length !== 1) return stop({kind: 'unsupported', reason: 'unsupported-node'});
+    const slot = dependent[0]!;
+    const list = nodes.parse(`[${[...slots, slot + 1].join(', ')}]`);
+    const node = nodes.call(FORMAL, [call, list]);
+    require(predicates.defined(node));
+    return mul(node, derivatives[slot]!);
+  };
+
   const dFunction = (n: MathNode & {fn: MathNode; args: MathNode[]}): MathNode => {
     const name = callName(n);
     if (name === null) return stop({kind: 'unsupported', reason: 'unsupported-node'});
+    checkFormal(n);
+    if (name === FORMAL) {
+      const parts = formalParts(n)!;
+      if (options.unknownFunctions !== 'formal') return stop({kind: 'unsupported', reason: 'unknown-function'});
+      return formal(parts.call, parts.slots);
+    }
     const facet = facetOf(name);
     if (facet === undefined) {
+      if (!resolves(name) && options.unknownFunctions === 'formal') return formal(n, []);
       return stop({kind: 'unsupported', reason: host.registry.getFunction(name) !== undefined || host.math.has(name) ? 'no-derivative-rule' : 'unknown-function'});
     }
     const partials = runFacet(facet, n.args);
@@ -265,7 +341,7 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
       if (requirement.kind !== 'property') return {kind: 'unsupported', reason: 'unrepresentable-requirement'};
       kept.push(requirement);
     }
-    return Object.freeze({kind: 'derivative', value, requirements: Object.freeze(kept)});
+    return Object.freeze({kind: 'derivative', value, requirements: Object.freeze(kept), rules: Object.freeze([...seenRules.values()])});
   } catch (error) {
     if (error instanceof Stop) return Object.freeze(error.result);
     throw error;

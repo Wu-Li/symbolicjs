@@ -92,6 +92,9 @@ explicitly, with the reason. Re-baselines so far:
 - E3.1a: the registry derivative facets grew `core` by 4.0 KB (132.0 → 136.0 KB); `base + polynomial`
   (241 KB), `base + compound-trigonometric` (262 KB), `algebra` (162 KB) and `all` (295 KB) were raised to
   the measurement plus about 2–3%; the other rows keep their budgets.
+- E3.1b: the new `calculus` group is 145.0 KB minified (budget 160 KB, about 10% headroom; it excludes the
+  base, the solvers and the algebra operation modules, and `core`, `algebra` and the solver rows now exclude the
+  calculus modules); `all` grew from about 289 KB to 300.1 KB and its budget moved from 295 KB to 305 KB.
 - E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
   214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
   216 KB, as the E2 risk register anticipated.

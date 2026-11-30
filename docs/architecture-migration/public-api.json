@@ -7,6 +7,7 @@
     "CompoundTrigonometricEngine",
     "DEFAULT_SOLVER_LIMITS",
     "DEFAULT_SOLVE_TOLERANCE",
+    "DIFFERENTIATE_LIMIT_DEFAULTS",
     "EQUALITY_NODE_NAME",
     "EQUALITY_OPERATOR",
     "EqualityNodeDependencies",
@@ -21,6 +22,7 @@
     "algebraDependencies",
     "all",
     "allocateIntegerParameter",
+    "calculusDependencies",
     "canonicalizeParametricFamiliesDependencies",
     "compoundTrigonometricSolveDependencies",
     "coreDependencies",
@@ -86,6 +88,10 @@
     "ContradictionResult",
     "CubicConstructionBranch",
     "CubicConstructionCertificate",
+    "DifferentiateLimits",
+    "DifferentiateOptions",
+    "DifferentiateReason",
+    "DifferentiateResult",
     "EqualityNode",
     "EqualityNodeConstructor",
     "EqualityNodeJSON",
@@ -166,6 +172,10 @@
     "./algebra": [
       "ALGEBRA_OPERATION_LIMIT_DEFAULTS",
       "algebraDependencies"
+    ],
+    "./calculus": [
+      "DIFFERENTIATE_LIMIT_DEFAULTS",
+      "calculusDependencies"
     ],
     "./core": [
       "EQUALITY_NODE_NAME",

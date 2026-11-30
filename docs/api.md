@@ -445,6 +445,53 @@ not generators (`non-rational-coefficients`), so `(x^2-2)/(x-sqrt(2))` is not ca
 `ALGEBRA_OPERATION_LIMIT_DEFAULTS` exports these defaults. `factor` and `apart` have no
 fallback: a limit is returned, never a partial factorization.
 
+## Calculus: differentiation
+
+Install with `symbolicjs/calculus` (`calculusDependencies`, also part of `all`). The group needs only the core
+install. MathJS's own `derivative` is untouched.
+
+```ts
+import {all, create} from 'mathjs';
+import {calculusDependencies, importDependencies} from 'symbolicjs/calculus';
+
+const math = importDependencies(create(all), calculusDependencies);
+math.differentiate('1/x', 'x');       // -1 / x ^ 2, assumed: x ≠ 0
+math.differentiate('sqrt(x)', 'x');   // 1 / (2 * sqrt(x)), conditions: x > 0
+math.differentiate('f(g(x))', 'x');   // Derivative(f(g(x)), [1]) * Derivative(g(x), [1])
+```
+
+`differentiate(expression, variable | [variable], options?)` takes a string or node and returns the shared
+expression result. `value` is the derivative at every real point where the expression is defined and every
+condition holds; a point excluded only by a sufficient rule (for example `sqrt(x^4)` at 0) is left unresolved, not
+claimed. Conditions come from the rules used, including the rules of arguments whose own partial is zero
+(`sqrt(x)^0` still requires `x > 0`). With `conditions: 'generic'` (the default) `nonzero` and `zero` conditions are
+reported in `assumed`; sign, `positive` and `defined` conditions stay in `conditions`. `excluded` is never present.
+`options`: `assumptions`, `conditions`, `domain` (`'complex'` is `unsupported` `complex-domain`), `diagnostics`
+(one step per rule family, then `refine`'s steps) and `limits`.
+
+The variable must be a free symbol: constants such as `e`, `pi`, `i` and `tau` are a `TypeError`, as are an empty
+array or non-string entries; an array of two or more variables is a `RangeError` until higher-order and mixed
+derivatives (E3.2). Differentiating twice by repeated calls does not carry the first call's conditions.
+
+Reasons: `no-derivative-rule` (a resolved function without a derivative rule, such as `floor`, `mod`, `max`),
+`unsupported-node` (matrices, relations, a malformed `Derivative`, or a user function with two or more arguments
+depending on the variable), `complex-domain`, `rule-hypothesis-disproven` (a requirement, or the original's
+definedness, is disproven, so no formula is returned; `abs(x - x)`, `(-2)^x`) and `unrepresentable-requirement`.
+
+| Limit key | Default | `limit` kind |
+|---|---|---|
+| `differentiateSteps` | 10,000 | `differentiate-steps` |
+| `refineSteps` | 500 | a tidy limit keeps the untidied value (recorded in diagnostics) |
+
+`DIFFERENTIATE_LIMIT_DEFAULTS` exports these defaults.
+
+**Formal derivatives.** For an unregistered function `f` the result is `Derivative(f(u₁…uₖ), [s₁, …])`, a
+`FunctionNode` whose second argument is the ordered slot sequence; `Derivative` is recognised by symbolicjs only and
+is not evaluable. The arguments stay free, so substituting into it is sound, and slot order is kept (equal mixed
+partials are not assumed). **Contract:** the value is the derivative *provided that partial of `f` exists* at the
+point; this is not a `Condition`. It holds only when one argument depends on the variable, so `f(x, x)` is
+`unsupported`. Each created node adds `defined(Derivative(...))`.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

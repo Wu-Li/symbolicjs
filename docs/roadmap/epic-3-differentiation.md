@@ -74,8 +74,8 @@ New install group `symbolicjs/calculus` (`calculusDependencies`) for E3. The E6 
   - general power `u^v` = `u^v * (v'*log(u) + v*u'/u)`, with `u > 0`.
 - `differentiate` walks the tree with budgets. Constants and other symbols have
   derivative 0.
-- Results are tidied with the canonicalizer and `refine` under the result's own
-  conditions.
+- Results are tidied with `refine` under the result's own
+  conditions (no canonicalizer; see E3.1b).
 - Prove rule side conditions or retain them on the result. Use finite differences and parity with MathJS for test falsification. Optional runtime diagnostics distinguish mismatch, agreement at admissible samples, and inability to sample. Neither agreement nor absent samples proves the derivative or enlarges its domain.
 - Install group, subpath, bundle entry, `public-api.json`.
 
@@ -98,7 +98,7 @@ derivative is left unresolved. Or `{kind: 'unsupported', reason}`:
 `no-derivative-rule` (a function the instance resolves, registered or a MathJS built-in, without a facet: `floor`,
 `round`, `mod`, `max`, `acsch`, `gamma`, …; also a facet returning null, or a null partial for an argument that
 depends on the variable), `unknown-function` (a name the instance does not resolve, applied to the variable; E3.1b
-turns exactly these into the formal `Derivative` node, never a built-in), `unsupported-node`, `complex-domain`,
+turns exactly these into the formal `Derivative` node when at most one argument slot depends on the variable, never a built-in), `unsupported-node`, `complex-domain`,
 `rule-hypothesis-disproven` (a requirement, or the original's definedness, is `disproven` under the assumptions: the
 sufficient rule applies nowhere, which does not prove the derivative fails to exist, so no formula is returned;
 `abs(x - x)` and `(-2)^x`), or `{kind: 'limit', limit: 'differentiate-steps'}` (a local type until E3.1b).
@@ -204,6 +204,129 @@ decide it is zero), which fails everywhere, so the derivative is never claimed; 
 unsupported operators are `unsupported-node`. The oracle counts a draw as admissible only if the conditions hold at 41
 points of the stencil and the point is at least 0.05 from a requirement boundary.
 
+#### E3.1b Formal `Derivative`, tidy step and the public `differentiate` (revised after reviews 3 and 4)
+
+Review 3 (2026-11-29, draft on `807a779`, symbolicjs `architect`, Claude Code) returned **revise** (changes 1–10). This
+text folds them. Two decisions belong to the developer and are taken here conservatively under the standing
+authorization to run the roadmap; each is recorded as a deviation to confirm or reverse: **D1** the formal rule is
+limited to calls with at most one argument slot depending on the variable (the sound hypothesis then is only that the
+partial exists), and **D2** `Derivative` is not added to the default core registry.
+
+**Scope.** The remaining E3.1 items: the formal `Derivative` (decision 1), the tidy step, the `symbolicjs/calculus`
+group and the public first-order `differentiate` with the `differentiate-steps` limit kind. Higher-order, mixed and
+implicit derivatives are E3.2 (`variables` arrays of length ≥ 2 are a `RangeError`; an empty array or a non-string
+entry is a `TypeError`).
+
+**Formal node (principles 1, 3, 4, 7; decision 1).** `Derivative(f(u₁…uₖ), [s₁, …])` is a `FunctionNode` named
+`Derivative` whose first argument is a call of an unregistered function (parentheses stripped) and whose second is a
+nonempty one-dimensional `ArrayNode` of exact positive integer constants (read with `exactRationalValue`, so number,
+BigNumber and Fraction configurations agree), each at most k. Construction builds the `ArrayNode` through the
+engine's `nodes.parse` helper (`[1, 2]`; the public `math.symbolic.nodes` surface is untouched) and is charged to the budget. **Registry (D2):** `Derivative` has no registry entry and no
+facet; the engine recognises the name before `facetOf`, and `unknownFunctions` classifies a function by
+`registry.getFunction(name) ?? math.has(name)`. If the instance resolves `Derivative` (an import or a custom registry
+entry), formal construction is refused and every `Derivative` in the tree, including subtrees independent of the
+variable, is `unsupported-node` (tests: a `Derivative` input and `f(x)` in such an instance). The first argument must be
+exactly an `unknown-function` call (not registered, not `math.has`), and the name `Derivative` is excluded, so
+`Derivative(Derivative(f(x),[1]),[1])` is malformed (an acceptance 2 case). Evaluation fails as an undefined function and printing and
+parsing round-trip. **Validation** runs on every `Derivative` in the tree, including subtrees independent of the
+variable (a malformed node is `unsupported-node`), and under `unknownFunctions: 'unsupported'` a well-formed
+`Derivative` is `unknown-function`.
+
+**Rule (D1).** With option `unknownFunctions: 'unsupported' | 'formal'` (E3.1a's tests keep the default
+`'unsupported'`; the public operation uses `'formal'`), for an unregistered, unresolved `f` whose arguments have at
+most one dependent slot `i`: `d/dx f(u₁…uₖ) = Derivative(f(u₁…uₖ), [i]) · uᵢ′`, and
+`d/dx Derivative(f(u…), [s…]) = Derivative(f(u…), [s…, i]) · uᵢ′`; no dependent slot gives 0 (no node). Two or more
+dependent slots (`f(x, x)`, `f(x, x^2)`) give `unsupported-node`: existing partials do not give the chain rule there
+(`f(a,b) = ab/(a²+b²)`, `f(0,0)=0` has both partials 0 at the origin while `f(x,x)` is not differentiable at 0).
+The arguments stay free, so substitution is sound; slot order is kept (equal mixed partials are not assumed;
+Mathematica's `Derivative[n…]` counts per slot and so differs deliberately). The result is a derivative **conditional
+on the partial existing** at the point, a global contract in `docs/api.md` and the TSDoc, not a `Condition`. A user
+function applied to constants only has derivative 0.
+
+**Definedness of formal nodes (principles 1, 4).** Each created `Derivative(...)` node adds the requirement
+`defined(Derivative(...))` (exactly sufficient in the one-slot case, and the same predicate that the input side already
+produces for a `Derivative` input), alongside the `defined(f(u))` that `definedness` gives the original call. Both map
+to `defined` conditions. Acceptance 2 asserts the exact set in `generic` and `all` modes for `f(x)`, `f(g(x))`, `f(x,y)`
+(with respect to each variable), `f(2)` and a second derivative.
+
+**Variable (principle 4).** The variable must be a nonempty string that `discoverFreeSymbols`/`math.has` treats as free
+(it rejects every name the algebra operations treat as non-free: `e`, `pi`, `i`, `phi`, `tau`, `Infinity`, `NaN`,
+`true`, `false`, `null`, `SQRT2`, `SQRT1_2`, `undefined`, `version`, configured names and imports): `TypeError`. The
+engine's dependence test ignores the callee of a function call (MathJS `FunctionNode.forEach` visits `fn`), tested with
+variable `f` on `f(x)*f`.
+
+**Tidy (principles 1, 2, 5, 8).** After the engine returns, `refineExpression` runs with `conditions: 'all'`, the same
+domain and parsed assumptions, and the engine's requirements as proven assumptions (the value is claimed only there).
+Refine's conditions are merged as predicates into the requirements, re-asked and deduplicated by `predicateKey`, then
+projected into generic/all once (refine's own `assumed` is never folded). Its budget is `limits.refineSteps`
+(default as `refine`); a refine limit or unsupported result keeps the untidied value and records a skipped tidy in
+diagnostics. The E3.1 bullet "tidied with the canonicalizer" is narrowed to `refine` only (no canonicalizer), so
+renamed results are compared structurally. The acceptance test for a tidy that adds a condition the engine does not
+already imply uses a test-only rule pack and says so.
+
+**Public operation.** `differentiate(expression, variable | [variable], options?)` returns `ExpressionResult<
+DifferentiateReason>`, `DifferentiateReason = 'no-derivative-rule' | 'unsupported-node' | 'complex-domain' |
+'rule-hypothesis-disproven' | 'unrepresentable-requirement'`. Requirements map with `predicateToCondition`; a null
+mapping is `unrepresentable-requirement`, never dropped. **One generic rule:** `isGenericCondition` as the algebra
+operations use it (`nonzero` and `zero` move to `assumed`; sign, positive and `defined` conditions stay); refine moves
+only `nonzero`. Hand table: `1/x` and `abs(x)` give `x != 0` to `assumed`; `cos(u) != 0` and `sin(u) != 0`
+stay in `conditions`. A `nonzero` condition whose exact rational view (the `host.algebra.rational` view that `isGenericCondition` uses) is
+identically zero is `rule-hypothesis-disproven` (`abs(x - x)`), a known divergence from the engine, which keeps that
+requirement (E3.1a notes). `excluded` is never emitted. No import of `algebra/operations.js` (shared condition helpers
+are deduplicated by `predicateKey` in the calculus module). Options `{assumptions, conditions, domain, diagnostics,
+limits: {differentiateSteps, refineSteps}}` (validated; `domain: 'complex'` is `unsupported 'complex-domain'`).
+`ExpressionLimitKind` gains `differentiate-steps` (CHANGELOG notes this can break exhaustive switches; `docs/api.md`,
+upgrade notes). A second derivative taken by repeated calls does not carry the first call's conditions until E3.2
+(documented).
+
+**Diagnostics.** One `ExpressionStep` per applied rule family in first-visit order, each with rule id and `before` and
+`after` nodes, refine's steps appended after the engine's; diagnostics on or off changes neither the budget accounting
+nor the result (tested).
+
+**Packaging.** Group `symbolicjs/calculus` (`calculusDependencies`, dependency `symbolic`, core only), entry
+`src/entries/calculus.ts` (also exports `DIFFERENTIATE_LIMIT_DEFAULTS` and the option, reason and result types),
+`src/dependencies/calculus.ts`, `package.json` export `./calculus`, inclusion in `all`, `export * from
+'./entries/calculus.js'` in `src/index.ts`, `public-api.json` (main list and `subpathExports["./calculus"]`),
+`test/public-api.types.ts`, `module-map.json` rows for `src/calculus/differentiate.ts`, `src/entries/calculus.ts` and
+`src/dependencies/calculus.ts`. `scripts/verify-bundle.mjs`: a calculus row excluding the base modules, the solvers and
+the algebra operation modules, and the calculus modules added to the excludes of `core`, `algebra` and every solver row;
+the byte budget for `calculus` is recorded from the first measurement with 10% headroom and the `all` budget is
+raised only by the measured delta. `scripts/verify-pack.mjs` installs `symbolicjs/calculus`, calls `differentiate`,
+and asserts `'differentiate' in core === false`. Factory-group tests assert the names (`differentiate`, `symbolic`,
+`EqualityNode`) and the collision test (MathJS's `derivative` is untouched; `differentiate` is free in 15.2).
+
+**Acceptance.**
+1. Known answers: every E3.1a answer and requirement set through the public API in `generic` and `all` modes with the
+   hand table above, and `abs(x - x)` as `rule-hypothesis-disproven`; holes listed by hand; `excluded` absent.
+2. Formal derivatives (structural, exact condition sets in both modes): `f(x)`, `f(g(x))`, `f(x,y)` per variable, a
+   second derivative appending a slot, `d/dy(d/dx f(x,y))` is `[1,2]` and `d/dx(d/dy f(x,y))` is `[2,1]` and the two are
+   structurally distinct, substitution at `x = 2`, print/parse and JSON revive round trips under number and BigNumber,
+   evaluation failing as undefined, malformed and `Derivative` of a registered function or of another `Derivative` (`unsupported-node`), a resolved
+   `Derivative` name, `f(x, x)` (`unsupported-node`), `f(2)` (0, no node).
+3. **Independent oracle for the formal chain rule:** instantiate `f(a,b) = a·b² + sin(a)` (asymmetric), replace each
+   `Derivative(f(u),[s…])` by hand-coded partials and compare with a Richardson difference of the instantiated
+   original for `f(x^2, y)`, `f(g(x), y)` and second derivatives; the check fails if slots are swapped or an argument's
+   derivative is paired with the wrong slot (mutation-checked by hand once).
+4. Tidy: a test-only rule pack whose rewrite adds a condition returns it among the conditions; a refine limit keeps the
+   engine's value and records the skip; the tidy value equals the engine value numerically at admissible points.
+5. The E3.1a numeric oracle (three outcomes, edge table) rerun through `differentiate` (an independent oracle).
+6. Parity with the E3.1a engine away from the listed holes and the `abs(x - x)` divergence (a **parity** check, not
+   independent evidence).
+7. Representation (principle 3): direct vs expanded polynomial products agree (via `expand`), renaming, subtraction
+   forms, parsed/built/revived inputs.
+8. Failure paths: documented reasons, `RangeError`/`TypeError` for limits, variables and arrays, a step budget `limit` and
+   an equal retry, frozen results, inputs not mutated, diagnostics on/off identical.
+9. Targeted: `npx vitest run test/differentiate.spec.ts test/derivative.spec.ts test/factory-groups.spec.ts
+   test/migration-baseline.spec.ts test/refine.spec.ts` plus registry and facet specs, `npm run typecheck`, `npm run build`,
+   `npm run test:bundle`, `npm run test:pack`, then the full gate.
+
+**Implementation notes (E3.1b).** Done as specified with D1 and D2. The engine's result gained `rules` (one entry per
+rule family, first completion order) for diagnostics, and `refine.ts` exports `resolveAssumptions` and
+`DEFAULT_REFINE_STEPS`. The tidy step passes the engine's property requirements to `refine` as proven assumptions
+(each added individually; one the assumption set rejects is not assumed). A redundant `nonnegative(e)` next to
+`positive(e)` is dropped. Both formal-chain-rule mutants (wrong slot pairing, reversed slot order) fail the suite.
+Bundle: `calculus` 145.0 KB (budget 160 KB), `all` 300.1 KB (budget 305 KB).
+
 ### E3.2 Higher-order, mixed and implicit derivatives
 
 - `variables` given as an array applies the derivatives in order and merges the
@@ -246,6 +369,8 @@ Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value an
 |---|---|---|---|---|
 | 2026-11-29 | E3.1a plan (working tree on `6195fa0`), review 1 | symbolicjs `architect`, Claude Code | revise (changes 1–11; one short pass) | folded: pole and defined requirements, zero-partial requirements, exponent classification, disproven rules, built-in vs user-defined, per-slot facets, asec/acsc, real-domain definedness, three-outcome oracle, binding text |
 | 2026-11-29 | E3.1a second pass | symbolicjs `architect`, Claude Code | revise (items 1–3, minor 4–7; no further pass once folded) | folded: facet calls independent of the variable, log/log2/log1p/nthRoot facet requirements, decision 2 rows, `unrepresentable-requirement` |
+| 2026-11-29 | E3.1b draft (working tree on `807a779`), review 3 | symbolicjs `architect`, Claude Code | revise (changes 1–10; one short second pass) | folded in the revised E3.1b; D1 (one dependent slot) and D2 (no core registry entry) are conservative deviations awaiting developer confirmation |
+| 2026-11-29 | E3.1b revised, review 4 (second pass) | symbolicjs `architect`, Claude Code | revise (three text changes, no further pass); D1 and D2 accepted as sound | folded: zero-nonzero contradiction, resolved/nested `Derivative`, binding text consistency |
 
 ## Review decisions (binding)
 
@@ -260,8 +385,8 @@ Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value an
      appends a slot.
    - The slot sequence stays ordered: equal mixed partials are not assumed for an
      unknown `f`.
-   - `Derivative` is registered in the symbolicjs registry only, never imported into
-     the MathJS namespace. Evaluation fails as an undefined function, and
+   - `Derivative` is recognised by the symbolicjs engine only, never imported into
+     the MathJS namespace (E3.1b D2 replaces a registry entry pending the developer's confirmation). Evaluation fails as an undefined function, and
      printing and parsing round-trip.
    - The name is free in MathJS 15.2.
    - Only user-defined functions become this node. A registered function without a

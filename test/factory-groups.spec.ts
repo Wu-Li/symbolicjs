@@ -10,6 +10,7 @@ import * as trigonometric from '../src/entries/trigonometric.js';
 import * as compound from '../src/entries/compound-trigonometric.js';
 import * as numeric from '../src/entries/numeric.js';
 import * as algebra from '../src/entries/algebra.js';
+import * as calculus from '../src/entries/calculus.js';
 import type {SymbolicDependencies} from '../src/index.js';
 
 const {all, importDependencies, importsymbolicjs, symbolicjsFactories} = everything;
@@ -41,7 +42,8 @@ describe('install groups', () => {
     expect(names(all)).toEqual([...new Set([
       ...names(solve.solverBaseDependencies),
       ...SOLVERS.flatMap(([, collection]) => names(collection)),
-      ...names(algebra.algebraDependencies)
+      ...names(algebra.algebraDependencies),
+      ...names(calculus.calculusDependencies)
     ])].sort());
     expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
@@ -51,7 +53,7 @@ describe('install groups', () => {
   });
 
   it('re-exports every subpath entry from the main entry', () => {
-    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra]) {
+    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus]) {
       for (const [name, value] of Object.entries(entry)) {
         expect((everything as Record<string, unknown>)[name], name).toBe(value);
       }
@@ -65,6 +67,17 @@ describe('install groups', () => {
     expect(has(math, 'solveEquation')).toBe(false);
     expect(has(math, 'polynomialSolve')).toBe(false);
     expect(names(algebra.algebraDependencies)).toEqual(['apart', 'cancel', 'expand', 'factor', 'symbolic', 'together', 'EqualityNode'].sort());
+  });
+
+  it('installs the calculus group alone, without solvers or algebra operations', () => {
+    const math = fresh();
+    importDependencies(math, calculus.calculusDependencies);
+    for (const name of ['differentiate', 'symbolic']) expect(has(math, name), name).toBe(true);
+    for (const name of ['solveEquation', 'expand', 'factor', 'cancel']) expect(has(math, name), name).toBe(false);
+    expect(has(math, 'derivative')).toBe(true); // MathJS's own derivative is untouched
+    const own = math as never as {derivative(e: string, v: string): {toString(): string}};
+    expect(own.derivative('x^2', 'x').toString()).toBe('2 * x');
+    expect(names(calculus.calculusDependencies)).toEqual(['differentiate', 'symbolic', 'EqualityNode'].sort());
   });
 
   it('installs the core group alone', () => {

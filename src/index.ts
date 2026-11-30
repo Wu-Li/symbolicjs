@@ -10,5 +10,6 @@ export * from './entries/trigonometric.js';
 export * from './entries/compound-trigonometric.js';
 export * from './entries/numeric.js';
 export * from './entries/algebra.js';
+export * from './entries/calculus.js';
 export {all} from './dependencies/all.js';
 export {importsymbolicjs, symbolicjsFactories} from './install.js';

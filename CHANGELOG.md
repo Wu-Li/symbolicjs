@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- New install group `symbolicjs/calculus` (`calculusDependencies`, also in `all`) with a first-order
+  `differentiate(expression, variable | [variable], options?)`. It returns the shared expression result:
+  the derivative at every real point where the expression is defined and every condition holds (poles, domain
+  edges, `abs`, `sqrt`, `log`, general powers), tidied by `refine`; generic `nonzero` conditions go to
+  `assumed` and `excluded` is never present. A user-defined function becomes the formal, slot-indexed
+  `Derivative(f(u), [slot])` node (chain rule; only one argument may depend on the variable, otherwise
+  `unsupported-node`), a derivative conditional on that partial existing. `ExpressionLimitKind` gains
+  `differentiate-steps`, which can break exhaustive switches over it. Arrays of two or more variables are a
+  `RangeError` until E3.2. See `docs/api.md`, *Calculus: differentiation*.
+
 ## 0.9.0 - 2026-11-29
 
 - New install group `symbolicjs/algebra` (`algebraDependencies`, also in `all`) with

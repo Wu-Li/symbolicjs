@@ -5,6 +5,7 @@ import type {Condition, ExcludedCase, LimitKind} from '../solve-types.js';
 export type ExpressionLimitKind =
   | LimitKind
   | 'refine-steps'
+  | 'differentiate-steps'
   | 'factor-primes'
   | 'factor-combinations'
   | 'hensel-steps'
