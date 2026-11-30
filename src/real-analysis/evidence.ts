@@ -44,19 +44,20 @@ export function openExpression(node: MathNode): MathNode {
   return isParenthesisNode(node) ? openExpression(node.content) : node;
 }
 
-function continuous(node: MathNode, host: AnalysisHost, work: CountingWork): boolean {
+export function continuousOnKnownDomain(node: MathNode, host: DomainOfHost, work: CountingWork): boolean {
   if (!work.charge(1)) throw new PolynomialWorkExceeded();
   const n = openExpression(node);
   if (isConstantNode(n) || isSymbolNode(n)) return true;
   if (isOperatorNode(n)) {
     return ['add', 'subtract', 'multiply', 'divide', 'pow', 'unaryMinus', 'unaryPlus'].includes(n.fn) &&
-      n.args.every((child) => continuous(child, host, work));
+      n.args.every((child) => continuousOnKnownDomain(child, host, work));
   }
   if (!isFunctionNode(n) || !isSymbolNode(n.fn)) return false;
   const name = n.fn.name;
   const entry = host.registry.getFunction(name);
   return entry?.continuity === 'on-domain' && DEFAULT_FUNCTION_FACETS[name]?.continuity === 'on-domain' &&
-    entry.domain === DEFAULT_DOMAIN_FACETS[name] && n.args.every((child) => continuous(child, host, work));
+    n.args.length >= entry.minimumArguments && n.args.length <= entry.maximumArguments &&
+    entry.domain === DEFAULT_DOMAIN_FACETS[name] && n.args.every((child) => continuousOnKnownDomain(child, host, work));
 }
 
 function flatten(node: MathNode, fn: 'add' | 'multiply', work: CountingWork): readonly MathNode[] {
@@ -143,7 +144,7 @@ export class AnalysisEvidence {
   }
 
   isContinuous(): boolean {
-    return continuous(this.expression, this.host, this.work);
+    return continuousOnKnownDomain(this.expression, this.host, this.work);
   }
 
   initialDomain(): CompleteSet {

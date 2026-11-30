@@ -133,7 +133,24 @@ propagates separately from the analytic certificate, and positive logarithmic
 terms at the cutoff remain visible. Signed two-sided output requires both
 sides to certify matching integer-power coefficients and conditions.
 
-### E6.4 Limits
+### E6.4a One-sided, domain-relative and rational end limits
+
+Add limit(expression, variable, point, options?) to symbolicjs/analysis and full install. Standard expression and finite point inputs match series, plus ±Infinity. Keep the required LimitValueResult distinct from SolveResult and ExpressionResult, with direction and conditions on each kind, and distinct unsupported, does-not-exist and exhaustion reasons. Extended composition and growth/oscillation follow in later chapters.
+
+- Principles 1, 3, 4, 5, 7. For a finite rational or recognized certified constant boundary, use E4's exact original-domain machinery (certified expression self-equality and guarded RealSet) and exact endpoint comparisons. A side accumulates only if a nondegenerate component reaches the point from that side. An isolated point is insufficient. Absence is decisive only from a certified complete original domain under reported conditions. A successful analytic or punctured side expansion itself certifies local accumulation even when the global domain is unavailable. Reject an unproved point domain and unknown accessibility if no local certificate resolves it. On a certified accumulating side with a point in the original domain and relative continuity proven at the actual arity by the existing domain/continuity owner, direct substitution gives a value without MathJS sample evaluation. Test sqrt(x) at 0, log(x) at 0, asin boundaries, an isolated domain point and an unsupported function.
+- Principles 1, 4, 5, 7, 8. Use the requested finite side's positive-coordinate E6.3 certificate when substitution is unavailable or when it simplifies the value. Determine the dominant term by smallest exponent and largest log power, skipping only proven zero coefficients. A certified positive exponent vanishes, even with finite log powers. At exponent and log power zero return the finite coefficient even if its zero status is unknown. For divergent terms, require exact nonzero and sign evidence, using recorded conditions and assumptions before returning signed infinity (multiply by (-1)^logPower). A successful empty series with positive analytic remainder gives zero. Unproved divergent signs give typed unsupported. Test sin(x)/x, the cancelled ratio at 1, abs(x)/x, log(x) and +/-1/x including signed one-sided limits.
+- Principles 1, 3, 4, 5, 7. Combine two-sided limits relative to the actual domain. With one inaccessible side, use the other only when it is certified. With both accessible, require exactly equal known limits or exactly prove a mismatch. Compare rational values and symbolic equivalence under shared strict assumptions, with no tolerance decision. One unknown side or incompatible scopes keep two-sided unresolved. Keep effective conditions, assumptions and exclusions attached to the evidence. Check sqrt(x) at 0 as relative zero, both absent for sqrt(-x²), and the discontinuous sign ratio.
+- Principles 1, 4, 5, 8. At ±Infinity, certify a rational function with exact numeric rational coefficients by exact field reading, preservation of every original divisor polynomial and degree comparison. Each nonzero original univariate divisor has only finitely many zeros, so the appropriate tail accumulates. An identically zero original divisor has no domain. Finite degree difference below zero gives zero, equal degrees gives the exact coefficient ratio, positive difference gives signed infinity with odd parity at -∞. The direction toward +∞ is left and toward -∞ is right, with the default using the existing tail. The opposite direction has no accessible side. Test the 3x² ratio, signs of odd powers, removable original finite holes and an always-undefined divisor. Other infinite-domain forms may decline until E6.4b/c.
+- Principles 2, 4, 6, 7, 8. Share one CountingWork and its PolynomialWork adapter across E4 domain and endpoint checks and all series probes. Distinguish ordering that remains undecided from actual exhausted work. Preserve local original guards/assumptions in every result kind; conservatively decline combinations with incompatible guard coverage. Include exact typed reasons, docs, architecture/public manifests, installation and packed consumer checks, and deterministic budget/retry and representation tests. Run targeted domain, series, endpoint and analysis tests plus the full gated chapter commit.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed
+`775223b0dc78` and approved implementation after the specified folds.
+Substitution uses certified membership, accumulation and continuity.
+Exact agreement or disagreement controls the two-sided result.
+The dominant logarithm power is the largest at its exponent, and original
+divisor guards determine rational tail accessibility.
+
+### E6.4b–c Planned composition and growth slices
 
 The method:
 

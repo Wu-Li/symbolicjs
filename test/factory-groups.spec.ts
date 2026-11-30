@@ -105,11 +105,11 @@ describe('install groups', () => {
   it('installs critical points without the solver dispatcher or numeric strategy', () => {
     const math = fresh();
     importDependencies(math, analysis.analysisDependencies);
-    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'series', 'differentiate', 'solveInequality', 'trigonometricSolve']) expect(has(math, name), name).toBe(true);
+    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'series', 'limit', 'differentiate', 'solveInequality', 'trigonometricSolve']) expect(has(math, name), name).toBe(true);
     for (const name of ['solveEquation', 'numericSolve']) expect(has(math, name), name).toBe(false);
     const calculusOnly = fresh();
     importDependencies(calculusOnly, calculus.calculusDependencies);
-    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'series']) expect(has(calculusOnly, name), name).toBe(false);
+    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'series', 'limit']) expect(has(calculusOnly, name), name).toBe(false);
   });
 
   it('installs systems with the exact algebra and solver base', () => {

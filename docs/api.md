@@ -774,6 +774,21 @@ punctured neighborhood and leaves the input's original domain intact.
 
 An undecided branch gives `unsupported`. A work or order bound gives `limit`.
 
+## Limits
+
+`math.limit('sin(x)/x', 'x', 0)` gives a finite `value` of one.
+Use `direction: 'left'` or `'right'` to select a side. The default `'two-sided'`
+is relative to the original real domain, so `sqrt(x)` tends to zero at zero.
+An isolated domain point supplies neither side. A two-sided disagreement
+requires exact evidence from both sides.
+
+A result can give a finite `value`, signed `infinite` limit, proved
+`does-not-exist` reason, `unsupported` reason or exhausted work `limit`.
+It reports the requested direction and applicable conditions. Rational
+expressions support both infinite endpoints using their exact leading degrees.
+At positive infinity the accessible direction is left, and at negative
+infinity it is right.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

@@ -276,6 +276,7 @@ try {
     assert.equal('solveEquation' in calculus, false);
     assert.equal('criticalPoints' in calculus, false);
     assert.equal('series' in calculus, false);
+    assert.equal('limit' in calculus, false);
     const analysis = importDependencies(create(all), analysisDependencies);
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
@@ -286,6 +287,9 @@ try {
     const logSeries = analysis.series('x^2*log(x)', 'x', 0, 2, {direction: 'right'});
     assert.equal(logSeries.kind, 'expression');
     assert.equal(logSeries.series.terms[0].logPower, 1);
+    const approach = analysis.limit('sin(x)/x', 'x', 0);
+    assert.equal(approach.kind, 'value');
+    assert.equal(approach.value.toString(), '1');
     const critical = analysis.criticalPoints('abs(x)', 'x');
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');

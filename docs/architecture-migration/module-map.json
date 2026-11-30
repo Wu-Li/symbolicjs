@@ -22,6 +22,7 @@
     {"path":"src/inequalities/constant-endpoint.ts","currentRole":"certified transcendental RealSet endpoints (pi, exp(r), log(r)) by outward-rounded BigInt interval arithmetic","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/format.ts","currentRole":"decimal text of an exact rational for endpoint printing","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/domain.ts","currentRole":"domainOf: allowlist walk, obligation reduction and one sign chart","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
+    {"path":"src/real-analysis/limits.ts","currentRole":"certified domain-relative one-sided limits and rational end limits","targetLayer":"analysis.limits","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/taylor.ts","currentRole":"verified local-domain Taylor expansion over registered analytic models","targetLayer":"analysis.series","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/intervals.ts","currentRole":"certified monotonicity and convexity interval assembly","targetLayer":"analysis.real","migrationChapter":14,"action":"new"},
     {"path":"src/real-analysis/critical.ts","currentRole":"certified critical-point classification and unresolved coverage","targetLayer":"analysis.real","migrationChapter":14,"action":"new"},

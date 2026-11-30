@@ -5,3 +5,4 @@ export type {CriticalPoint, CriticalPointClassification, CriticalPointOrigin, Cr
 export type {ConvexityResult, IntervalsResult, MonotonicityResult} from '../real-analysis/intervals.js';
 
 export type {SeriesCoefficient, SeriesDirection, SeriesExpansion, SeriesOptions, SeriesPoint, SeriesResult} from '../real-analysis/taylor.js';
+export type {LimitOptions, LimitReason, LimitUnsupportedReason, LimitValueResult} from '../real-analysis/limits.js';

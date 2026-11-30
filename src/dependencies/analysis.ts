@@ -1,3 +1,4 @@
+import {createLimit} from '../real-analysis/limits.js';
 import {createSeries} from '../real-analysis/taylor.js';
 import {createMonotonicity, createConvexity} from '../real-analysis/intervals.js';
 import {createCriticalPoints} from '../real-analysis/critical.js';
@@ -12,5 +13,5 @@ export const analysisDependencies: SymbolicDependencies = /* @__PURE__ */ combin
   calculusDependencies,
   inequalitiesDependencies,
   trigonometricSolveDependencies,
-  {createCriticalPoints, createMonotonicity, createConvexity, createSeries}
+  {createCriticalPoints, createMonotonicity, createConvexity, createSeries, createLimit}
 );

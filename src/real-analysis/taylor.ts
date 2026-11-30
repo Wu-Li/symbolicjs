@@ -452,7 +452,7 @@ export class TaylorContext {
 }
 
 export function seriesWith(host: DomainOfHost) {
-  return (input: MathNode | string, variable: string, point: SeriesPoint, order: number, options: SeriesOptions = {}): SeriesResult => {
+  return (input: MathNode | string, variable: string, point: SeriesPoint, order: number, options: SeriesOptions = {}, shared?: PolynomialWork): SeriesResult => {
     const maximum = validateDomainOptions(options);
     if (typeof variable !== 'string' || !variable.trim() || host.math.has(variable)) throw new TypeError('Expected a free variable');
     if (!Number.isSafeInteger(order) || order < 1) throw new RangeError('Series order must be a positive safe integer');
@@ -460,7 +460,7 @@ export function seriesWith(host: DomainOfHost) {
     if (!['two-sided', 'left', 'right'].includes(direction)) throw new TypeError('Invalid series direction');
     if (options.domain === 'complex') return Object.freeze({kind: 'unsupported', reason: 'complex-domain'});
     if (order > maximumOrder) return Object.freeze({kind: 'limit', limit: 'algebra-degree'});
-    const work = new PolynomialWork(maximum);
+    const work = shared ?? new PolynomialWork(maximum);
     const {nodes} = host;
     try {
       if (typeof input === 'string') work.charge(input.length);
@@ -558,4 +558,8 @@ export function seriesWith(host: DomainOfHost) {
   };
 }
 
-export const createSeries = customFactory('series', ['symbolic'], (deps) => seriesWith((deps as {symbolic: DomainOfHost}).symbolic));
+export const createSeries = customFactory('series', ['symbolic'], (deps) => {
+  const series = seriesWith((deps as {symbolic: DomainOfHost}).symbolic);
+  return (input: MathNode | string, variable: string, point: SeriesPoint, order: number, options?: SeriesOptions) =>
+    series(input, variable, point, order, options);
+});

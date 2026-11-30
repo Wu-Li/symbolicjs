@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `limit` in `symbolicjs/analysis` certifies finite one-sided and domain-relative two-sided limits, together with exact rational
+  end limits at positive and negative infinity.
+
 - Local series now support certified Laurent, one-sided Puiseux and finite logarithmic terms, with exact ramification and original
   punctured-domain conditions.
 
