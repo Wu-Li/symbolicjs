@@ -10,6 +10,7 @@ import type {RealRootInterval} from '../algebra/real-roots.js';
 import {PolynomialWork, PolynomialWorkExceeded, degree, evaluate, trim} from '../algebra/univariate.js';
 import type {IntegerPolynomial} from '../algebra/univariate.js';
 import {decimalText as decimal} from './format.js';
+import {AdapterWork, Budget} from './work.js';
 import {DEFAULT_CONSTRUCTION_WORK, defineExtensionEndpoint, endpointFromInput, rationalEndpoint} from '../sets/endpoint.js';
 import type {ExtensionEndpoint, OpenInterval, RealSetEndpoint, WorkCounter} from '../sets/endpoint.js';
 
@@ -37,28 +38,8 @@ const MAXIMUM_BITS = 4096;
 const BRACKET_WIDTH: ExactRational = Object.freeze({numerator: 1n, denominator: 10_000_000n});
 const bits = (value: bigint) => (value < 0n ? -value : value).toString(2).length;
 
-/** Charges a core work counter as E2 polynomial work; exhaustion raises `PolynomialWorkExceeded` (converted at our boundary). */
-class AdapterWork extends PolynomialWork {
-  constructor(private readonly counter: WorkCounter) {
-    super(Number.POSITIVE_INFINITY);
-  }
-  override charge(units: number): void {
-    if (!this.counter.charge(units)) throw new PolynomialWorkExceeded();
-  }
-}
-
-class Budget implements WorkCounter {
-  readonly work: PolynomialWork;
-  constructor(maximum: number) {
-    this.work = new PolynomialWork(maximum);
-  }
-  charge(units: number): boolean {
-    try { this.work.charge(units); return true; } catch (error) { if (error instanceof PolynomialWorkExceeded) return false; throw error; }
-  }
-}
-
 /** Number of distinct real roots of `f` that are <= x, given the ascending isolation of its roots. */
-function rootsAtMost(f: IntegerPolynomial, roots: readonly RealRootInterval[], x: ExactRational, work: PolynomialWork): number {
+export function rootsAtMost(f: IntegerPolynomial, roots: readonly RealRootInterval[], x: ExactRational, work: PolynomialWork): number {
   if (roots.length === 0) return 0;
   const top = roots.reduce((largest, r) => (compareRationals(r.upper, largest) > 0 ? r.upper : largest), roots[0]!.upper);
   if (compareRationals(x, top) >= 0) return roots.length;
@@ -115,8 +96,10 @@ function build(g: IntegerPolynomial, index: number, root: RealRootInterval): Alg
 }
 
 /** The canonical endpoint of the `index`-th real root of the irreducible `g` (degree >= 2, primitive, positive leading). */
-function canonical(g: IntegerPolynomial, index: number, work: PolynomialWork): AlgebraicEndpoint {
-  const roots = isolateRealRoots(g, work);
+export function canonicalEndpoint(
+  g: IntegerPolynomial, index: number, work: PolynomialWork, isolated?: readonly RealRootInterval[]
+): AlgebraicEndpoint {
+  const roots = isolated ?? isolateRealRoots(g, work);
   const root = roots[index];
   if (root === undefined) throw new RangeError(`The polynomial has only ${roots.length} real roots; index ${index} is out of range`);
   const refined = refineRootInterval(g, root, BRACKET_WIDTH, work);
@@ -183,7 +166,7 @@ export function algebraicRoot(
       }
       const factorRoots = isolateRealRoots(factor, work);
       const index = rootsAtMost(factor, factorRoots, interval.lower, work);
-      return canonical(factor, index, work);
+      return canonicalEndpoint(factor, index, work);
     }
     throw new RangeError('No irreducible factor vanishes on the selected root');
   } catch (error) {
@@ -228,7 +211,7 @@ export function reviveAlgebraic(json: unknown, counter: WorkCounter = new Budget
     if (factored.factors.length !== 1 || factored.factors[0]!.multiplicity !== 1 || degree(factored.factors[0]!.factor) !== g.length - 1) {
       throw new RangeError('The polynomial must be irreducible over the rationals');
     }
-    return canonical(g, index, work);
+    return canonicalEndpoint(g, index, work);
   } catch (error) {
     if (error instanceof PolynomialWorkExceeded) throw new EndpointBudgetError();
     throw error;

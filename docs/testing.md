@@ -103,6 +103,8 @@ explicitly, with the reason. Re-baselines so far:
   every algebra module and the algebraic endpoint), and `all` grew to 316.7 KB (budget 322 KB).
 - E4.1c: the constants module grew the `inequalities` group; the `inequalities` row and `all` budgets were re-baselined (see
   `scripts/verify-bundle.mjs`), and `core RealSet` still excludes every inequalities module.
+- E4.2: the registry `domain` facets grew every row that includes the registry (`core` and up) and `domainOf` with the sign chart grew
+  `inequalities` and `all`; budgets were re-baselined in `scripts/verify-bundle.mjs`.
 - E2.2b: the exact cubic and quartic branches grew `base + polynomial` to
   214.6 KB minified, 557 bytes over its 214 KB budget. Only that budget moved, to
   216 KB, as the E2 risk register anticipated.

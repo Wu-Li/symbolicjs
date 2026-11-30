@@ -425,11 +425,147 @@ total budget.
 9. Targeted: `test/real-set-constants.spec.ts`, `test/real-set-algebraic.spec.ts`, `test/real-set.spec.ts`, `test/factory-groups.spec.ts`, `test/migration-baseline.spec.ts`,
    `test/public-api.types.ts` through `npm run typecheck`, `npm run build`, `npm run test:bundle`, `npm run test:pack`, `npm run test:benchmark`, then the full gate.
 
-### E4.2 `domainOf`
+### E4.2 `domainOf` (revised after reviews 13 and 14)
 
-- Extract the target-dependent domain obligations from `src/core/definedness.ts`. Implement a shared primitive that solves supported polynomial sign/zero constraints using E2's root isolation. Its inputs are polynomials and it does not call `domainOf` or public `solveInequality`. E4.2 intersects the primitive’s results for all supported obligations on the original expression. E4.3 reuses the primitive on the normalized rational form and the already-extracted obligations. Additional function-domain rules may only reduce to a strictly simpler supported obligation.
-- Unknown functions give `unsupported`.
-- Tests: `1/(x-1)`, `sqrt(4 - x^2)`, `log(x^2 - 1)` and `asin(x/2)`.
+Review 13 (2026-11-29, on `0d19083`) returned **revise**: the claim must rest on an allowlist that this module owns, function meaning must
+have one owner (the registry), and the shared primitive must be one multi-polynomial sign chart on one budget. This text answers all seven
+items; items 1 to 3 go back for a focused second pass.
+
+Scope: `domainOf(expression, variable, options?)` and the shared **sign chart** primitive (E4.3 reuses it) in `symbolicjs/inequalities`:
+`src/inequalities/sign-chart.ts`, `src/inequalities/domain.ts`, `src/inequalities/results.ts`, the registry `domain` facet
+(`src/core/domain-facets.ts`, wired like the derivative facets), and the factory `domainOf` (`customFactory('domainOf', ['symbolic'])`).
+
+**Claim (principles 1, 4, 5, 6, 7).** `value` is exactly the set of real `x` at which `expression` has a defined real finite value, **as the
+mathematical value under MathJS principal branches** (so `x^(1/3)` has domain `[0, ∞)`, `exp(1000)` is finite, parameters are real); it is not a
+statement about binary64 evaluation. Anything outside the allowlist below that depends on the target is **declined**, never assumed total. A hole
+stays a hole (`x/x` excludes 0). A condition without an occurrence of the target is a condition, not part of the set; the value is claimed only for
+parameter values that satisfy the conditions.
+
+**Allowlist walk (item 1; the module does not rely on `definedness`).** The walker owns its traversal and produces obligations itself:
+- `ConstantNode` with a finite real value read by the exact reader; `SymbolNode` that is the target, a parameter (any other symbol that is not a
+  configured constant), or one of the real constants `pi`, `e`, `tau`, `phi`, `SQRT2`, `SQRT1_2`, `LN2`, `LN10`, `LOG2E`, `LOG10E`; `i`, `Infinity`,
+  `NaN`, `null`, booleans, strings and every other configured name are declined (`unsupported-node`); `ParenthesisNode`;
+- `OperatorNode` `add`, `subtract`, `unaryMinus`, `unaryPlus`, `multiply` (no obligation), `divide` (obligation `nonzero(denominator)`), `pow`;
+- `FunctionNode` whose `fn` is a `SymbolNode` of a registry entry **that has a `domain` facet** and an allowed arity.
+Every other node type that depends on the target (`ConditionalNode`, `RelationalNode`, `ArrayNode`, `FunctionNode` with a non-symbol `fn`, `RangeNode`,
+`AccessorNode`, …) is `unsupported 'unsupported-node'`; one that does not depend on the target is declined as well (`true ? x : 1/x` and `1 < x < 2` are
+never silently ℝ).
+- **`pow(u, v)`:** the exponent is read with the exact rational reader, never by binary64 evaluation (no proof step by evaluating the caller's nodes).
+  Exact integer: no obligation, and `nonzero(u)` when negative (`0^0` is 1 in MathJS, so `x^0` has no obligation); exact non-integer rational: `nonnegative(u)`,
+  and `positive(u)` when negative; a constant positive base with a target-dependent exponent (`2^x`, `e^x`) is total; every other exponent (`pi`, `sqrt(2)`,
+  a symbol, a target-dependent exponent of a non-positive-constant base) is `unsupported 'unsupported-function'`.
+- **Registry `domain` facet (item 2).** `FunctionSemantics.domain?: DomainFacet = (args, helpers) => {obligations: SymbolicPredicate[]} | {unsupported:
+  'trigonometric' | 'unsupported-function'}`, with `helpers = {nodes, predicates}`, validated in `freezeFunction` like the derivative facet; the default table
+  (`DEFAULT_DOMAIN_FACETS`, one owner) is merged by `withFacets`. A call whose registry entry lacks the facet (an overridden `cosh`, a custom function) is
+  `unsupported 'unsupported-function'`. Defaults: total (no obligation, one argument) `sin cos exp atan sinh cosh tanh asinh abs sign cbrt square cube erf
+  expm1 acot` and `atan2` (two arguments); `sqrt(u)` and `nthRoot(u)` (one argument) `nonnegative(u)`; `nthRoot(u, n)` with a literal integer `n`: even `n` →
+  `nonnegative(u)`, negative `n` also `nonzero(u)`, odd positive none, a non-integer or non-literal degree declined; `log(u)`, `log10`, `log2` `positive(u)`; `log(u, b)`
+  `positive(u)`, `positive(b)`, `nonzero(b − 1)`; `log1p(u)` `positive(u + 1)` (one argument; two arguments declined); `asin(u)`, `acos(u)` `nonnegative(1 − u²)`;
+  `acosh(u)` `nonnegative(u − 1)`; `atanh(u)` `positive(1 − u²)`; `asec(u)`, `acsc(u)` `nonnegative(u² − 1)`; `cbrt` with a second argument declined; `tan`,
+  `sec`, `csc`, `cot`, `coth`, `csch`, `sech` `unsupported 'trigonometric'`; every arity outside the stated one is declined. **Divergence from `definedness`
+  recorded:** this table is the owner of "defined" for E4; `differentiate`'s conditions keep using `definedness` (so `differentiate('atanh(x)')` carries the
+  facet's own requirement through its derivative facet, not this one); aligning the two is the follow-up of the E3 facets, owned by E4.5.
+- **Obligations on the target** must be polynomials in the target with exact rational coefficients, read through `algebra.polynomial` with no residual
+  requirement, **after clearing denominators by a positive scale only** (the unnormalised polynomial is kept, so `positive(1 − x²)` is not turned into
+  `positive(x² − 1)`); a non-polynomial obligation (`positive(sin(x))`, a rational function) is `unsupported 'unsupported-function'` (E4.3 lifts the rational
+  case by `R(p/q) ⇔ R(p·q) ∧ q ≠ 0`, E4.4 the monotone cases, and their acceptance updates these declines); a second free symbol in the coefficients is
+  `unsupported 'parametric-endpoints'` (decision 7, including when the assumptions would decide it: recorded as a narrowing); an obligation of degree 0 in the
+  target (`sqrt(x − x + y)`) is a target-free condition. `domain: 'complex'` is `unsupported 'complex-domain'` (a dated amendment to decision 5 adds this reason).
+
+**Shared sign chart (item 3; principles 1, 3, 8).** `signChart(polynomials, work)` takes the integer polynomials of all target obligations and returns a chart that
+is built **once, on one `WorkCounter` shared by every step of the call** (reading, factoring, isolation, endpoint construction):
+1. Normalise each polynomial to its primitive positive-leading form only to **deduplicate** (canonical order by that form, never by names), keep the original
+   unnormalised polynomial for sampling.
+2. Factor the square-free product once (`factorRational` under the shared budget), isolate all distinct real roots of the product (`isolateRealRoots`, ascending,
+   certified disjoint intervals; consecutive intervals can share a non-root endpoint, and a non-exact interval's ends are not roots), and build **one canonical
+   endpoint per root** from the factorisation (an exact rational, or an algebraic endpoint `(irreducible factor, index)`; a non-exact interval does not itself
+   certify an irrational root, the factorisation does).
+3. For each open cell take the sign of every original polynomial at an exact rational sample (`lower₀ − 1` or `0` with no real root, the midpoint of
+   `(upper_i, lower_{i+1})`, `upper_last + 1`; each lies strictly between its two bounding roots). For each root record which polynomials vanish there
+   (`countRealRootsIn` on a non-exact isolating interval, an exact evaluation at an exact root) and give the others the sign of the adjacent cell; a root belongs
+   to a set exactly when the relation admits 0 for that polynomial's vanishing and sign.
+4. Assemble the answer set **once** from a predicate over the sign vectors, building the pieces **directly in the certified order** (cells and roots alternate;
+   maximal runs of members become pieces, a root excluded between two members stays a hole) with an internal normal-form constructor that performs **no endpoint
+   comparison**; the pieces are validated against the normal-form validator in tests. Obligations are therefore never compared with each other and an
+   undecided order cannot occur.
+5. Budget: exhaustion of the shared counter, `PolynomialWorkExceeded`, `EndpointBudgetError`, the factor limits (`factor-primes`, `factor-combinations`,
+   `hensel-steps`), size bounds (degree above 256, coefficients above 4096 bits: `unsupported 'unsupported-function'` with the bound named) and the algebra
+   reader's own limits are each mapped to `{kind: 'limit', limit}` with the exhausted kind and phase, or to the stated `unsupported`; a result is never a partial
+   set. The primitive takes polynomials only and calls neither `domainOf` nor `solveInequality`. The single-polynomial `polynomialSignSet(p, relation)` is a thin
+   wrapper over the chart (so E4.3's `p/q` reduction reuses it unchanged). Constant and zero polynomials follow their sign; zero polynomial: ℝ for `zero`,
+   `nonnegative`, `nonpositive`, ∅ otherwise.
+
+**Result, conditions, options (items 5 and 6; principles 1, 7).** `results.ts` defines `SetResult = {kind: 'set', target, value: RealSet, conditions, assumed?,
+steps?} | {kind: 'partial', target, inside, undecided, reason} | unsupported | limit` (decision 5; `domainOf` never returns `partial` in E4.2) and the narrower
+`DomainOfResult`. `unsupported` carries the reason and the offending node or function name; `limit` names the exhausted kind and phase (`limit` is chosen over
+`undecided-order` because no order is ever undecided here). Target-free obligations go through `predicateToCondition`: **proven under the caller's assumptions
+they are dropped, disproven they give `value: ∅`** (`x/0`, `x*log(-1)`: the expression is undefined everywhere, unlike `differentiate`'s `unsupported`), otherwise a
+condition. Default `conditions` mode is `'generic'`, which moves only **target-free** `nonzero`/`zero` conditions to `assumed`; holes and poles never leave the
+set (`x/x` is ℝ∖{0} in both modes). `assumptions` that mention the target are rejected (`TypeError`: use `interval`); `interval?: RealSet` intersects the result.
+Options `{assumptions, conditions, domain, diagnostics, limits: {work}, interval?}`, validated; `limits.work` is the single budget in `PolynomialWork` units
+(default 5,000,000). Diagnostics are one step per obligation in **canonical order** (not the expression walk, because obligations are deduplicated and sorted),
+then the assembly. An **internal entry** `domainOfNode(node, variable, host, work)` returns the set plus conditions on a caller's counter for E4.3 and E4.4 (decision 3
+requires every E4.4 chain to intersect it).
+
+**Acceptance (independent oracles).**
+1. Fixtures with hand-derived answers: `1/(x-1)` is ℝ∖{1}; `sqrt(4 - x^2)` is `[-2, 2]`; `log(x^2 - 1)` is `(-∞, -1) ∪ (1, ∞)`; `asin(x/2)` is `[-2, 2]`; `x/x` is ℝ∖{0};
+   `1/(x - x)` and `x/0` are ∅; `1/(x^2 - 2)` excludes `±√2`; `sqrt(x^3 - 2)` is `[∛2, ∞)`; `sqrt(x) + sqrt(1 - x)` is `[0, 1]`; `x^(1/3)` is `[0, ∞)`; `x^(-1/2)` is
+   `(0, ∞)`; `x^0` is ℝ; `2^x` and `exp(x)` are ℝ; `acosh`, `atanh`, `log1p`, `asec` edges; `nthRoot(x)` is `[0, ∞)`, `nthRoot(x, 3)` is ℝ, `nthRoot(x, -2)` is `(0, ∞)`, `nthRoot(x, 2)` is `[0, ∞)`.
+2. **Known answers by construction** (independent of Sturm): products of rational linear factors and `x² − d` for non-square `d` with known roots and a hand-computed expected set for
+   each relation; checks that each algebraic endpoint's polynomial divides the obligation's polynomial and that closedness matches the relation; a seeded family of random such products with the
+   expected set computed from the known roots by exact rational comparison.
+3. **Declines (item 1 fixtures):** `true ? x : 1/x`, `1 < x < 2`, `[x]`, `x + i`, `x^(0.1+0.2-0.3)` (read exactly as `x^0`: ℝ, not `x ≥ 0`), `x^((2^53+1)/2)` (exact non-integer: `x ≥ 0`), `x^pi`, `x^y`,
+   `nthRoot(x, n)`, `nthRoot(x, 1.5)`, `cbrt(x, true)`, `log(x, x)` (a rational obligation: declined, not parametric), `log1p(x, 2)`, `tan(x)` (`trigonometric`), `floor(x)`, `f(x)`, `sqrt(a - x)`
+   (`parametric-endpoints`), `domain: 'complex'`; an instance with an **overridden `cosh` or `atanh` entry** is declined; parsed and constructed nodes agree; `log(y)*x` is ℝ with `positive:y`,
+   and with `assumptions: ['y > 0']` has no condition; a mention of the target in `assumptions` is a `TypeError`.
+4. **Order and rename invariance under a tight budget:** the status (`set` or `limit`) and, on success, the set are unchanged by renaming the variable and by permuting the obligations
+   (`sqrt(x)+sqrt(1-x)` against `sqrt(1-x)+sqrt(x)`); the same budget gives the same `limit`; a larger budget succeeds; outcomes are monotone in the budget; one call's budget covers reading,
+   factoring, isolation and endpoints (a budget that covers only isolation is a `limit`).
+5. Float cross-check as an oracle only (finite real evaluation in binary64 agrees with membership at rational samples at least `1e-6` from every endpoint, skipping overflow); a result round-trips
+   through `RealSet.fromJSON(json, math)`; results are frozen and inputs not mutated.
+6. The primitive alone: every relation on `x^2 - 2`, `x^4`, `(x-1)^2*(x+1)`, `x^5 - x - 1`, `1 - x^2` (sign preserved), the zero, constant and no-real-root polynomials, several polynomials sharing roots,
+   and a forced small budget returning `limit`; the assembled sets pass the normal-form validator with no endpoint comparison made (a spy on the comparator).
+7. **Mutation checks by hand once:** `primitivePart` sign normalisation of the sampled polynomial, binary64 exponent reading, generic mode moving a target exclusion out of the set,
+   accepting `ConditionalNode`, sampling at a root-interval end, and omitting the `tan` pole.
+8. Packaging: `domainOf`, `SetResult` types, `DomainOfOptions`, the `domain` facet type in `src/entries/*` and `public-api.json`, `module-map.json`, `docs/api.md`, CHANGELOG, factory-group
+   names, `test:pack` import, bundle rows (`core RealSet` excludes the new modules, `inequalities` re-baselined), the registry facet tests (`test/symbolic-context.spec.ts` style).
+9. Targeted: `test/domain-of.spec.ts`, `test/sign-chart.spec.ts`, `test/real-set*.spec.ts`, `test/symbolic-context.spec.ts`, `test/factory-groups.spec.ts`, `test/migration-baseline.spec.ts`,
+   `test/public-api.types.ts` through `npm run typecheck`, `npm run build`, `npm run test:bundle`, `npm run test:pack`, then the full gate.
+
+**Folds from review 14 (second pass: proceed with folds, items 1 to 14; binding over the E4.2 text above where they differ).**
+1. `nthRoot(u, n)`: `n` is an integer read by `exactRationalValue` (so `-2`, parsed as `unaryMinus(2)`, works); **`n = 0` is a disproven target-free obligation (∅)**
+   (MathJS throws "Root must be non-zero"); even `n` gives `nonnegative(u)` (and `nonzero(u)` when negative), odd negative `n` gives `nonzero(u)`, odd positive none.
+2. Obligations are `(relation, sign-preserving polynomial)` pairs deduplicated only on exact equality (`positive(1 − x²)` and `positive(x² − 1)` are different); the primitive
+   positive-leading form is used only to deduplicate the polynomials whose roots are isolated.
+3. Endpoint mechanism: each isolating interval maps to (irreducible factor `g`, index): `g` is the unique factor that changes sign across the interval's non-root ends, or vanishes at an
+   exact root; the index is the count of `g`'s roots below (`rootsAtMost`); an internal export `canonical(g, index, work)` of `algebraic-endpoint.ts` builds the endpoint with `g`'s isolation
+   cached per factor and **`algebraicRoot` is never called** (it re-isolates and takes its own budget); `AdapterWork` moves to a shared internal module.
+4. **Factor each distinct primitive polynomial once** in canonical order (not the product, which would make recombination search all modular factors together), merge the irreducible factors by
+   exact equality, isolate the product of the distinct irreducibles once; the vanishing sets are read from the factor lists exactly (no `countRealRootsIn`). The 256-degree and 4096-bit bounds apply to
+   each obligation polynomial and each irreducible factor.
+5. The `interval` option runs through `operate` with an internal `work: WorkCounter` parameter that receives the call's counter; an undecided comparison there (E4.1c constants against algebraic
+   endpoints) gives `partial` with `reason: 'undecided-order'` (decision 1 permits it); "never partial in E4.2" and "no order is ever undecided" apply to the sign chart only, and a tight-budget fixture with a
+   `pi` interval endpoint is added.
+6. Reading: `algebra.polynomial` enforces structural limits (nodes, depth, degree, monomials) but takes no work counter; the sparse-to-dense conversion and the denominator clearing charge the shared
+   counter, and the view's structural limits map to `limit` with phase `read`; acceptance 4 is read accordingly.
+7. Named constants (`pi`, `e`, `tau`, `phi`, `SQRT2`, `SQRT1_2`, `LN2`, `LN10`, `LOG2E`, `LOG10E`, and `E`, `PI`) are accepted only when `semantic-engine.ts` `#namedConstant` accepts them (not shadowed, and
+   the lookup equals the standard value); "constant positive base" is an exact positive rational or a standard positive constant, not list membership; fixtures: overridden `pi` and `pi^x`.
+8. `coth`, `csch`, `sech` have no registry entries: register them as domain-only entries (like `DERIVATIVE_ONLY_FUNCTIONS`), `coth` and `csch` requiring `nonzero(u)` and `sech` total; their
+   `unsupported 'trigonometric'` row is removed (hyperbolic functions are not trigonometric).
+9. Target-free obligations form the condition on the **reduced polynomial** (`0`, `y`), not the original subexpression (`x − x`); a target-free coefficient that is not rational (`sqrt(x − pi)`,
+   `x − sqrt(2)`, `x*log(2) − 1`) is `unsupported 'unsupported-function'` with the named cause in the message; a fixture each.
+10. Facet output: accepted predicate kinds are `positive`, `nonnegative`, `nonzero`, `negative`, `nonpositive`, `zero`; a `defined(...)`, any other kind, a malformed result or a throw from a custom facet
+    is declined as `unsupported 'unsupported-function'` naming the function (a malformed facet shape is a `TypeError` at registration, as for derivative facets); `freezeFunction` copies `domain`.
+11. Acceptance: `log(x, x)` is `(0, 1) ∪ (1, ∞)` (fixture 1) and `log(2, 1/x)` is the rational-obligation decline; the float oracle skips cases where the exact reading differs from binary64 by convention
+    (`x^(0.1+0.2−0.3)`); MathJS conventions recorded with fixtures: `0^0 = 1`, `atan2(0, 0) = 0` (`atan2(x, x)` is ℝ), `acot(0) = π/2` (`acot(x)` is ℝ); arities: `add` and `multiply` n-ary, `subtract`, `divide`
+    and `pow` exactly 2, the unary operators exactly 1 (a constructed n-ary case is added); a `pow` exponent and every function argument are walked for their own obligations (`2^(1/x)` needs `x ≠ 0`).
+12. **Divergence from `definedness`, pinned by tests (principle 4):** it reads the `pow` exponent through binary64; `acot`, `acosh`, `atanh`, `asec`, `acsc`, `log1p` are opaque `defined(node)` there; `nthRoot` with an odd
+    negative degree has no `nonzero(u)`; `atan2` has no requirement. Each is a test showing the two answers differ and why. The review-record row lists `complex-domain` **and** `unsupported-node` as the decision 5 amendment.
+13. The `domain-facets.ts` module is imported by `registry.ts`, so it lands in every row that includes the registry; the expected delta is stated and the `core` and dependent rows are re-baselined.
+14. E4.3's `R(p/q) ⇔ R(p·q) ∧ q ≠ 0` uses the multi-polynomial chart over `[p, q]` (one chart, no intersection), not the single-polynomial wrapper, which is a thin convenience only; size bounds are reported as a `limit`
+    with phase `size` (`polynomial-degree`, `coefficient-bits`), not as `unsupported-function`.
+Assumption recorded: a MathJS-level override (`math.import({cosh: f}, {override: true})`) that leaves the registry unchanged is not detected; the registry is the declared meaning, the same caller contract as the sign and
+derivative facets.
 
 ### E4.3 Polynomial and rational inequalities
 
@@ -514,6 +650,8 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
 |---|---|---|---|---|
 | 2026-11-29 | E4.1a draft (working tree on `827ba3d`), review 8 | symbolicjs `architect`, Claude Code | revise (R1–R10; R1 needs a second pass) | folded in the revised E4.1a; the number reading follows the library convention (shortest decimal), no exception recorded |
 | 2026-11-29 | E4.1b draft (working tree on `165990f`), review 10 | symbolicjs `architect`, Claude Code | revise (items 1–8; items 1 to 3 need a second pass) | folded in the revised E4.1b; deviation from R1-C's cluster closure recorded with its cost |
+| 2026-11-29 | E4.2 draft (working tree on `0d19083`), review 13 | symbolicjs `architect`, Claude Code | revise (items 1–7; items 1 to 3 need a second pass) | folded in the revised E4.2 (allowlist walk, registry `domain` facet, one-counter sign chart); decision 5 amended with `complex-domain` and `unsupported-node` |
+| 2026-11-29 | E4.2 revised, review 14 (second pass, items 1 to 3) | symbolicjs `architect`, Claude Code | proceed with folds (items 1–14, no further pass) | folded as the "Folds from review 14" block; corrects `nthRoot(u, 0)`, dedup, endpoint mechanism, per-polynomial factoring, `interval` and one counter, constants, hyperbolics, divergence record |
 | 2026-11-29 | E4.1c draft (working tree on `e016f93`), review 12 | symbolicjs `architect`, Claude Code | revise (items 1–12; items 1, 2, 5 asked for a second pass) | folded; items 1, 2, 5 adopt option (a) literally and are verified by the zero-guard harness instead of a second pass (recorded) |
 | 2026-11-29 | E4.1b revised, review 11 (second pass, items 1 to 3) | symbolicjs `architect`, Claude Code | proceed with folds (items 1–8, no further pass) | folded: closedness convention (under closed, over open), dispatcher rounds and termination, canonical bracket, budget units and phases, acceptance fixes, raw-input order, `equalEndpoints` across kinds, internal `defineExtensionEndpoint` |
 | 2026-11-29 | E4.1a second pass, review 9 | symbolicjs `architect`, Claude Code | revise (R1-A to R1-F, R2 fixes) | R2 fixes, R1-E and the line-33 table fold adopted; **R1-A to R1-D deferred to E4.1b by scope narrowing** (no publication before 0.11.0), recorded here for the maintainer; the narrowed plan is implemented without a third pass because it removes the contested surface and adds none |
@@ -569,7 +707,7 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
    ```
 
    - The `unsupported` reasons are `parametric-endpoints`, `not-univariate`,
-     `unsupported-function`, `trigonometric` and `undecided-order`.
+     `unsupported-function`, `trigonometric`, `undecided-order` and (amendment 2026-11-29, E4.2) `complex-domain` and `unsupported-node`.
    - `CriticalPointsResult` is defined in full (points, conditions, `assumed`;
      `partial` with families; `unsupported`; `limit`).
    - Each point carries `origin: 'stationary' | 'derivative-unestablished' | 'boundary'`.

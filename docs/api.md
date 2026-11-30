@@ -573,6 +573,18 @@ for comparisons, 5,000,000 for construction and revival). A comparison the budge
 `EndpointBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
 stay undecided. `complement`, `isEmpty`, `toString` and `toJSON` never compare endpoints.
 
+### Domains: `domainOf`
+
+`math.domainOf('sqrt(4 - x^2)', 'x')` is `{kind: 'set', target: 'x', value: [-2, 2], conditions: []}`. `value` is exactly the set of real
+`x` at which the expression has a defined real finite value, under MathJS principal branches (so `x^(1/3)` is `[0, Infinity)` and `x/x` is
+`(-Infinity, 0) ∪ (0, Infinity)`); it is not a statement about binary64 evaluation. The walk accepts constants, symbols, `+ - * /`, powers
+with an exact rational exponent (or a positive constant base), and calls of functions whose registry entry has a `domain` rule; everything
+else is declined with a reason, and a function you re-register without a `domain` rule is declined. Obligations on the target must be
+polynomials with rational coefficients (rational and monotone-function obligations arrive with the inequality solver); obligations that do not
+mention the target are returned as conditions (`log(y)*x` is the real line with `y > 0`, dropped when your `assumptions` prove it, and the
+set is empty when they are disproven). `interval: RealSet` intersects the result, `limits: {work}` bounds everything in one budget
+(`{kind: 'limit', limit: 'polynomial-work'}` when exhausted, never a partial set). An assumption that mentions the target is a `TypeError`.
+
 ### Transcendental constants
 
 `transcendentalConstant('pi')`, `('e')`, `('exp', r)` and `('log', r)` (`r` read like any endpoint; `|r| ≤ 1024` for `exp`, `r > 0` for

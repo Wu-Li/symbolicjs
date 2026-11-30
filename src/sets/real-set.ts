@@ -23,6 +23,11 @@ export interface RealSetOptions {
   readonly maxWork?: number;
 }
 
+/** Internal: the caller's own counter (E4.2 threads one budget through a whole operation). */
+export interface InternalSetOptions extends RealSetOptions {
+  readonly work?: CountingWork;
+}
+
 /** Thrown by a public operation when the budget cannot decide an order of two endpoints. */
 export class RealSetComparisonError extends RangeError {
   readonly code = 'undecided-comparison' as const;
@@ -64,7 +69,8 @@ export interface RealSetPieceInput {
 
 const TOKEN = Symbol('RealSet');
 
-function counter(options: RealSetOptions | undefined, fallback: number): CountingWork {
+function counter(options: InternalSetOptions | undefined, fallback: number): CountingWork {
+  if (options?.work) return options.work;
   const maximum = options?.maxWork ?? fallback;
   if (!Number.isSafeInteger(maximum) || maximum < 0) throw new RangeError('maxWork must be a nonnegative safe integer');
   return new CountingWork(maximum);
@@ -329,6 +335,11 @@ export type SetOutcome =
   | {readonly kind: 'set'; readonly value: RealSet}
   | {readonly kind: 'partial'; readonly inside: RealSet; readonly undecided: RealSet};
 
+/** Internal: a set from pieces already in certified normal form (sorted, disjoint, non-adjacent); no comparison is made. */
+export function fromNormalizedPieces(pieces: readonly RealSetPiece[]): RealSet {
+  return make(pieces);
+}
+
 function operandApprox(operand: SetOperand): Approx {
   if (operand instanceof RealSet) return approxOf(operand.pieces);
   const inside = approxOf(operand.inside.pieces);
@@ -348,7 +359,7 @@ function outcomeOf(approx: Approx): SetOutcome {
  * comparison and no operand is partial, otherwise the sound under/over approximation (`inside ⊆ truth ⊆ inside ∪ undecided`).
  */
 export function operate(
-  operation: 'union' | 'intersect' | 'difference' | 'complement', left: SetOperand, right?: SetOperand, options?: RealSetOptions
+  operation: 'union' | 'intersect' | 'difference' | 'complement', left: SetOperand, right?: SetOperand, options?: InternalSetOptions
 ): SetOutcome {
   const work = counter(options, DEFAULT_COMPARISON_WORK);
   const exact = left instanceof RealSet && (operation === 'complement' || right instanceof RealSet);

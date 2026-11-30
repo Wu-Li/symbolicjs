@@ -23,6 +23,16 @@
   endpoint construction error is `EndpointBudgetError`. `RealSet.fromJSON` now charges every revived endpoint to the call's single
   `maxWork`.
 
+- `domainOf(expression, variable, options?)` (in `symbolicjs/inequalities`) returns the exact `RealSet` of real `x` where the expression has
+  a defined real finite value (principal branches), or declines with a reason: `unsupported-function` (a function without a registry `domain`
+  rule, a non-polynomial obligation, a non-constant exponent), `trigonometric` (`tan` and friends), `parametric-endpoints`, `unsupported-node`
+  (conditionals, relations, arrays, `i`, `Infinity`, ...), `complex-domain`. Function meaning is a new registry facet,
+  `FunctionSemantics.domain`; an instance that overrides an entry without it is declined. Obligations on the target form one sign chart on one
+  work budget (`limits: {work}`, default 5,000,000); parameter obligations are conditions (`log(y)*x` is the real line with `y > 0`); `interval`
+  intersects the result. New `SetResult` union (`set`, `partial`, `unsupported`, `limit`). Differs from `definedness` where that reads exponents in
+  binary64 or treats `acosh`, `atanh`, `asec`, `log1p` as opaque; the differences are pinned by tests. `coth`, `csch`, `sech` and `log2` are
+  now registered domain-only entries.
+
 ## 0.10.0 - 2026-11-29
 
 - New install group `symbolicjs/calculus` (`calculusDependencies`, also in `all`) with a first-order

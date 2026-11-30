@@ -1,5 +1,7 @@
 import {DEFAULT_DERIVATIVE_FACETS, DERIVATIVE_ONLY_FUNCTIONS} from './derivative-facets.js';
 import type {DerivativeFacet} from './derivative-facets.js';
+import {DEFAULT_DOMAIN_FACETS, DOMAIN_ARITY} from './domain-facets.js';
+import type {DomainFacet} from './domain-facets.js';
 import {BEHAVIOUR_ONLY_FUNCTIONS, DEFAULT_FUNCTION_FACETS} from './function-facets.js';
 import type {Continuity, MonotonicityFacet, RangeFacetValue} from './function-facets.js';
 import {DEFAULT_SIGN_FACETS, SIGN_ONLY_FUNCTIONS} from './sign-facets.js';
@@ -65,6 +67,8 @@ export interface FunctionSemantics {
   readonly continuity?: Continuity;
   /** Experimental: the partial derivatives of a call (see `src/core/derivative-facets.ts`). */
   readonly derivative?: DerivativeFacet;
+  /** Experimental: where a call is defined over the reals (see `src/core/domain-facets.ts`). */
+  readonly domain?: DomainFacet;
 }
 
 /** Built-in circular-function facts, installed in every default registry. */
@@ -190,6 +194,9 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
   if (value.derivative !== undefined && typeof value.derivative !== 'function') {
     throw new TypeError(`Function ${value.name} derivative facet must be a function`);
   }
+  if (value.domain !== undefined && typeof value.domain !== 'function') {
+    throw new TypeError(`Function ${value.name} domain facet must be a function`);
+  }
   return Object.freeze({
     name: name(value.name, 'Function name'),
     minimumArguments,
@@ -200,7 +207,8 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
     ...(monotonicity === undefined ? {} : {monotonicity}),
     ...(range === undefined ? {} : {range: typeof range === 'function' ? range : Object.freeze({...range})}),
     ...(value.continuity === undefined ? {} : {continuity: value.continuity}),
-    ...(value.derivative === undefined ? {} : {derivative: value.derivative})
+    ...(value.derivative === undefined ? {} : {derivative: value.derivative}),
+    ...(value.domain === undefined ? {} : {domain: value.domain})
   });
 }
 
@@ -345,12 +353,21 @@ const withFacets = (entry: FunctionSemantics): FunctionSemantics => Object.freez
   ...entry,
   ...(DEFAULT_SIGN_FACETS[entry.name] ? {sign: DEFAULT_SIGN_FACETS[entry.name]!} : {}),
   ...(DEFAULT_FUNCTION_FACETS[entry.name] ?? {}),
-  ...(DEFAULT_DERIVATIVE_FACETS[entry.name] ? {derivative: DEFAULT_DERIVATIVE_FACETS[entry.name]!} : {})
+  ...(DEFAULT_DERIVATIVE_FACETS[entry.name] ? {derivative: DEFAULT_DERIVATIVE_FACETS[entry.name]!} : {}),
+  ...(DEFAULT_DOMAIN_FACETS[entry.name] ? {domain: DEFAULT_DOMAIN_FACETS[entry.name]!} : {})
 });
+
+const KNOWN_FUNCTION_NAMES = new Set<string>([
+  ...DEFAULT_FUNCTIONS.map((f) => f.name),
+  ...[...SIGN_ONLY_FUNCTIONS, ...BEHAVIOUR_ONLY_FUNCTIONS, ...DERIVATIVE_ONLY_FUNCTIONS].map((f) => f.name)
+]);
+/** Functions only the domain table knows (`coth`, `csch`, `sech`, `log2`, ...), registered opaque so the facet has a home. */
+const DOMAIN_ONLY_FUNCTIONS = Object.keys(DEFAULT_DOMAIN_FACETS).filter((n) => !KNOWN_FUNCTION_NAMES.has(n))
+  .map((n) => Object.freeze({name: n, maximumArguments: DOMAIN_ARITY[n] ?? 1}));
 
 const DEFAULT_FUNCTIONS_WITH_FACETS: readonly FunctionSemantics[] = Object.freeze([
   ...DEFAULT_FUNCTIONS.map(withFacets),
-  ...[...SIGN_ONLY_FUNCTIONS, ...BEHAVIOUR_ONLY_FUNCTIONS, ...DERIVATIVE_ONLY_FUNCTIONS].map((entry) => withFacets({
+  ...[...SIGN_ONLY_FUNCTIONS, ...BEHAVIOUR_ONLY_FUNCTIONS, ...DERIVATIVE_ONLY_FUNCTIONS, ...DOMAIN_ONLY_FUNCTIONS].map((entry) => withFacets({
     name: entry.name,
     minimumArguments: 1,
     maximumArguments: entry.maximumArguments,

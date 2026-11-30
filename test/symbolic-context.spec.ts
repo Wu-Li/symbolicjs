@@ -162,7 +162,8 @@ describe('symbolic registry', () => {
       monotonicity: expect.any(Function),
       range: expect.any(Function),
       continuity: 'on-domain',
-      derivative: expect.any(Function)
+      derivative: expect.any(Function),
+      domain: expect.any(Function)
     });
     expect(registry.getFunction('unknown')).toBeUndefined();
     expect(registry.operatorNames()).toEqual([
