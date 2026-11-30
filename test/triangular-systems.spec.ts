@@ -4,6 +4,7 @@ import {importDependencies, importsymbolicjs, systemsDependencies} from '../src/
 import type {SystemOptions, SystemResult} from '../src/index.js';
 import {PolynomialWork} from '../src/algebra/univariate.js';
 import {SymbolicContext} from '../src/core/symbolic-context.js';
+import {SystemSearch} from '../src/systems/search.js';
 import {solveTriangular} from '../src/systems/triangular.js';
 
 const math = importsymbolicjs(create(all!));
@@ -77,7 +78,7 @@ describe('triangular system reduction', () => {
       const symbolic = new SymbolicContext(math.symbolic.math, registry);
       const altered = solveTriangular(['exp(x)=:=2'], ['x'], {}, {
         symbolic, ArrayNode: math.ArrayNode, parseEquation: math.parseEquation
-      }, new PolynomialWork(5_000_000), 64, 64);
+      }, new SystemSearch(new PolynomialWork(5_000_000), 64, 64));
       expect(altered).toBeUndefined();
     }
   });

@@ -144,28 +144,18 @@ exponential path checks the registry's default exp and log semantics.
 
 ### E5.4 Resultant elimination for two equations
 
-- The Sylvester resultant of two polynomials in the eliminated variable, computed
-  with exact Bareiss determinants and bounded by size.
-- The roots of the univariate resultant (via `solveEquation` and E2) give
-  candidates, which are back-substituted and verified.
-- `resultant(p, q, variable)` is internal only in this epic.
-- Tests: two conics, and spurious resultant roots rejected by verification.
+Add a private resultant strategy to the existing solveSystem dispatcher after affine and triangular strategies decline. Support exactly two exact rational-function equations in two real targets with rational coefficients after exact literal parameter specialization. The mathematical certificate is the Sylvester determinant of their exact cleared numerators. A zero resultant or an unresolved target-dependent parameter coefficient gives typed unsupported. No public resultant or approximate candidate guarantee is added.
 
-**Resultants:**
-- **Res ≡ 0** (a shared factor) gives `unsupported`.
-- **Extraneous roots** are removed only on proof that the original real system
-  fails. A degree drop at a specialized x is a reason to inspect both equations.
-- **Completeness** needs both univariate solves to be complete and every candidate
-  pair to be decided. An inconclusive pair makes the result `partial`; record the unresolved
-  branch separately from verified solutions.
-- Specialize both equations at x₀. Solve a nonzero specialized polynomial
-  and verify in both originals. If one vanishes identically, solve the
-  other; if both vanish, retain the unresolved family using the existing
-  positive-dimensional outcome. Test p = x·y and q = y−1 in both orders.
-- There is no exact gcd over ℚ(x₀), since that is algebraic-number arithmetic.
-- An approximate x₀ gives only approximate candidates. Numerical residuals
-  cannot certify that every pair has been found or that a branch is empty.
-  Preserve the upstream numeric scope and incomplete status.
+- Principles 1, 3, 4, 5, 8. Read both EqualityNodes with the bounded E5.1 exact field reader and retain every original denominator guard. Form the Sylvester coefficient matrix over Z[remaining target] from actual degrees in the eliminated variable, using descending coefficient order. Apply E5.1's signed last-pivot determinant with its existing exact divisions. Handle constant-in-the-eliminated-variable rows via the corresponding determinant of multiplication by that constant; both independent rows are routed to exact univariate intersection/positive-dimensional handling. Reject matrix dimension/degree/resource exhaustion before determinant. Verify formula with p=x²+y²−5, q=x²+2y²−6, eliminating x: Res=(y²−1)². A valid original solution always yields a resultant root, even if the degrees subsequently drop.
+- Principles 1, 4, 5, 7. Factor and exhaust the resultant's real zeros using the E5.3 exact rational-root/real-root-count owner and shared meter. Retain a nonrepresentable real root as unresolved, and continue verifying other branches. For each rational result y₀, specialize both ORIGINAL equations with the existing exact substitution machinery. If one specialized numerator is identically zero, use the other one; if both vanish, preserve the unresolved positive-dimensional branch unless original masks prove the specialized branch empty. If a specialized equation is a nonzero constant, reject that branch. Otherwise gcd all nonzero univariate specialized numerators and enumerate roots exactly. At each value pair, verify both original rational operands and all original divisor masks. A known pole rejects just that candidate, and an undecided root or verification gives partial. A pair's certificate is symbolic exact evaluation on the original expressions.
+- Principles 1, 3 and 7. Choose the orientation by anonymous exact coefficient and divisor-guard signatures and try the other orientation if the first determinant is identically zero. Preserve the caller's target order in the result and deduplicate exact value tuples. Test two conics with four rational pairs, resultant with a shared factor, no real roots, nonzero constants after degree drops, mixed valid/extraneous roots, one and both specialized rows identically zero, swapped inputs including p=x*y and q=y−1 via the strategy directly, and an irrational/nonrepresentable branch retained as partial. Worked extraneous-root example uses y²*x²+1 and y²*x²+2. At y=0 these specialize to 1=0 and 2=0, proving rejection without assuming a missing polynomial degree.
+- Principles 2, 4, 6, 8. Share consumed work, branch and candidate counters with preceding strategies. Preserve earlier complete results and limits. Retain an earlier verified partial when the resultant cannot improve it. No additional solve/analysis group dependency is needed. Results preserve the current SystemResult shape and bounded failures. Update conformance tests, docs, architecture manifest, pack and bundle checks and run targeted system/matrix/polynomial regressions and the full gated chapter commit.
+
+**Review record.** The Codex project Architect reviewed `a41a6c853cf6` on
+2026-11-30 and approved implementation with the specified folds. Anonymous
+coefficient and mask signatures govern orientation. Both original equations
+are replayed after degree drops, and an infinite fiber remains unresolved.
+Branch and candidate consumption stays shared through dispatch.
 
 ### E5.5 Linear constant-coefficient recurrences
 

@@ -509,6 +509,12 @@ are replayed in every original equation. An unrepresentable real root leaves
 a `partial` result. Nonlinear positive-dimensional remainders may be
 `unsupported`. `limits.branches` and `limits.candidates` bound the search.
 
+For two equations in two targets with exact rational coefficients, resultant
+elimination can reduce a system with no affine target. It solves each possible
+retained-coordinate fiber and rechecks both original equations, including their
+divisor restrictions. A shared factor that yields a zero resultant is unsupported.
+An infinite or unrepresentable fiber leaves the result partial.
+
 ## Calculus: differentiation
 
 Install with `symbolicjs/calculus` (`calculusDependencies`, also part of `all`). The group needs only the core

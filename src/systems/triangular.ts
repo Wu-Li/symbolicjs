@@ -2,14 +2,12 @@ import {isFunctionNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit, polyKey} from '../algebra/exact-field.js';
 import type {Poly} from '../algebra/exact-field.js';
-import {factorRational} from '../algebra/factor-rational.js';
 import {matrixLimits, matrixSpecializations} from '../algebra/matrix.js';
 import type {MatrixOptions} from '../algebra/matrix.js';
 import {polynomialFromTerms, primitiveMultivariate, totalDegree} from '../algebra/multivariate.js';
 import type {MultivariateTerm} from '../algebra/multivariate.js';
-import {isolateRealRoots} from '../algebra/real-roots.js';
 import {gcd, PolynomialWorkExceeded} from '../algebra/univariate.js';
-import type {IntegerPolynomial, PolynomialWork} from '../algebra/univariate.js';
+import type {PolynomialWork} from '../algebra/univariate.js';
 import {DEFAULT_DOMAIN_FACETS} from '../core/domain-facets.js';
 import {DEFAULT_FUNCTION_FACETS} from '../core/function-facets.js';
 import {exactIntegerSource, exactRationalValue, normalizeRational} from '../core/exact-rational.js';
@@ -23,6 +21,8 @@ import {substituteSymbols} from '../core/substitution.js';
 import type {Condition, VerificationResult} from '../solve-types.js';
 import type {EqualityNode} from '../types.js';
 import type {SystemDependencies, SystemResult, SystemSolution} from './linear.js';
+import {denseUnivariate, rationalRootCandidates} from './real-roots.js';
+import type {SystemSearch} from './search.js';
 
 interface Pair {readonly lhs: MathNode; readonly rhs: MathNode}
 interface State {
@@ -65,17 +65,11 @@ function affine(p: Poly, column: number, work: PolynomialWork): {a: Poly; b: Pol
   if (a.length) return {a: polynomialFromTerms(a), b: polynomialFromTerms(b)};
 }
 
-function dense(p: Poly): IntegerPolynomial | undefined {
-  if ([...p.values()].some((term) => term.exponents.slice(1).some((x) => x !== 0))) return;
-  const out = Array<bigint>(totalDegree(p) + 1).fill(0n);
-  for (const term of p.values()) out[term.exponents[0]!] = term.coefficient;
-  return out;
-}
-
 export function solveTriangular(
   input: readonly (EqualityNode | string)[], callerTargets: readonly string[], options: MatrixOptions,
-  deps: SystemDependencies, work: PolynomialWork, maximumBranches: number, maximumCandidates: number
+  deps: SystemDependencies, search: SystemSearch
 ): SystemResult | undefined {
+  const {work} = search;
   const host = deps.symbolic;
   const {nodes} = host;
   const registry = (host as typeof host & {registry: {getFunction(name: string): FunctionSemantics | undefined}}).registry;
@@ -123,8 +117,7 @@ export function solveTriangular(
     const field = (active: readonly string[], extra: readonly string[] = []) =>
       new ExactField([...active, ...names, ...extra], bindings, limits.degree, work, nodes);
     const solutions = new Map<string, SystemSolution>();
-    let branches = 0;
-    let candidates = 0;
+    const startingBranches = search.branches;
     let unresolved = false;
     let positiveDimensional = false;
     let attempted = false;
@@ -184,7 +177,7 @@ export function solveTriangular(
 
     function assign(state: State, eqs: readonly Pair[], guards: readonly Condition[], target: string, value: MathNode): void {
       work.charge(1);
-      if (state.active.length === 1 && ++candidates > maximumCandidates) throw new MatrixLimit('candidates');
+      if (state.active.length === 1) search.candidate();
       const map = new Map([[target, value]]);
       visit({
         active: state.active.filter((name) => name !== target),
@@ -230,8 +223,7 @@ export function solveTriangular(
     }
 
     function visit(state: State): void {
-      if (++branches > maximumBranches) throw new MatrixLimit('branches');
-      work.charge(1);
+      search.branch();
       const guards = [...state.guards];
       if (state.active.length === 0) { emitCandidate(state, guards); return; }
       const f = field(state.active);
@@ -254,7 +246,7 @@ export function solveTriangular(
         } catch (error) {
           if (!(error instanceof MatrixDecline)) throw error;
           if (error.reason === 'undefined-entry') {
-            if (branches === 1) undefinedInput = true;
+            if (search.branches === startingBranches + 1) undefinedInput = true;
             return;
           }
           equations.push({pair});
@@ -292,22 +284,16 @@ export function solveTriangular(
       if (state.active.length === 1) {
         const target = state.active[0]!;
         const polys = equations.flatMap((r) => {
-          const p = r.polynomial && dense(r.polynomial);
+          const p = r.polynomial && denseUnivariate(r.polynomial, 0, work);
           return p ? [p] : [];
         });
         if (polys.length) {
           attempted = true;
           const p = polys.reduce((a, b) => gcd(a, b, work));
           if (p.length < 2) return;
-          const factorization = factorRational(p, {work});
-          if (factorization.kind === 'limit') throw new MatrixLimit(factorization.limit);
-          for (const {factor} of factorization.factors) {
-            if (factor.length === 2) {
-              const q = normalizeRational(-factor[0]!, factor[1]!);
-              if (!q) throw new MatrixLimit('algebra-degree');
-              assign(state, equations.map((r) => r.pair), guards, target, qNode(q));
-            } else if (isolateRealRoots(factor, work).length) unresolved = true;
-          }
+          const roots = rationalRootCandidates(p, work);
+          unresolved ||= roots.unrepresented;
+          for (const q of roots.values) assign(state, equations.map((r) => r.pair), guards, target, qNode(q));
           return;
         }
         for (const equation of equations) {
@@ -332,7 +318,7 @@ export function solveTriangular(
     const results = Object.freeze([...solutions.entries()].sort(([a], [b]) => byKey(a, b)).map(([, value]) => value));
     const base = {
       targets,
-      ...(options.diagnostics ? {steps: Object.freeze([Object.freeze({rule: 'triangular-substitution', detail: `${branches} branches`})])} : {})
+      ...(options.diagnostics ? {steps: Object.freeze([Object.freeze({rule: 'triangular-substitution', detail: `${search.branches - startingBranches} branches`})])} : {})
     };
     if (positiveDimensional && !results.length && !unresolved) return Object.freeze({kind: 'unsupported', reason: 'positive-dimensional'});
     if (unresolved || positiveDimensional) return Object.freeze({

@@ -15,6 +15,8 @@ import {substituteSymbols} from '../core/substitution.js';
 import type {ExpressionLimitKind} from '../core/expression-result.js';
 import {customFactory} from '../custom-factory.js';
 import {solveTriangular} from './triangular.js';
+import {solveResultant} from './resultants.js';
+import {SystemSearch} from './search.js';
 import {isEqualityNode} from '../equality-node.js';
 import {isGenericCondition} from '../solve/conditions.js';
 import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.js';
@@ -61,7 +63,7 @@ export type SystemResult =
     readonly unresolved?: readonly Condition[];
     readonly conditions: readonly Condition[];
   })
-  | {readonly kind: 'unsupported'; readonly reason: 'nonlinear-system' | 'target-domain' | 'undefined-equation' | 'unsupported-equation' | 'complex-domain' | 'positive-dimensional'}
+  | {readonly kind: 'unsupported'; readonly reason: 'nonlinear-system' | 'target-domain' | 'undefined-equation' | 'unsupported-equation' | 'complex-domain' | 'positive-dimensional' | 'zero-resultant'}
   | {readonly kind: 'limit'; readonly limit: ExpressionLimitKind};
 
 export interface SystemDependencies extends MatrixDependencies {
@@ -269,5 +271,10 @@ export const createSolveSystem = customFactory('solveSystem', ['symbolic', 'pars
     const deps = dependencies as unknown as SystemDependencies;
     const linear = run(equations, targets, remaining, deps, work);
     if (linear.kind !== 'unsupported' || linear.reason === 'complex-domain' || linear.reason === 'undefined-equation') return linear;
-    return solveTriangular(equations, targets, remaining, deps, work, branches, candidates) ?? linear;
+    const search = new SystemSearch(work, branches, candidates);
+    const triangular = solveTriangular(equations, targets, remaining, deps, search);
+    if (triangular && triangular.kind !== 'partial') return triangular;
+    const resultant = solveResultant(equations, targets, remaining, deps, search);
+    if (resultant && (resultant.kind === 'finite' || resultant.kind === 'contradiction' || resultant.kind === 'limit')) return resultant;
+    return triangular ?? resultant ?? linear;
   });

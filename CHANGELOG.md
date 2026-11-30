@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Two-variable rational systems can use exact Sylvester resultants when triangular substitution is inconclusive. Each
+  specialized fiber retains the original domain and is verified before any pair is returned.
+
 - `solveSystem` also uses exact triangular substitution for supported nonlinear systems, exploring coefficient-zero cases
   and verifying rational or supported elementary solutions in the original equations.
 

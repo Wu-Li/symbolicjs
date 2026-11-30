@@ -251,6 +251,9 @@ try {
     const nonlinear = systems.solveSystem(['x*y=:=0', 'x^2+y^2=:=1'], ['x', 'y']);
     assert.equal(nonlinear.kind, 'finite');
     assert.equal(nonlinear.solutions.length, 4);
+    const conics = systems.solveSystem(['x^2+y^2=:=5', 'x^2+2*y^2=:=6'], ['x', 'y']);
+    assert.equal(conics.kind, 'finite');
+    assert.equal(conics.solutions.length, 4);
     const calculus = importDependencies(create(all), calculusDependencies);
     assert.equal('rank' in calculus, false);
     assert.equal('differentiate' in core, false);
