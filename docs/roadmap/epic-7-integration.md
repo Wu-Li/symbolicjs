@@ -2,8 +2,8 @@
 
 **Survey rows:** "Antiderivatives and symbolic definite integrals" (– → 4) and
 "Numerical definite integration and quadrature" (1 → 4).
-**Review:** architect review 1 adopted. The binding *Review decisions* below override the chapter text where they differ.
-**Release:** 0.14.0. **Depends on:**
+**Review:** architect review 1 adopted. The binding review decisions and chapter review records govern the implementation.
+**Release:** 0.14.0 prepared on `roadmap`. All required E7 chapters are complete. **Depends on:**
 - E2: `apart`, gcd and factorization;
 - E3: differentiation, for verification;
 - E4: `RealSet` and domains;
@@ -274,7 +274,7 @@ sampling and all panels retain complete coverage.
 
 ## Verification and release
 
-- Full gate per chapter.
+- Every chapter passed the full gate. The 0.14.0 packed install was checked with MathJS 15.3.0 on Node.js 22 and 26.
 - Epic close:
   - CHANGELOG `0.14.0`;
   - `docs/api.md` "Calculus: integration";

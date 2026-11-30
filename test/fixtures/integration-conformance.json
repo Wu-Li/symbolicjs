@@ -1,0 +1,18 @@
+{
+  "antiderivatives": [
+    {"input": "y^3", "at": 2, "value": 4, "method": "power"},
+    {"input": "2*y*cos(y^2)", "at": 0, "value": 0, "method": "substitution"},
+    {"input": "exp(y)*cos(y)", "at": 0, "value": 0.5, "method": "parts"}
+  ],
+  "definite": [
+    {"input": "sin(y)", "lower": 0, "upper": "pi", "kind": "expression", "value": 2},
+    {"input": "1/sqrt(abs(y))", "lower": -1, "upper": 1, "kind": "expression", "value": 4},
+    {"input": "exp(-y)", "lower": 0, "upper": "Infinity", "kind": "expression", "value": 1},
+    {"input": "1/y", "lower": -1, "upper": 1, "kind": "divergent", "reason": "infinite"},
+    {"input": "sin(y)", "lower": 0, "upper": "Infinity", "kind": "divergent", "reason": "oscillation"}
+  ],
+  "quadrature": [
+    {"input": "exp(-y^2)", "lower": 0, "upper": 1, "value": 0.746824132812427},
+    {"input": "1/(1+y^2)", "lower": "-Infinity", "upper": "Infinity", "value": 3.141592653589793}
+  ]
+}

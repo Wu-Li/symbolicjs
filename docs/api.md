@@ -822,7 +822,9 @@ locations when domain, breakpoint or classification evidence is incomplete.
 `interval` filters the reported locations while side proofs use the original
 domain. Periodic singularities with unrepresented families give `partial`.
 
-## Antiderivatives
+## Integration
+
+### Antiderivatives
 
 `math.integrate('x^3', 'x')` gives `x^4/4` with symbolic verification.
 Install `analysisDependencies` or use the full install. The operation
@@ -846,7 +848,7 @@ The literal `x^-1` gives `log(abs(x))` on `x ≠ 0`. Each connected
 component may have its own integration constant. A failed derivative proof
 can give an inconclusive candidate. A counterexample rejects the candidate.
 
-## Definite integrals
+### Definite integrals
 
 `math.definiteIntegral('x^2', 'x', 0, 1)` gives the exact value `1/3`.
 Finite bounds can be exact rationals, the certified constant `pi`, or free
@@ -877,7 +879,7 @@ coefficients and `a > abs(b)`, finite bounds may also be exact rational
 multiples of `pi`. The definite integral accounts for all half-angle chart
 jumps between the bounds.
 
-## Quadrature
+### Quadrature
 
 `math.quadrature('exp(-x^2)', 'x', 0, 1)` gives a binary64 estimate using
 adaptive Gauss–Kronrod G7–K15. Specify `absoluteTolerance` and

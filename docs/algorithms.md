@@ -235,3 +235,35 @@ reflecting one Laurent germ into the signed coordinate. A proven blowup
 without that coefficient proof remains an infinite discontinuity. Unknown
 breakpoints, unrepresented domains and unsupported endpoint classifications
 produce partial coverage.
+
+
+## Integration
+
+Antiderivative dispatch starts with linearity, powers and registry tables.
+Substitution uses an exact rational derivative ratio to discover a fresh
+coordinate, then verifies the pulled-back primitive on the original
+expression. Rational integration divides out the polynomial part and
+shares the exact prime-power decomposition with `apart`. Linear factors
+use logarithms or negative powers. Quadratics split off the derivative
+of the factor, complete the square and reduce repeated powers before
+using the decided logarithm or arctangent branch. Tabular parts, cyclic
+parts and supported trigonometric-power reductions follow.
+
+A candidate is checked by differentiation under its original-domain and
+candidate conditions. The exact normal form verifies algebraic identities
+and trusted elementary identities. Deterministic numerical samples can
+reject a candidate when they find a mismatch.
+
+Definite integration certifies the original continuity pieces and the
+candidate’s derivative scope. At each improper end it proves convergence
+with an inward primitive limit, and each convergent piece contributes its
+own endpoint difference. The half-angle strategy uses certified comparison
+with π to count chart jumps exactly. It accumulates the inward endpoint
+values and the jump contributions for every chart between the bounds.
+
+Quadrature uses a nested G7–K15 panel, an absolute-deviation error rescaling
+and an error floor based on binary64 roundoff. It bisects the panel with the
+largest estimated error and keeps the previous panel until both child
+estimates are available. Finite partitions cover the original interval.
+Infinite charts apply their rational change of variable and Jacobian only
+after a convergence proof. The result labels its error estimate heuristic.

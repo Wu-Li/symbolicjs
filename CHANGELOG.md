@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.14.0 - 2026-11-30
+
 - `domainOf` preserves exact integer exponent arithmetic in polynomial guards and declines guards with unrepresented fractional powers.
 
 - `quadrature` and opt-in definite fallback provide adaptive G7–K15 estimates with heuristic errors and complete-piece coverage.

@@ -69,3 +69,11 @@ The [local analysis corpus](../test/fixtures/local-analysis-conformance.json)
 compares exact leading terms, directional outcomes and singularity classes
 through the normal analysis install. It includes MathJS node revival and both
 accessible ends at infinity.
+
+
+## Integration fixtures
+
+The [integration corpus](../test/fixtures/integration-conformance.json) checks
+verified antiderivatives, exact proper and improper integrals, divergence and
+heuristic quadrature through the analysis-only install. It revives inputs
+with the configured MathJS serializer before calling the public operations.
