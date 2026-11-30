@@ -21,6 +21,8 @@
     {"path":"src/inequalities/constant-endpoint.ts","currentRole":"certified transcendental RealSet endpoints (pi, exp(r), log(r)) by outward-rounded BigInt interval arithmetic","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/format.ts","currentRole":"decimal text of an exact rational for endpoint printing","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/domain.ts","currentRole":"domainOf: allowlist walk, obligation reduction and one sign chart","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
+    {"path":"src/inequalities/monotone.ts","currentRole":"certified monotone inequality inversion and common-domain composition","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
+    {"path":"src/core/isolation-inverses.ts","currentRole":"shared principal inverse builders used by isolation rules","targetLayer":"core.registry","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/exact-function.ts","currentRole":"budgeted exact rational-function reading with original domain guards","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/solve-inequality.ts","currentRole":"real inequalities over certified Boolean sign charts","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},
     {"path":"src/inequalities/sign-chart.ts","currentRole":"shared multi-polynomial sign chart on one work counter, assembled in certified order","targetLayer":"inequalities.sets","migrationChapter":14,"action":"new"},

@@ -4,6 +4,8 @@
 
 - `solveInequality` in `symbolicjs/inequalities` solves real polynomial and rational comparisons, chains and Boolean combinations.
   Exact sign charts preserve the original domain, including cancelled denominator holes.
+- Inequality solving also supports monotone inverses, range clamping, absolute-value and sign splits where the preimages have exact
+  endpoints. Comparisons such as `exp(x) > 2` return a certified transcendental endpoint.
 
 - `RealSet` (in `symbolicjs/core` and the main entry): an immutable union of disjoint intervals and points with exact
   rational and infinite endpoints, a single normal form (so `equals` and `toJSON` are functions of the denoted set),

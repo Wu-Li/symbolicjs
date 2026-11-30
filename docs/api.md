@@ -594,7 +594,7 @@ arithmetic with outward rounding. `exp(0)` and `log(1)` are the rationals 1 and 
 transcendental, so a comparison terminates by value but can throw `RealSetComparisonError` at the budget. Other closed forms (`atan(r)`,
 `sqrt(r)*pi`, `q*log(r)`, sums) are not representable and give a `RangeError`. Printed digits (`pi≈3.141593`) are not certified.
 
-### Rational inequalities
+### Real inequalities
 
 `math.solveInequality('(x-1)/(x+2) <= 0', 'x')` gives the exact set `(-2, 1]`.
 Install `inequalitiesDependencies` from `symbolicjs/inequalities` or use the full install.
@@ -609,6 +609,12 @@ Unresolved conjunctive parameter comparisons appear in `conditions`. When the an
 unresolved parameter coefficients or disjunctive guards, the result is `unsupported` with
 reason `parametric-endpoints`. Arithmetic uses the exact rational values of parsed literals.
 The shared work budget covers the sign chart, exact membership verification and interval restriction.
+
+Monotone isolation applies to supported comparisons with `exp`, `log`, `sqrt`, `atan`, `acos` and `abs`.
+For example, `exp(x)>2` uses a certified `log(2)` endpoint, and `log(x-1)<=0` gives `(1, 2]`.
+Monotonicity can also reduce two calls to the same function to a comparison of their arguments.
+If the required endpoint lacks a certified representation, the result is `unsupported`.
+The solver keeps the original domain through range clamping, inversion and sign splits.
 
 ## Bounded numeric fallback
 

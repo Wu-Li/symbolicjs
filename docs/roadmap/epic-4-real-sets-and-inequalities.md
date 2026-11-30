@@ -636,18 +636,20 @@ linear roots with inexact isolation brackets. Out-of-bound sample construction g
 
 ### E4.4 Inequalities through monotone functions
 
-- An isolation-style rule pack for inequalities that tracks direction:
-  - adding and subtracting keep the direction;
-  - multiplying or dividing by an expression of known sign keeps or flips it
-    (otherwise the inequality is split by sign, within a branch budget);
-  - an increasing function (E1.2 facet) applies its inverse, intersected with the
-    function's domain;
-  - a decreasing function flips the direction;
-  - `abs(u) < c` becomes `-c < u < c`, and `abs(u) > c` becomes `u < -c ∪ u > c`;
-  - an even power with a known-sign side uses `abs`.
-- Falls back to E4.3 when the result is polynomial or rational.
-- Tests: `exp(x) > 2`, `log(x - 1) <= 0`, `sqrt(x) < 3`, `abs(2x - 1) >= 3`,
-  `1/x > 2`.
+Binding decisions 3, 4, 6, 8 and 9 constrain this chapter. The current rational path runs first with its existing conditions and original masks. Dispatch here only on a typed unsupported function result. Refactor the private entry so fallback shares the same starting counter and strict parameter context. Verified exact leaves can be combined by the same RealSet operations.
+
+- Principles 1, 4, 5, 8. Share the E4.2 allowlist and registry facet collection behind an internal entry accepting multiple original operands and a caller work counter. For the fallback, do not use the E4.2 rounded polynomial reduction. Reduce each rational domain predicate with the E4.3 exact reader, as a relation against zero with all inherited guards. For a domain predicate that is itself a supported monotone expression use the same inverse logic recursively under the shared work budget. If a guard cannot be certified or expressed as a surviving parameter condition, decline. Add log(x^((2^53+1)-2^53))<=0 => (0,1] as an exact guard acceptance case. Capture and certify the domain of all Boolean operands before rewriting truth, including syntactically dominated leaves. Intersect once at the outer boundary. An unsupported or unrepresentable original domain is a typed decline. Check sqrt(x)>-1 gives [0,∞), log(x-1)<=0 gives (1,2], and sqrt(1/(x-1))<0 gives ∅ only if the original domain can be classified. Test an original hole in a rational child of a transformed formula.
+- Principles 1, 3, 4, 5. Extract pure inverse builders for exp/log/sqrt from the isolation pack into a module shared with inequalities. Keep the isolation rule pack as the deliberate owner of inverse choices for now. Use the built-in registry meaning, arity and matching standard facets as the certificate for a classical inverse. MathJS overrides that leave the registry unchanged follow the E4.2 registry contract. The shared builders preserve the existing isolation rules and guards. Use E1 facet closedness to clamp each of six comparisons before inverting. For c within range, exp(u) relation c reduces to u relation log(c), log(u) to u relation exp(c), sqrt(u) to u relation c^2, with direction reversed for a certified decreasing inverse. Handle exp(u) compared to exp(v) and the corresponding same-function log/sqrt comparison by strict injectivity and intersect the original domains. For atan and acos, clamp the range using certified pi against 2|c| or |c| respectively. Invert zero exactly and reverse direction for acos. Other inverse images without representable endpoints decline. Exercise exp(x)>2, exp(x^2)>1, exp(x)>exp(2*x), atan(x)<2, atan(x)==0, sqrt(x)<3, sqrt(x)==0 and swapped operands. Symbolic thresholds decline under this chapter; registered or shadowed meanings without certification decline. A small case is log(x-1)<=0: log domain proves x>1, exp(0)=1 yields x-1<=1 and the intersection yields (1,2]. Without the original domain certificate return unsupported or limit, never (-∞,2].
+- Principles 1, 4, 5. For abs or an even positive power, split against ±c or ±root(c), using the nonnegative range. Equality is a union of both sides; inequality uses the correct open/closed pair (for example abs(u)>=c, c>0, is u<=-c or u>=c). For powers whose inverse root is not rational, retain polynomial comparisons when u is rational and rely on E4.3 isolation. A nonrepresentable inverse declines. Test all six abs relations at negative, zero and positive rational thresholds and abs(2x-1)>=3.
+- Principles 1, 4, 5, 8. Peel rational target-free additive/subtractive and multiplicative/divisive factors with exact sign, guarding zero. For mixed rational factors multiplying a transformed leaf, split by sign when the other side is zero and combine with the leaf's relation against zero; include zero explicitly. A nonzero threshold requiring a target-dependent inverse is supported only if the rewritten relation is in the existing decision class, otherwise decline. Never divide by an unknown sign. Cover exp(x)/x>0, x*log(x+2)<=0, -2*exp(x)<-4, and 0*log(x)>0.
+- Principles 1, 5, 7, 8. Return rational residuals to the exact chapter 4.3 chart. An exp(r) or log(r) threshold can be an existing certified constant endpoint when the residual is exactly the target. If a translated, scaled or nonlinear preimage of an irrational threshold cannot be expressed with existing endpoint certificates, return unsupported with detail identifying the missing preimage. Existing endpoint serialization and limits apply. No approximated boundary is a solution certificate. Example exp(2*x)>2 declines while exp(x)>2 returns (log(2),∞). Terminate under one shared counter and distinguish limit from undecided endpoint order. Never drop surviving conditions when producing a partial result. Transcendental samples are used in tests only.
+- Principles 3 and 4. Test full/group installations and certified endpoint revival, exact known answers, side swapping, condition and budget outcomes, original-domain recovery, pathological range boundaries and tight-budget retry. Include E4.3 regression, domain, sign chart, relevant isolation, group/pack and bundle checks. Update the API reference, conformance fixtures, chapter and changelog before the full gated commit. No new public result type is needed.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed draft
+`0ec15ca11e12` against E4.3 and returned revise, then proceed with specified folds.
+The implementation includes exact guard reduction, default registry checks, strict
+subexpression recursion for nested guards, separate zero cases and shared endpoint
+work. It retains the existing endpoint vocabulary and isolation guards.
 
 ### E4.5 Critical points and classification
 
@@ -767,7 +769,7 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
    - The `RealSet` class (rational and infinite comparison, with a pluggable
      comparator) goes in `symbolicjs/core`.
    - `solveInequality`, `domainOf`, and the algebraic and transcendental
-     comparators go in `symbolicjs/inequalities`, which depends on `algebra` through E4.3.
+     comparators go in `symbolicjs/inequalities`, which depends on `algebra` through E4.4.
    - `criticalPoints`, `monotonicity` and `convexity` live in `analysis`, as specified by the roadmap install-group graph.
 7. **Parameters:** endpoints whose order the assumptions do not decide give
    `unsupported` in E4. There are no ad-hoc conditional sets.

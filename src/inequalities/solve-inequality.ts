@@ -18,6 +18,7 @@ import type {ExactFunctionContext} from './exact-function.js';
 import type {SetResult} from './results.js';
 import {admits, signChartSet} from './sign-chart.js';
 import type {Obligation, Relation} from './sign-chart.js';
+import {solveMonotone} from './monotone.js';
 import {AdapterWork} from './work.js';
 
 export type InequalityOptions = DomainOfOptions;
@@ -28,21 +29,21 @@ const relations: Record<string, Relation> = {
   largerEq: 'nonnegative', equal: 'zero', unequal: 'nonzero'
 };
 
-interface Comparison {
+export interface Comparison {
   readonly kind: 'comparison';
   readonly relation: Relation;
   readonly left: MathNode;
   readonly right: MathNode;
 }
 
-type Formula<T> = T | {readonly kind: 'and' | 'or'; readonly children: readonly Formula<T>[]};
+export type Formula<T> = T | {readonly kind: 'and' | 'or'; readonly children: readonly Formula<T>[]};
 
 function relation(fn: string): Relation {
   if (!Object.hasOwn(relations, fn)) throw new TypeError('Expected a real comparison');
   return relations[fn]!;
 }
 
-function parseFormula(node: MathNode, work: AdapterWork): Formula<Comparison> {
+export function parseFormula(node: MathNode, work: AdapterWork): Formula<Comparison> {
   work.charge(1);
   if (isParenthesisNode(node)) return parseFormula(node.content, work);
   if (isRelationalNode(node) && node.conditionals.length && node.params.length === node.conditionals.length + 1) {
@@ -93,7 +94,7 @@ const sign = (n: bigint): number => n < 0n ? -1 : n > 0n ? 1 : 0;
 const conditionKey = (condition: Condition): string => `${condition.kind}|${structuralKey(condition.expression)}`;
 const limit = (kind: 'polynomial-work' | 'algebra-degree'): SetResult => Object.freeze({kind: 'limit', limit: kind});
 
-function run(input: MathNode | string, target: string, options: InequalityOptions, host: DomainOfHost): SetResult {
+function run(input: MathNode | string, target: string, options: InequalityOptions, host: DomainOfHost, shared?: CountingWork): SetResult {
   const maximum = validateDomainOptions(options);
   const has = (name: string) => host.math.has(name);
   if (typeof target !== 'string' || !target.trim() || !discoverFreeSymbols(host.nodes.symbol(target), has).includes(target)) {
@@ -108,7 +109,7 @@ function run(input: MathNode | string, target: string, options: InequalityOption
   if (!node?.isNode) throw new TypeError('Expected a MathJS node or expression string');
   if (options.domain === 'complex') return Object.freeze({kind: 'unsupported', reason: 'complex-domain'});
 
-  const counter = new CountingWork(maximum);
+  const counter = shared ?? new CountingWork(maximum);
   const work = new AdapterWork(counter);
   const askOptions = {domain: 'real', mode: 'strict', ...(assumptions ? {assumptions} : {})};
   const guards: Obligation[] = [];
@@ -246,6 +247,20 @@ function run(input: MathNode | string, target: string, options: InequalityOption
   }
 }
 
+export function solveInequalityWith(host: DomainOfHost) {
+  return (input: MathNode | string, target: string, options: InequalityOptions = {}): InequalityResult => {
+    const counter = new CountingWork(validateDomainOptions(options));
+    const node = typeof input === 'string' ? host.nodes.parse(input) : input;
+    const rational = run(node, target, options, host, counter);
+    if (rational.kind !== 'unsupported' || rational.reason !== 'unsupported-function') return rational;
+    const residualOptions = {
+      ...options, conditions: 'all' as const, diagnostics: false
+    };
+    delete residualOptions.interval;
+    return solveMonotone(() => parseFormula(node, new AdapterWork(counter)), target, options, host, counter, (leaf) =>
+      run(leaf, target, residualOptions, host, counter));
+  };
+}
+
 export const createSolveInequality = customFactory('solveInequality', ['symbolic'], (dependencies) =>
-  (input: MathNode | string, target: string, options: InequalityOptions = {}): InequalityResult =>
-    run(input, target, options, (dependencies as {symbolic: DomainOfHost}).symbolic));
+  solveInequalityWith((dependencies as {symbolic: DomainOfHost}).symbolic));

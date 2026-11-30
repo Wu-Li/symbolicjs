@@ -64,7 +64,7 @@ describe('solveInequality', () => {
     for (const input of ['x+1', 'not(x>0)', 'x=2']) expect(() => solve(input)).toThrow(TypeError);
     expect(() => math.solveInequality('x>0', 'pi')).toThrow(TypeError);
     expect(() => solve('x>0', {limits: {work: -1}})).toThrow(RangeError);
-    for (const input of ['exp(x)>2', 'sqrt(x)<3', 'x^(1+1e-17)>0', 'x^x>1', 'x^y>1']) {
+    for (const input of ['exp(2*x)>2', 'sqrt(x, 2)<3', 'x^(1+1e-17)>0', 'x^x>1', 'x^y>1']) {
       expect(solve(input)).toMatchObject({kind: 'unsupported', reason: 'unsupported-function'});
     }
     expect(solve('tan(x)>0')).toMatchObject({kind: 'unsupported', reason: 'trigonometric'});

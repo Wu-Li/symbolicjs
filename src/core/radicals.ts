@@ -24,11 +24,12 @@ function gcd(a: bigint, b: bigint): bigint {
 }
 
 /** The exact integer n-th root of a nonnegative integer, or null. */
-function integerRoot(value: bigint, n: number): bigint | null {
+export function integerRoot(value: bigint, n: number, charge?: (units: number) => void): bigint | null {
   if (value < 2n) return value;
   let low = 0n;
   let high = 1n << (BigInt(value.toString(2).length) / BigInt(n) + 1n);
   while (low < high) {
+    charge?.(Math.ceil(value.toString(2).length / 64) * n);
     const middle = (low + high + 1n) / 2n;
     if (middle ** BigInt(n) <= value) low = middle; else high = middle - 1n;
   }

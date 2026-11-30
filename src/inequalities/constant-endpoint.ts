@@ -282,9 +282,14 @@ export function transcendentalConstant(
 ): RealSetEndpoint {
   const maximum = options.maxWork ?? DEFAULT_CONSTRUCTION_WORK;
   if (!Number.isSafeInteger(maximum) || maximum < 0) throw new RangeError('maxWork must be a nonnegative safe integer');
+  return constantEndpointWithWork(name, argument, new CountingWork(maximum));
+}
+
+export function constantEndpointWithWork(
+  name: 'pi' | 'e' | 'exp' | 'log', argument: unknown, work: WorkCounter
+): RealSetEndpoint {
   const spec = specOf(name, argument);
-  if ('kind' in spec) return spec;
-  return construct(spec, new CountingWork(maximum));
+  return 'kind' in spec ? spec : construct(spec, work);
 }
 
 const INTEGER = /^-?(0|[1-9]\d*)$/;

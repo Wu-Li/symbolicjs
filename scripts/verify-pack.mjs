@@ -262,6 +262,10 @@ try {
     const inequality = sets.solveInequality('(x-1)/(x+2)<=0', 'x');
     assert.equal(inequality.kind, 'set');
     assert.equal(inequality.value.toString(), '(-2, 1]');
+    const monotone = sets.solveInequality('exp(x)>2', 'x');
+    assert.equal(monotone.kind, 'set');
+    assert.equal(monotone.value.contains('7/10'), true);
+    assert.equal(monotone.value.contains('2/3'), false);
     const pi = transcendentalConstant('pi');
     assert.equal(pi.toString(), 'pi≈3.141593');
     assert.equal(everything.RealSet.fromJSON(JSON.parse(JSON.stringify(everything.RealSet.interval(3, pi))), sets).contains('22/7'), false);

@@ -65,7 +65,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, inequalitiesDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
-    budget: 222_000
+    budget: 232_000
   },
   {
     name: 'algebra',
@@ -109,7 +109,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 360_000
+    budget: 368_000
   },
   {
     name: 'main entry, one helper',
