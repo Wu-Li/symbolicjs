@@ -259,3 +259,5 @@ export const domainOfWith = (host: DomainOfHost) =>
 /** `math.domainOf(expression, variable, options?)`. */
 export const createDomainOf = customFactory('domainOf', ['symbolic'], (dependencies) =>
   domainOfWith((dependencies as {symbolic: DomainOfHost}).symbolic));
+
+export {validate as validateDomainOptions};

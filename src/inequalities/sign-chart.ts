@@ -34,7 +34,7 @@ const MAXIMUM_DEGREE = 256;
 const MAXIMUM_BITS = 4096;
 const bits = (value: bigint) => (value < 0n ? -value : value).toString(2).length;
 
-const admits = (relation: Relation, sign: number): boolean => {
+export const admits = (relation: Relation, sign: number): boolean => {
   switch (relation) {
     case 'positive': return sign > 0;
     case 'nonnegative': return sign >= 0;
@@ -47,14 +47,25 @@ const admits = (relation: Relation, sign: number): boolean => {
 
 const key = (p: IntegerPolynomial) => p.join(',');
 const signOf = (value: bigint) => (value > 0n ? 1 : value < 0n ? -1 : 0);
+function chartRational(numerator: bigint, denominator: bigint): ExactRational {
+  const value = normalizeRational(numerator, denominator);
+  if (!value) throw new PolynomialWorkExceeded();
+  return value;
+}
+
 const midpoint = (a: ExactRational, b: ExactRational): ExactRational =>
-  normalizeRational(a.numerator * b.denominator + b.numerator * a.denominator, 2n * a.denominator * b.denominator)!;
+  chartRational(a.numerator * b.denominator + b.numerator * a.denominator, 2n * a.denominator * b.denominator);
 
 /** The exact set where every obligation holds, or a limit. Never a partial set. */
-export function signChartSet(obligations: readonly Obligation[], counter: WorkCounter): ChartResult {
+interface ChartFormula {
+  readonly test: (holds: (obligation: Obligation) => boolean) => boolean;
+  readonly verify: (value: RealSet, samples: readonly ExactRational[]) => void;
+}
+
+export function signChartSet(obligations: readonly Obligation[], counter: WorkCounter, formula?: ChartFormula): ChartResult {
   const work = new AdapterWork(counter);
   try {
-    return chart(obligations, work);
+    return chart(obligations, work, formula);
   } catch (error) {
     if (error instanceof PolynomialWorkExceeded || error instanceof EndpointBudgetError) {
       return {kind: 'limit', limit: 'polynomial-work', phase: 'sign-chart'};
@@ -67,7 +78,13 @@ export function signChartSet(obligations: readonly Obligation[], counter: WorkCo
 export const polynomialSignSet = (polynomial: IntegerPolynomial, relation: Relation, counter: WorkCounter): ChartResult =>
   signChartSet([{polynomial, relation}], counter);
 
-function chart(input: readonly Obligation[], work: AdapterWork): ChartResult {
+function chart(input: readonly Obligation[], work: AdapterWork, formula?: ChartFormula): ChartResult {
+  const obligationKey = (o: Obligation) => `${o.relation}|${key(trim(o.polynomial))}`;
+  const constants = new Map<Obligation, boolean>();
+  const finish = (value: RealSet, samples: readonly ExactRational[]): ChartResult => {
+    formula?.verify(value, samples);
+    return {kind: 'set', value};
+  };
   // 1. Constant and zero polynomials decide their obligation outright; the rest are deduplicated on exact (relation, polynomial).
   const active = new Map<string, Obligation>();
   for (const obligation of input) {
@@ -77,13 +94,18 @@ function chart(input: readonly Obligation[], work: AdapterWork): ChartResult {
     }
     if (degree(p) < 1) {
       const sign = p.length === 0 ? 0 : signOf(p[0]!);
-      if (!admits(obligation.relation, sign)) return {kind: 'set', value: RealSet.empty()};
+      const holds = admits(obligation.relation, sign);
+      if (!formula && !holds) return {kind: 'set', value: RealSet.empty()};
+      constants.set(obligation, holds);
       continue;
     }
     active.set(`${obligation.relation}|${key(p)}`, {polynomial: p, relation: obligation.relation});
   }
   const obligations = [...active.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, o]) => o);
-  if (obligations.length === 0) return {kind: 'set', value: RealSet.all()};
+  if (obligations.length === 0) {
+    const member = formula?.test((o) => constants.get(o)!) ?? true;
+    return finish(member ? RealSet.all() : RealSet.empty(), [{numerator: 0n, denominator: 1n}]);
+  }
 
   // 2. Factor each distinct primitive positive-leading polynomial once (canonical order); merge the irreducible factors by equality.
   const primitives = new Map<string, IntegerPolynomial>();
@@ -139,7 +161,7 @@ function chart(input: readonly Obligation[], work: AdapterWork): ChartResult {
   const owners = roots.map(ownerOf);
   const endpoints: RealSetEndpoint[] = roots.map((interval, i) => {
     const g = owners[i]!;
-    if (degree(g) === 1) return rationalEndpoint(normalizeRational(-g[0]!, g[1]!)!);
+    if (degree(g) === 1) return rationalEndpoint(chartRational(-g[0]!, g[1]!));
     if (interval.exact) return rationalEndpoint(interval.lower);
     const index = rootsAtMost(g, rootsOfFactor(g), interval.lower, work);
     return canonicalEndpoint(g, index, work, rootsOfFactor(g));
@@ -149,10 +171,10 @@ function chart(input: readonly Obligation[], work: AdapterWork): ChartResult {
   const samples: ExactRational[] = [];
   if (roots.length === 0) samples.push({numerator: 0n, denominator: 1n});
   else {
-    samples.push(normalizeRational(roots[0]!.lower.numerator - roots[0]!.lower.denominator, roots[0]!.lower.denominator)!);
+    samples.push(chartRational(roots[0]!.lower.numerator - roots[0]!.lower.denominator, roots[0]!.lower.denominator));
     for (let i = 1; i < roots.length; i += 1) samples.push(midpoint(roots[i - 1]!.upper, roots[i]!.lower));
     const last = roots[roots.length - 1]!.upper;
-    samples.push(normalizeRational(last.numerator + last.denominator, last.denominator)!);
+    samples.push(chartRational(last.numerator + last.denominator, last.denominator));
   }
   const cellSigns = samples.map((sample) => obligations.map(({polynomial}) => signOf(evaluate(polynomial, sample, work).numerator)));
 
@@ -161,8 +183,17 @@ function chart(input: readonly Obligation[], work: AdapterWork): ChartResult {
     const prim = primitivePart(o.polynomial, work);
     return factorsOf.get(key(prim))!.has(key(owners[rootIndex]!));
   };
-  const cellMember = cellSigns.map((signs) => obligations.every((o, k) => admits(o.relation, signs[k]!)));
-  const rootMember = roots.map((_r, i) => obligations.every((o, k) => admits(o.relation, vanishes(o, i) ? 0 : cellSigns[i]![k]!)));
+  const indices = new Map(obligations.map((o, i) => [obligationKey(o), i]));
+  const matches = (sign: (o: Obligation, index: number) => number): boolean => {
+    if (!formula) return obligations.every((o, i) => admits(o.relation, sign(o, i)));
+    work.charge(obligations.length);
+    return formula.test((o) => {
+      const index = indices.get(obligationKey(o));
+      return index === undefined ? constants.get(o)! : admits(o.relation, sign(obligations[index]!, index));
+    });
+  };
+  const cellMember = cellSigns.map((signs) => matches((_o, k) => signs[k]!));
+  const rootMember = roots.map((_r, i) => matches((o, k) => vanishes(o, i) ? 0 : cellSigns[i]![k]!));
 
   // 7. Maximal runs of members, in certified order, with no comparison.
   const pieces: RealSetPiece[] = [];
@@ -184,6 +215,6 @@ function chart(input: readonly Obligation[], work: AdapterWork): ChartResult {
     if (!item.member && start >= 0) { close(index - 1); start = -1; }
   });
   if (start >= 0) close(items.length - 1);
-  return {kind: 'set', value: fromNormalizedPieces(pieces)};
+  return finish(fromNormalizedPieces(pieces), [...samples, ...endpoints.flatMap((endpoint) => endpoint.kind === 'rational' && 'value' in endpoint ? [endpoint.value] : [])]);
 }
 

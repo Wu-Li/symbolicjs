@@ -39,6 +39,11 @@ export interface symbolicjsInstance extends MathJsInstance {
     expression: MathNode | string,
     options?: import('./core/refine.js').RefineOptions
   ): import('./core/refine.js').RefineResult;
+  solveInequality(
+    input: MathNode | string,
+    target: string,
+    options?: import('./inequalities/solve-inequality.js').InequalityOptions
+  ): import('./inequalities/solve-inequality.js').InequalityResult;
   equationSymbols(equation: EqualityNode): readonly string[];
   readonly symbolic: SymbolicContext;
   readonly symbolicKernel: SymbolicKernel;

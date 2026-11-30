@@ -594,6 +594,22 @@ arithmetic with outward rounding. `exp(0)` and `log(1)` are the rationals 1 and 
 transcendental, so a comparison terminates by value but can throw `RealSetComparisonError` at the budget. Other closed forms (`atan(r)`,
 `sqrt(r)*pi`, `q*log(r)`, sums) are not representable and give a `RangeError`. Printed digits (`pi≈3.141593`) are not certified.
 
+### Rational inequalities
+
+`math.solveInequality('(x-1)/(x+2) <= 0', 'x')` gives the exact set `(-2, 1]`.
+Install `inequalitiesDependencies` from `symbolicjs/inequalities` or use the full install.
+
+The operation accepts MathJS nodes and strings for `< <= > >= == !=`, chains and nested `and`/`or`.
+Each operand must be defined over the reals at a solution, including operands of a disjunction.
+For example, `x < 0 or 1/x > 0` excludes zero. Integer powers with exponent zero equal one
+throughout the base's original domain, so `(1/x)^0 == 1` also excludes zero.
+
+`InequalityOptions` and `InequalityResult` use the domain options and set result described above.
+Unresolved conjunctive parameter comparisons appear in `conditions`. When the answer depends on
+unresolved parameter coefficients or disjunctive guards, the result is `unsupported` with
+reason `parametric-endpoints`. Arithmetic uses the exact rational values of parsed literals.
+The shared work budget covers the sign chart, exact membership verification and interval restriction.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

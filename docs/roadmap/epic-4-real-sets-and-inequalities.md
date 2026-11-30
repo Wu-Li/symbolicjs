@@ -569,22 +569,70 @@ derivative facets.
 
 ### E4.3 Polynomial and rational inequalities
 
-The method is a sign chart:
+**Claim and contract (principles 1, 4, 5, 7).** `solveInequality(input, target, options?)` returns the real points
+in the common original domain of all operands where the comparison formula holds. It accepts exact rational
+functions, comparisons `< <= > >= == !=`, relational chains and nested `and`/`or`. A chain means conjunction
+of consecutive pairs. An undefined operand excludes the point even when another operand decides the Boolean
+value. Malformed comparison syntax and constant targets throw TypeError. Non-rational target-dependent terms
+decline, with the existing `trigonometric` reason for tan. Use the `domainOf` options and `SetResult` contract
+with `InequalityOptions` and `InequalityResult` aliases. The caller may restrict the domain with `interval`.
 
-1. Capture definedness of both original operands before normalization. Carry every exclusion from the original denominators through `together`.
-2. Use the shared polynomial primitive to isolate **all** real zeros and poles and certify their ordering. Include cancelled holes, even-multiplicity roots, and interval boundaries. A cell receives one exact sign only after root counts and continuity certify constant sign throughout it.
-3. Classify each boundary point by its original domain and comparison, then assemble the set. An unresolved order or gap yields a conservative incomplete outcome. Sample agreement cannot establish the partition.
+**Exact reader and guard (principles 1, 5, 8).** In `src/inequalities/solve-inequality.ts` and a private reader,
+walk arithmetic ASTs as pairs of integer polynomials N/D, using existing univariate arithmetic and exact
+literal reading. Charge one shared counter for traversal, pair arithmetic, guards, chart, verification and clipping.
+Bound intermediate degree at 256 and coefficients at 4096 bits. Read a power exponent exactly from its rational
+pair when both polynomials are constant and the denominator is nonzero. Decline nonintegral or variable
+exponents. Preserve operand masks even for exponent zero. For division by U/V or a negative power of U/V,
+record U != 0 while retaining inherited masks. A zero divisor produces an empty domain. For example,
+`1/(1/x)>0` gives N=x and D=1, with x != 0 inherited from the inner division. N·D is positive exactly when the
+original ratio is positive on that domain. For any relation use N·D against zero, with all original masks
+conjoined. This exact construction implements this chapter's portion of decisions 4 and 8.
 
-- Parameters: allowed only when every root is parameter-free, or the root order is
-  proven under the assumptions. Otherwise the result is `unsupported` with reason
-  `parametric-endpoints`.
-- Cross-check the partition against exact rational evaluations in its open cells and independently classify isolated endpoints. Test the solved regions against known sets.
-- Tests:
-  - `x^2 - 1 > 0`;
-  - `(x-1)/(x+2) <= 0`;
-  - `x^5 - x > 0` with exact roots, and a degree-five factor whose real root needs an isolating interval;
-  - a strict inequality with a double root;
-  - checks against brute-force rational sampling.
+**Boolean evaluation and parameters (principles 1, 3, 4, 7, 8).** Extend the internal sign chart to accept a Boolean
+formula over atomic obligations, retaining the existing conjunction entry point for `domainOf`. Factor and isolate
+the distinct polynomials together, then evaluate the formula over certified signs in every cell and at every root.
+Gather domain guards before pruning truth. A constant true disjunct or false conjunct dominates an unavailable
+comparison only once every original operand's domain is known. An unresolved parameter comparison depending on
+the target is `parametric-endpoints`. Target-free relational leaves may be discharged via exact evaluation or
+the existing predicate API. A remaining conjunctive target-free relation becomes a condition. A remaining
+unresolved disjunct declines with `parametric-endpoints`. Generic mode can move eligible domain exclusions into
+`assumed`, while guards representing relation truth stay explicit. Use structural keys and deterministic traversal
+for equivalent Boolean child order. Clipping may give `partial` when endpoint order is undecided and no conditions
+or assumptions survive in the result. Otherwise return a typed limit because the partial shape cannot carry them.
+
+**Verification (principles 1, 3, 5, 8).** Before clipping, independently evaluate the original arithmetic AST and Boolean
+formula at the sign chart's exact rational cell samples and rational boundary points, including gaps and an
+empty result. Compare resulting membership with the emitted chart pieces. Exact point evaluation uses rational
+arithmetic with the same integer-power convention, and walks every original operand for definedness. Skip
+parameter-dependent tests only when their evaluated truth/domain follows from returned guards or a certified
+dominating branch. If needed exact verification exhausts work or its size bounds, return a typed limit.
+Clip using certified RealSet operations after checking the chart. A disagreement throws an internal error.
+
+**Impact and acceptance.** The new factory depends on `symbolic` and is installed in the inequality group and
+full install. Export options and result types through the root and inequalities subpath. Update the instance type,
+manifests, conformance fixtures, API reference, changelog, bundle evidence and packed consumer. The shared
+chart must preserve exact domain results, limits and existing callers. Check `domain-of`, `sign-chart`,
+`real-set*`, factory groups, migration/conformance fixtures and public API typechecks, then build, bundle and
+pack before the full hook gate. Verify full and group installs and serialized RealSet revival.
+
+- Hand-derived sets for all six relations, repeat roots, signed divisor, rational holes, identically zero divisor,
+  inverse-of-inverse, `x^0`, degree-five rational/algebraic roots and closedness. Exercise exact exponent
+  `(2^53+1)-2^53` and decline `1+1e-17` as a noninteger exponent.
+- Known factor products as independent membership oracles, including excluded poles before cancellation.
+  Check side swapping, renaming, chain expansion and Boolean permutation under the same budget.
+- Check `x<0 or 1/x>0` excludes zero, `x<0 or y>1` declines, `x>0 and y>1` carries a condition and
+  `y==0` remains explicit in generic mode. Check both orders of `0<1 or a*x>0` and `0>1 and a*x>0`.
+- Exercise clipping with an undecided endpoint, invalid input, unsupported functions, budget exhaustion and
+  identical retry. Deliberately corrupt endpoint closedness to make independent verification reject a chart.
+
+**Review record.** On 2026-11-30, the Codex project Architect reviewed draft `6a19a8397158` against
+`911b22d` and returned revise. The revision replaces the rounded exponent path, retains nested divisor
+guards, restricts unresolved Boolean parameter claims and specifies independent verification before clipping.
+A fresh Codex project Architect reviewed revision `522cb86a6c75` and approved implementation with folds.
+Arithmetic definedness is collected before Boolean pruning, with strict parameter judgments and explicit
+target-free divisor guards. Exponent zero preserves the original base domain. An identically zero divisor
+proves an empty domain. The verifier checks emitted membership at all rational boundaries, including
+linear roots with inexact isolation brackets. Out-of-bound sample construction gives a typed limit.
 
 ### E4.4 Inequalities through monotone functions
 
@@ -719,13 +767,12 @@ Apply [principles 1, 3, 4, 5 and 8](../computational-principles.md). Compare equ
    - The `RealSet` class (rational and infinite comparison, with a pluggable
      comparator) goes in `symbolicjs/core`.
    - `solveInequality`, `domainOf`, and the algebraic and transcendental
-     comparators go in a new group, `symbolicjs/inequalities` (depends on `solve`
-     and `algebra`), registered by injection.
+     comparators go in `symbolicjs/inequalities`, which depends on `algebra` through E4.3.
    - `criticalPoints`, `monotonicity` and `convexity` live in `analysis`, as specified by the roadmap install-group graph.
 7. **Parameters:** endpoints whose order the assumptions do not decide give
    `unsupported` in E4. There are no ad-hoc conditional sets.
 8. **Input and JSON:**
-   - On the common defined domain, chained `a < x < b` is an intersection. Evaluate `!=` as the original common domain minus the complete equality set. In particular, `1/x != 0` excludes 0, and `(x-1)/(x-1) != 1` is empty. An incomplete equality search cannot produce a complete complement.
+   - On the common defined domain, chained `a < x < b` is an intersection. Evaluate `!=` by exact nonzero sign on the original common domain. In particular, `1/x != 0` excludes 0, and `(x-1)/(x-1) != 1` is empty. An incomplete equality search cannot produce a complete complement.
    - For supported `and`/`or` compose certified truth, falsity and undecided regions on the declared predicate domain. In a conjunction a known false decides the result; in a disjunction a known true decides it. Otherwise propagate unresolved operands. Return `limit` or `unsupported` when a sound partial set cannot be represented. Preserve the declared common domain (undefined operands are not false); exercise both operand orders, including overlapping unresolved regions.
    - `RealSet` is a plain immutable class with `toJSON` and
      `RealSet.fromJSON(json, math)`. It is not registered as a MathJS type.

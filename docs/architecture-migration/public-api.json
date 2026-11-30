@@ -105,6 +105,8 @@
     "DifferentiateResult",
     "DomainOfLimits",
     "DomainOfOptions",
+    "InequalityOptions",
+    "InequalityResult",
     "EqualityNode",
     "EqualityNodeConstructor",
     "EqualityNodeJSON",

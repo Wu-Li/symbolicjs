@@ -109,7 +109,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 356_000
+    budget: 360_000
   },
   {
     name: 'main entry, one helper',

@@ -92,8 +92,9 @@ describe('install groups', () => {
     expect(Object.keys(map).sort()).toEqual(['algebraic', 'constant']);
     expect(Object.isFrozen(map)).toBe(true);
     expect(Object.getPrototypeOf(map)).toBe(null);
-    expect(names(inequalities.inequalitiesDependencies)).toEqual(expect.arrayContaining(['realSetEndpoints', 'domainOf', 'expand', 'symbolic']));
+    expect(names(inequalities.inequalitiesDependencies)).toEqual(expect.arrayContaining(['realSetEndpoints', 'domainOf', 'solveInequality', 'expand', 'symbolic']));
     expect(has(math, 'domainOf')).toBe(true);
+    expect(has(math, 'solveInequality')).toBe(true);
   });
 
   it('installs the core group alone', () => {
