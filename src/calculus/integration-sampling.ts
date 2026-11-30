@@ -1,47 +1,16 @@
-import {isFunctionNode, isOperatorNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {exactRationalValue} from '../core/exact-rational.js';
 import type {SymbolicPredicate} from '../core/predicate.js';
 import {substituteSymbol} from '../core/substitution.js';
-import {unwrapIntegralNode} from './integrate.js';
+import {realScalar} from './integration-evaluator.js';
 import type {IntegrationContext} from './integrate.js';
-
-const elementary = Object.freeze({
-  sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x: number) => 1 / Math.cos(x),
-  exp: Math.exp, log: Math.log, sqrt: Math.sqrt, abs: Math.abs, sinh: Math.sinh, cosh: Math.cosh,
-  asin: Math.asin, atan: Math.atan
-});
 
 export function disproveIntegralDerivative(source: MathNode, derivative: MathNode, c: IntegrationContext): number | undefined {
   const assumptions = c.assumptions?.entries() ?? [];
   const symbols = [...new Set([...c.symbols(source), ...c.symbols(derivative),
     ...assumptions.flatMap(({predicate}) => c.symbols(predicate.expression))])].sort();
   const bindings = new Map<string, number>();
-  const evaluate = (expression: MathNode): number => {
-    c.work.charge(1);
-    const n = unwrapIntegralNode(expression);
-    const known = exactRationalValue(n);
-    if (known) return Number(known.numerator) / Number(known.denominator);
-    if (isSymbolNode(n)) return bindings.get(n.name) ?? NaN;
-    if (isFunctionNode(n) && isSymbolNode(n.fn) && n.args.length === 1 &&
-        Object.hasOwn(elementary, n.fn.name) && c.trusted(n.fn.name)) {
-      return elementary[n.fn.name as keyof typeof elementary](evaluate(n.args[0]!));
-    }
-    if (!isOperatorNode(n)) return NaN;
-    const values = n.args.map(evaluate);
-    if (!values.every(Number.isFinite)) return NaN;
-    const [a, b] = values;
-    switch (n.fn) {
-      case 'unaryPlus': return a!;
-      case 'unaryMinus': return -a!;
-      case 'add': return values.reduce((sum, v) => sum + v, 0);
-      case 'multiply': return values.reduce((product, v) => product * v, 1);
-      case 'subtract': return a! - b!;
-      case 'divide': return a! / b!;
-      case 'pow': return a! ** b!;
-      default: return NaN;
-    }
-  };
+  const evaluate = (expression: MathNode) => realScalar(expression, c, bindings);
   const satisfies = (p: SymbolicPredicate): boolean | undefined => {
     let node = p.expression;
     for (const [name, value] of bindings) {

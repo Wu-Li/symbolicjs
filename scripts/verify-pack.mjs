@@ -277,6 +277,7 @@ try {
     assert.equal('criticalPoints' in calculus, false);
     assert.equal('series' in calculus, false);
     assert.equal('limit' in calculus, false);
+    for (const operation of ['integrate', 'definiteIntegral', 'quadrature']) assert.equal(operation in calculus, false);
     const analysis = importDependencies(create(all), analysisDependencies);
     const primitive = analysis.integrate('x^-1', 'x');
     assert.equal(primitive.kind, 'expression');
@@ -312,6 +313,11 @@ try {
     assert.equal(chart.kind, 'expression');
     assert.equal(chart.verification.status, 'proven');
     assert.ok(Math.abs(chart.value.evaluate() - 2 * Math.PI / Math.sqrt(3)) < 1e-12);
+    const quadrature = analysis.quadrature('exp(-x^2)', 'x', 0, 1);
+    assert.equal(quadrature.kind, 'approximate');
+    assert.equal(quadrature.errorKind, 'heuristic');
+    assert.equal(quadrature.converged, true);
+    assert.deepEqual(analysis.definiteIntegral('exp(-x^2)', 'x', 0, 1, {numericFallback: true}), quadrature);
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

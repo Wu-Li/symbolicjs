@@ -877,6 +877,24 @@ coefficients and `a > abs(b)`, finite bounds may also be exact rational
 multiples of `pi`. The definite integral accounts for all half-angle chart
 jumps between the bounds.
 
+## Quadrature
+
+`math.quadrature('exp(-x^2)', 'x', 0, 1)` gives a binary64 estimate using
+adaptive Gauss–Kronrod G7–K15. Specify `absoluteTolerance` and
+`relativeTolerance`, both defaulting to `1e-10`. The `approximate` result
+reports its value, heuristic `errorEstimate`, requested `tolerance`,
+`evaluations`, `subdivisions` and `converged` flag. The default evaluation
+and subdivision limits are 5,000 and 2,048. A complete estimate returned at
+budget exhaustion has `converged: false`. An exhausted budget before all
+initial pieces have estimates gives `limit`.
+
+Quadrature requires a proved real domain and independently established
+convergence on every improper piece. Use supplied exact parameter bindings
+when the integrand depends on a parameter. Unsupported domains, divergent
+ordinary integrals and nonfinite sample evaluations give typed reasons.
+`definiteIntegral` uses the same approximate result when
+`numericFallback: true` is set and the exact strategy is unsupported.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

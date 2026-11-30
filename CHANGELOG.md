@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `quadrature` and opt-in definite fallback provide adaptive G7–K15 estimates with heuristic errors and complete-piece coverage.
+
 - Definite integrals of supported rational cosine expressions account for every half-angle primitive jump.
 
 - Infinite integrals use certified tail limits and disclose the strict decay condition for parameter-dependent exponentials.

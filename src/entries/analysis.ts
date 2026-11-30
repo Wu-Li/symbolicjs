@@ -10,3 +10,5 @@ export type {SingularitiesOptions, SingularitiesResult, Singularity, Singularity
 export type {AntiderivativeMethod, AntiderivativeReason, AntiderivativeResult, IntegrateOptions} from '../calculus/integrate.js';
 export type {AntiderivativeFacet, AntiderivativeFacetResult} from '../core/antiderivative-facets.js';
 export type {DefiniteIntegralOptions, DefiniteIntegralReason, DefiniteIntegralResult, IntegralBound} from '../calculus/definite-integral.js';
+export type {NumericIntegral, NumericTolerance} from '../calculus/gauss-kronrod.js';
+export type {NumericIntegralReason, QuadratureOptions, QuadratureReason, QuadratureResult} from '../calculus/quadrature.js';

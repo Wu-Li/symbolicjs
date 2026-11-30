@@ -245,6 +245,16 @@ telescopes the independently convergent chart integrals.
 
 ### E7.6 Adaptive quadrature
 
+- Principles 1, 4, 5, 7. Validate exact bounds, order and original real domain using the definite context and shared set meter. Prove the integrand continuous over each original open piece and enumerate every exact finite cut; an actual missing interval, unknown domain or unrepresented cut yields typed unsupported. Finite proper inputs can be estimated without a symbolic primitive. For every improper span (endpoint hole, certified isolated cut or unbounded end) first require the ordinary integral engine to establish convergence on all independent pieces with no unresolved parameter condition. An analytic divergence is preserved by definiteIntegral, while direct quadrature reports unsupported. Never skip a failed evaluation. Pin exp(-x²) on [0,1] via fallback, exp(-x) on [0,∞), 1/sqrt(abs(x)) across zero, 1/x across zero, and an unknown improper tail.
+- Principles 2, 3, 5, 6, 8. Use binary64 G7–K15 nodes and weights with QUADPACK-style scaled |K15−G7| plus a roundoff floor. Bisect the panel of largest estimated error in deterministic order, keeping a full-span partition. Transform [a,∞), (−∞,b] and (−∞,∞) by the specified rational maps and their Jacobians. A pure allowlisted real evaluator reuses standard numeric identities and does not call configured arbitrary functions; narrow unsupported functions/bindings or nonfinite sample/estimate gives unsupported. Report method, value, error estimate labelled heuristic, requested absolute/relative tolerance, evaluation count and convergence. Use functionEvaluations and intervalSubdivisions budget keys; a full covering estimate at exhaustion gives converged:false, otherwise a typed limit. Reject distinct exact endpoints collapsing to one binary64 value. Test three transforms, smooth and oscillatory known cases, hard evaluation and subdivision budgets, failed sample, reversed interval and finite-bound precision.
+- Principles 1, 3, 4, 6, 7, 8. Route definiteIntegral to quadrature only when numericFallback explicitly enabled and the exact result is unsupported; preserve established exact or divergent results and true symbolic exhaustion. Share the symbolic budget and avoid fallback recursion by invoking the ordinary proof with numeric fallback disabled. Direct quadrature and fallback use the same admissible-piece and evaluator code and the same approximate result type. No new runtime dependencies. Own analysis/full install, result/types/inventory, docs/algorithm sources, packed verification and full chapter gate. Optional tanh-sinh remains deferred.
+
+**Review disposition (2026-11-30).** Architect E7.6 approved revision
+`6d4478378409` with folds for unconditional preflight, exact cut ordering,
+binary64 sample checks and atomic bisection. Numerical estimates use one
+frozen heuristic result shape. Improper convergence is certified before
+sampling and all panels retain complete coverage.
+
 - Gauss–Kronrod G7–K15 with adaptive bisection, budgeted by function evaluations
   and subdivisions (the existing numeric limits).
 - Use the appropriate one-sided or two-sided infinite-interval transformation

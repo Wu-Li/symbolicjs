@@ -23,21 +23,23 @@ import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.j
 import {halfAngleIntegral} from './half-angle-integral.js';
 import {exponentialTail} from './exponential-tail.js';
 import {ordinaryImproper} from './ordinary-improper.js';
+import {quadratureConfiguration, runQuadrature} from './quadrature.js';
+import type {NumericIntegralReason, QuadratureOptions, QuadratureResult} from './quadrature.js';
 import {Decline as IntegrationDecline, IntegrationContext, integrateWith, unwrapIntegralNode} from './integrate.js';
 import type {IntegrateOptions, IntegrationHost} from './integrate.js';
 
 export type IntegralBound = SeriesPoint;
-export interface DefiniteIntegralOptions extends IntegrateOptions {
+export interface DefiniteIntegralOptions extends QuadratureOptions {
   readonly numericFallback?: boolean;
 }
 export type DefiniteIntegralReason = 'complex-domain' | 'invalid-bound' | 'unordered-bounds' |
-  'unproved-domain' | 'outside-domain' | 'unproved-antiderivative' | 'improper-required' | 'unproved-convergence';
+  'unproved-domain' | 'outside-domain' | 'unproved-antiderivative' | 'improper-required' | 'unproved-convergence' | NumericIntegralReason;
 type Outcome = ExpressionResult<DefiniteIntegralReason>;
 export type DefiniteIntegralResult = Exclude<Outcome, {kind: 'expression'}> |
   (Extract<Outcome, {kind: 'expression'}> & {
     readonly method: 'fundamental-theorem';
     readonly verification: VerificationResult & {readonly status: 'proven'};
-  }) | (IntegralScope & {readonly kind: 'divergent'; readonly reason: 'infinite' | 'oscillation'; readonly sign?: -1 | 1});
+  }) | Extract<QuadratureResult, {kind: 'approximate'}> | (IntegralScope & {readonly kind: 'divergent'; readonly reason: 'infinite' | 'oscillation'; readonly sign?: -1 | 1});
 
 export type Bound = {readonly node: MathNode; readonly endpoint?: RealSetEndpoint};
 type IntegralScope = {
@@ -203,13 +205,13 @@ export class DefiniteContext extends IntegrationContext {
   }
 }
 
-export function definiteIntegralWith(host: IntegrationHost) {
+export function exactDefiniteWith(host: IntegrationHost) {
   return (input: MathNode | string, variable: string, lower: IntegralBound, upper: IntegralBound,
-    options: DefiniteIntegralOptions = {}): DefiniteIntegralResult => {
+    options: IntegrateOptions = {}, shared?: CountingWork): DefiniteIntegralResult => {
     const maximum = validateDomainOptions(options);
     if (typeof variable !== 'string' || !variable.trim() || host.math.has(variable)) throw new TypeError('Expected a free variable');
     if (options.domain === 'complex') return Object.freeze({kind: 'unsupported', reason: 'complex-domain'});
-    const context = new DefiniteContext(variable, options, host, new CountingWork(maximum));
+    const context = new DefiniteContext(variable, options, host, shared ?? new CountingWork(maximum));
     try {
       context.normalizeAssumptions();
       if (typeof input === 'string') context.work.charge(input.length);
@@ -250,6 +252,21 @@ export function definiteIntegralWith(host: IntegrationHost) {
       }
       throw error;
     }
+  };
+}
+
+export function definiteIntegralWith(host: IntegrationHost) {
+  const exact = exactDefiniteWith(host);
+  return (input: MathNode | string, variable: string, lower: IntegralBound, upper: IntegralBound,
+    options: DefiniteIntegralOptions = {}): DefiniteIntegralResult => {
+    const {numericFallback, ...numeric} = options;
+    if (numericFallback !== undefined && typeof numericFallback !== 'boolean') throw new TypeError('Expected a boolean numericFallback');
+    const configuration = quadratureConfiguration(numeric);
+    const work = new CountingWork(configuration.work);
+    const result = exact(input, variable, lower, upper, configuration.symbolic, work);
+    if (!numericFallback || result.kind !== 'unsupported' ||
+        ['invalid-bound', 'unordered-bounds', 'outside-domain', 'complex-domain'].includes(result.reason)) return result;
+    return runQuadrature(host, input, variable, lower, upper, configuration, work);
   };
 }
 
