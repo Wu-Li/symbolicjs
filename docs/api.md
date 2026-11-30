@@ -827,7 +827,8 @@ domain. Periodic singularities with unrepresented families give `partial`.
 `math.integrate('x^3', 'x')` gives `x^4/4` with symbolic verification.
 Install `analysisDependencies` or use the full install. The operation
 uses linearity, exact powers and supported registry tables, including
-tables on affine arguments. The result gives the chosen method, conditions
+tables on affine arguments. Substitution can recognize a composite argument
+and its derivative, as in `math.integrate('2*x*cos(x^2)', 'x')`. The result gives the chosen method, conditions
 and verification status. A symbolic proof compares the derivative with the
 original integrand under the declared real-domain conditions.
 

@@ -22,18 +22,19 @@ import {CountingWork} from '../sets/endpoint.js';
 import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.js';
 import {differentiateNode} from './derivative.js';
 import type {DifferentiateHost} from './differentiate.js';
+import {substitution} from './integration-substitution.js';
 import {IntegralNormalForm} from './integration-normal-form.js';
 import {disproveIntegralDerivative} from './integration-sampling.js';
 
 export type IntegrateOptions = Omit<DomainOfOptions, 'interval'>;
 export type AntiderivativeReason = 'complex-domain' | 'no-rule' | 'unsupported-domain' | 'verification-failed';
-export type AntiderivativeMethod = 'constant' | 'linearity' | 'power' | 'table' | 'affine';
+export type AntiderivativeMethod = 'constant' | 'linearity' | 'power' | 'table' | 'affine' | 'substitution';
 type Outcome = ExpressionResult<AntiderivativeReason>;
 export type AntiderivativeResult = Exclude<Outcome, {kind: 'expression'}> |
   (Extract<Outcome, {kind: 'expression'}> & {readonly method: AntiderivativeMethod; readonly verification: VerificationResult});
-type Candidate = {readonly value: MathNode; readonly method: AntiderivativeMethod};
+export type Candidate = {readonly value: MathNode; readonly method: AntiderivativeMethod; readonly verification?: VerificationResult};
 type IntegrationHost = DifferentiateHost & DomainOfHost;
-class Decline extends Error {
+export class Decline extends Error {
   constructor(readonly reason: AntiderivativeReason) { super(reason); }
 }
 const defaults = createDefaultSymbolicRegistry();
@@ -57,6 +58,18 @@ export class IntegrationContext {
     this.zero = host.nodes.constant(0);
     this.one = host.nodes.constant(1);
     this.x = host.nodes.symbol(target);
+  }
+
+  snapshot() {
+    return {assumptions: this.assumptions, conditions: new Map(this.conditions), generic: new Map(this.generic)};
+  }
+
+  restore(scope: ReturnType<IntegrationContext['snapshot']>): void {
+    this.assumptions = scope.assumptions;
+    this.conditions.clear();
+    this.generic.clear();
+    for (const [key, value] of scope.conditions) this.conditions.set(key, value);
+    for (const [key, value] of scope.generic) this.generic.set(key, value);
   }
 
   normalizeAssumptions(): void {
@@ -387,9 +400,21 @@ export function integrateWith(host: IntegrationHost) {
       if (!expression?.isNode) throw new TypeError('Expected a MathJS expression');
       context.normalizeAssumptions();
       context.domain(expression);
-      const candidate = context.propose(expression);
-      if (!candidate) return Object.freeze({kind: 'unsupported', reason: 'no-rule'});
-      const verification = context.verify(expression, candidate.value);
+      const initial = context.snapshot();
+      const baseline = context.propose(expression);
+      const baselineVerification = baseline && context.verify(expression, baseline.value);
+      const prior = context.snapshot();
+      let candidate = baseline;
+      let verification = baselineVerification;
+      if (verification?.status !== 'proven') {
+        context.restore(initial);
+        const substituted = substitution(expression, context);
+        if (substituted) {
+          candidate = substituted;
+          verification = substituted.verification;
+        } else context.restore(prior);
+      }
+      if (!candidate || !verification) return Object.freeze({kind: 'unsupported', reason: 'no-rule'});
       if (verification.status === 'rejected') return Object.freeze({kind: 'unsupported', reason: 'verification-failed'});
       return Object.freeze({kind: 'expression', ...candidate, ...context.disclose(), verification: Object.freeze(verification)});
     } catch (error) {

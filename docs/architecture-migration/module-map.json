@@ -17,6 +17,7 @@
     {"path":"src/calculus/integrate.ts","currentRole":"bounded antiderivative dispatch and original-domain verification","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
     {"path":"src/calculus/integration-normal-form.ts","currentRole":"exact derivative comparison under certified real-domain identities","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
     {"path":"src/calculus/integration-sampling.ts","currentRole":"pure bounded antiderivative counterexample search","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
+    {"path":"src/calculus/integration-substitution.ts","currentRole":"hygienic derivative-divides discovery and scope projection","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
     {"path":"src/calculus/derivative.ts","currentRole":"first-order derivative engine with requirements and formal Derivative nodes","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/differentiate.ts","currentRole":"public differentiate: tidy by refine, condition mapping and generic/all placement","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/implicit.ts","currentRole":"public implicitDerivative: -F_x/F_y under the implicit function theorem hypotheses","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},

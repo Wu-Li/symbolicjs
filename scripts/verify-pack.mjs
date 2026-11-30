@@ -282,6 +282,10 @@ try {
     assert.equal(primitive.kind, 'expression');
     assert.equal(primitive.value.toString(), 'log(abs(x))');
     assert.equal(primitive.verification.status, 'proven');
+    const substitution = analysis.integrate('2*x*cos(x^2)', 'x');
+    assert.equal(substitution.kind, 'expression');
+    assert.equal(substitution.method, 'substitution');
+    assert.equal(substitution.verification.status, 'proven');
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

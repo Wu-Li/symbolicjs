@@ -102,6 +102,15 @@ MathJS namespace. The shared counter reserves E3 work before each call.
 
 ### E7.2 Substitution
 
+- Principles 1, 3, 4, 5, 7. Enumerate original composite subexpressions that depend on the target, including function calls and their arguments, power bases, and denominator subtrees. For a candidate g, use bounded E3 to build g'. Form the heuristic ratio f/g' without making it an original-domain requirement. Atomize opaque functions and supported power subtrees with reversible names and use the exact rational field to cancel common factors. Replace exact subtree occurrences of g with a fresh target, using repository freshSymbolName and simultaneous replacement; decline the trial if the original target survives. Integrate the reduced expression in the fresh variable through the earlier E7.1 dispatcher, with substitution itself disabled for that invocation. Pull back its domain and exclusions and verify the derivative of the back-substituted primitive against the unmodified original. A critical zero of g' is not an automatic condition when the final proof needs no such restriction. Tests 2*x*cos(x^2), x/(x^2+1), exp(x)/(1+exp(x)), sin(x)*cos(x), an incorrect nearly matching derivative, and evaluation near an original hole or critical point.
+- Principles 1, 3, 4, 6, 7. Use atomization and substitution only as candidate discovery. Domain and proof checks continue to include the original and candidate trees. Use per-trial snapshots of assumptions, conditions and exclusions with shared immutable semantics, retaining successful proof scope only. Import parameter-only assumptions into the fresh-target integration and substitute all returned scope back. If no verified candidate is found, keep the prior best supported result or the existing typed decline. Pin a target-name collision, a failed earlier candidate with an extra guard, and an untrusted registry derivative/table change.
+- Principles 2, 4, 6, 8. Fix deterministic traversal, charge every visited subtree and trial to the existing caller counter, and reserve bounded differentiation work before attempts. No recursive substitution re-entry from its new variable, no runtime evaluation as proof. Own integrate.ts and a private substitution helper, add method 'substitution' to existing type, update API/algorithm and roadmap, test parsed and constructed forms, low-budget retry, pack/group parity and the full chapter gate.
+
+**Review disposition (2026-11-30).** Architect E7.2 approved revision
+`1ca5f7b6d7c5` with folds for pre-emission structural matching and collision-free
+coordinates. Rational ratio hypotheses are rolled back before verification.
+Pulled-back scope and a checked derivative determine the returned proof.
+
 - Derivative-divides: for each composite subexpression `g(x)` (a function argument
   or a power base), check whether `integrand / g'(x)` is free of `x` after
   substituting `u = g(x)`, using fresh-symbol hygiene (`freshSymbolName`). If so,
