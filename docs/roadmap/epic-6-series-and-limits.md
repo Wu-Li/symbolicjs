@@ -3,7 +3,7 @@
 **Survey rows:** "Taylor and asymptotic expansions" (1 → 4) and "Limits,
 continuity and singularities of real functions" (1 → 4).
 **Review:** architect review 1 adopted. Binding decisions are recorded with their owning chapters.
-**Release:** 0.13.0. **Depends on:**
+**Release:** 0.13.0 prepared on `roadmap`. All E6 chapters are complete. **Depends on:**
 - E2: polynomial arithmetic and rational functions;
 - E3: derivatives, used to cross-check;
 - E4: domains and `RealSet`.
@@ -267,7 +267,7 @@ MathJS literal. A constructed Infinity symbol requires the trusted binding.
 
 ## Verification and release
 
-- Full gate per chapter.
+- Every chapter passed the full gate. The 0.13.0 packed install was checked with MathJS 15.3.0.
 - Epic close:
   - CHANGELOG `0.13.0`;
   - `docs/api.md` "Calculus: series and limits";

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.13.0 - 2026-11-30
+
 - Series at either infinite endpoint use a positive reciprocal coordinate and retain original tail conditions.
 
 - `singularities` classifies certified real domain boundaries, removable holes, jumps, poles, infinite discontinuities and oscillation.

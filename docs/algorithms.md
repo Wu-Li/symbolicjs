@@ -210,3 +210,28 @@ with multiplicities. The forcing term satisfies an exact polynomial identity
 after its exponential factor is removed. Exact checks of the first terms use the
 observed recurrence order and first index. Together with the characteristic
 and forcing certificates, those terms determine the sequence uniquely.
+
+
+## Local series, limits and singularities
+
+The local series kernel tracks ramification and absolute precision through
+sums, products, inversion and substitution. The registry's checked local
+models establish the original real domain and certify the analytic remainder.
+The representation keeps positive logarithmic powers at the requested order
+when needed for the stated bound. Punctured probes increase internal precision
+within their work limit when cancellation removes leading terms.
+
+At finite points limits combine independent side certificates relative to the
+original domain. At infinity the rational leading-degree rule or reciprocal
+chart applies. Unresolved original expressions may use determined extended-real
+arithmetic, continuity, exact growth comparisons or bounded oscillation
+arguments. Oscillatory divergence requires incompatible subsequences of the
+whole expression. A divergent phase needs whole-side continuity to supply
+the repeated phase values used by the proof.
+
+Singularity candidates come from finite endpoints of the original real
+domain. A pole of order k needs matching nonzero coefficients after
+reflecting one Laurent germ into the signed coordinate. A proven blowup
+without that coefficient proof remains an infinite discontinuity. Unknown
+breakpoints, unrepresented domains and unsupported endpoint classifications
+produce partial coverage.
