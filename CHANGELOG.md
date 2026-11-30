@@ -19,6 +19,12 @@
   cannot be certified as differentiable is `unsupported` with the new reason `non-open-hypothesis`
   (`DifferentiateReason` gained it, which can break exhaustive switches).
 
+- Vector calculus in `symbolicjs/calculus`: `gradient`, `hessian`, `jacobian`, `divergence`, `curl` and `laplacian`
+  (each takes explicit `variables`). Every entry is its own ordered derivative chain on one shared step budget; the
+  result's conditions are the union of every entry's, projected once; vector and matrix results are MathJS `ArrayNode`s
+  (nested for matrices). Hessian entry `(i, j)` differentiates by `xi` and then `xj` and is never mirrored. A malformed
+  field, list of variables or curl dimension is a `TypeError`. See `docs/api.md`.
+
 ## 0.9.0 - 2026-11-29
 
 - New install group `symbolicjs/algebra` (`algebraDependencies`, also in `all`) with

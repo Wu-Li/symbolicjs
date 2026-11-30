@@ -514,6 +514,26 @@ theorem). **Every** condition, including `nonzero(F_y)`, stays in `conditions` i
 returned, because the curve has measure zero in the plane (`x^2 + y^2 =:= 0` and `(y - x)^2 =:= 0` have `F_y = 0` on
 the whole curve). An `F` without the dependent variable is `rule-hypothesis-disproven`.
 
+### Vector calculus
+
+`gradient(f, variables)`, `hessian(f, variables)`, `jacobian(expressions, variables)`, `divergence(field, variables)`,
+`curl(field, variables)` (exactly three variables, right-handed in their order) and `laplacian(f, variables)` are in the
+same group. `variables` is required: an array of distinct free symbols (a single string is a one-element array).
+A scalar is a string or node; a field or list is an array of strings or nodes, an `ArrayNode` (so one operation's result
+can be the next one's input), a one-dimensional dense matrix of nodes, or a string such as `'[y, -x, 0]'`. Numbers must
+be written as strings. Vector and matrix results are `ArrayNode`s (nested for matrices). Malformed input is a `TypeError`.
+
+Every entry is its own ordered derivative chain (Hessian entry `(i, j)` differentiates by `variables[i]` then
+`variables[j]` and is never copied from `(j, i)`; for an unregistered `f` the two mixed entries are the distinct nodes
+`[i, j]` and `[j, i]`), all on one `differentiateSteps` budget; `refineSteps` applies per entry. The result's conditions
+are the intersection of every entry's conditions (an entry may be valid on a larger set) projected once as for
+`differentiate`; the union can be vacuous. The result is the first failing entry in your row-major order, so the reason
+can depend on the order of `variables`. `gradient` and `jacobian` are arrays of partial derivatives and make no claim of
+total differentiability; `divergence`, `curl` and `laplacian` are Cartesian in the given variables. A composed call
+(`curl(gradient(f))`) answers a question about the intermediate expressions under the outer call's own conditions; use
+`hessian` and `laplacian` for second-order claims about `f`. Permuting `variables` permutes entries; `curl` is a
+pseudovector (an odd permutation flips its sign).
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

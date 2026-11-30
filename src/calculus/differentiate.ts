@@ -79,7 +79,7 @@ export function variableName(input: unknown, host: DifferentiateHost): string {
   return input;
 }
 
-function variablesOf(input: unknown, host: DifferentiateHost): string[] {
+export function variablesOf(input: unknown, host: DifferentiateHost): string[] {
   if (!Array.isArray(input)) return [variableName(input, host)];
   if (input.length === 0) throw new TypeError('variables must not be empty');
   if (input.some((entry) => typeof entry !== 'string')) throw new TypeError('variables must be strings');
@@ -224,14 +224,13 @@ export function derivativeChain(node: MathNode, variables: readonly string[], co
 }
 
 /**
- * Tidies `value` by `refine` under the requirements, maps the union of requirements and refine's conditions to
- * conditions and places them: `'generic'` follows the `conditions` option, `'conditions'` never moves any to `assumed`.
+ * Tidies one entry by `refine` under that entry's own requirements (sound: its value is claimed only where they
+ * hold) and merges refine's conditions in. Returns the value and the entry's predicates. `prefix` labels diagnostics.
  */
-export function finishResult(
-  value: MathNode, union: Map<string, SymbolicPredicate>, steps: ExpressionStep[], context: Context,
-  placement: 'projected' | 'conditions'
-): DifferentiateResult {
-  const {host, options, limits, assumptions, askOptions} = context;
+export function tidyEntry(
+  value: MathNode, union: ReadonlyMap<string, SymbolicPredicate>, steps: ExpressionStep[], context: Context, prefix = ''
+): {value: MathNode; predicates: Map<string, SymbolicPredicate>} {
+  const {host, options, limits, assumptions} = context;
   const predicates = new Map(union);
   // A requirement the assumption set cannot hold (or that conflicts with the caller's) is simply not assumed.
   let tidyAssumptions: AssumptionSet | undefined = assumptions ?? host.assumptions();
@@ -252,12 +251,25 @@ export function finishResult(
       const predicate = conditionToPredicate(host.predicates, condition);
       predicates.set(predicateKey(predicate), predicate);
     }
-    if (options.diagnostics && tidy.steps) steps.push(...tidy.steps);
+    if (options.diagnostics && tidy.steps) {
+      for (const step of tidy.steps) steps.push(prefix === '' ? step : Object.freeze({...step, rule: `${prefix}${step.rule}`}));
+    }
   } else if (options.diagnostics) {
     const why = tidy.kind === 'limit' ? tidy.limit : tidy.reason;
-    steps.push(Object.freeze({rule: `tidy-skipped:${why}`, before: value, after: value}));
+    steps.push(Object.freeze({rule: `${prefix}tidy-skipped:${why}`, before: value, after: value}));
   }
+  return {value, predicates};
+}
 
+/**
+ * Maps the predicates to conditions and places them: `'projected'` follows the `conditions` option, `'conditions'`
+ * never moves any to `assumed`. `value` may be an `ArrayNode` (E3.3).
+ */
+export function projectResult(
+  value: MathNode, predicates: ReadonlyMap<string, SymbolicPredicate>, steps: ExpressionStep[], context: Context,
+  placement: 'projected' | 'conditions'
+): DifferentiateResult {
+  const {host, options, askOptions} = context;
   const kept = new Map<string, Condition>();
   for (const predicate of predicates.values()) {
     const truth = host.ask(predicate, askOptions).truth;
@@ -290,6 +302,15 @@ export function finishResult(
     ...(assumed.length > 0 ? {assumed: Object.freeze(assumed)} : {}),
     ...(options.diagnostics ? {steps: Object.freeze(steps)} : {})
   });
+}
+
+/** Tidy then project: the single-value form used by `differentiate` and `implicitDerivative`. */
+export function finishResult(
+  value: MathNode, union: Map<string, SymbolicPredicate>, steps: ExpressionStep[], context: Context,
+  placement: 'projected' | 'conditions'
+): DifferentiateResult {
+  const tidied = tidyEntry(value, union, steps, context);
+  return projectResult(tidied.value, tidied.predicates, steps, context, placement);
 }
 
 function run(expression: MathNode | string, variablesInput: unknown, options: DifferentiateOptions, host: DifferentiateHost): DifferentiateResult {

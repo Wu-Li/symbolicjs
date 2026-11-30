@@ -479,10 +479,128 @@ measured workload (steps to reach orders 1 to 4, with the default budget 10,000)
 `x/(sqrt(y) - 1)` 17, 32, 35, 38. Hand mutations (certificate disabled; `nonnegative` strengthening disabled) each fail
 the suite. Bundle: `calculus` 149.5 KB (budget 160 KB), `all` 303.3 KB (budget 308 KB).
 
-### E3.3 Vector calculus
+### E3.3 Vector calculus (revised after review 7)
 
-- Compose vector operations from the ordered derivative operation. Compute each Hessian entry in its requested order unless a sufficient mixed-partial symmetry theorem applies over the reported domain. Return a MathJS `ArrayNode`. A malformed field or coordinate list, including a curl dimension other than three, throws `TypeError`.
-- Check `curl(grad f) = 0` and `div(curl F) = 0` for polynomial fixtures. Use an unregistered multivariate `f` to distinguish the ordered formal mixed partials. Check scalar versus Hessian entries through both public paths, with the same assumptions.
+**Scope.** `gradient`, `hessian`, `jacobian`, `divergence`, `curl` and `laplacian` join `symbolicjs/calculus`
+(binding decisions 4 to 6). All return the shared `ExpressionResult` (reason union `DifferentiateReason`), with a MathJS
+`ArrayNode` value for vector and matrix results (nested `ArrayNode`s for matrices) and a scalar node for
+`divergence` and `laplacian`. Signatures: `gradient(expression, variables, options?)`, `hessian(expression,
+variables, options?)`, `jacobian(expressions, variables, options?)`, `divergence(field, variables, options?)`,
+`curl(field, variables, options?)`, `laplacian(expression, variables, options?)`.
+
+**Inputs (principles 3, 4, 5, 7).** `variables` is **required** (no discovery from the expression: sorted names lose
+solutions under renaming), an array of distinct nonempty free symbols validated with the same `variableName` as
+`differentiate` (a single string is a one-element array); duplicates, an empty array, a non-string or a constant is a
+`TypeError`. A scalar `expression` (`gradient`, `hessian`, `laplacian`) is a string or node; an array, `ArrayNode` or
+matrix there is a `TypeError`. A field or list of expressions (`jacobian`, `divergence`, `curl`) is a JS array of
+strings or nodes, an `ArrayNode` (so `gradient`'s own output is accepted), a MathJS dense matrix of nodes (detected by
+`isMatrix`, `valueOf()` with size of length 1; a column matrix, a nested array and a sparse matrix are `TypeError`), or a
+string that parses to a one-dimensional `ArrayNode` (so a string and its parsed node mean the same). Every entry is a
+string or a node: a JS number, bigint, BigNumber or Fraction entry is a `TypeError` (write `'0'`), an `ArrayNode` entry
+is a `TypeError` at the top level, and one nested inside an entry is the engine's `unsupported-node`. A bare scalar to
+`jacobian` is a `TypeError`; it takes at least one expression. `divergence` needs as many components as variables; `curl`
+exactly three distinct variables and three components (right-handed in the order `variables[0..2]`); mismatches are a
+`TypeError`. All `TypeError` checks come before `domain: 'complex'` returns `unsupported 'complex-domain'`.
+
+**Computation (principles 1, 3, 4, 5).** Every entry is its own ordered derivative: `gradient` entry `i` is
+`∂/∂xᵢ`; `hessian` entry `(i, j)` differentiates by `xᵢ` and then by `xⱼ` (`variables = [xᵢ, xⱼ]`, the same
+chain as `differentiate(f, [xᵢ, xⱼ])` including the E3.2 openness guard, never mirrored from `(j, i)`); `jacobian`
+entry `(i, j)` is `∂Fᵢ/∂xⱼ`; `divergence` is the sum of `∂Fᵢ/∂xᵢ`; `curl` is `[∂F₃/∂x₂ − ∂F₂/∂x₃, ∂F₁/∂x₃ −
+∂F₃/∂x₁, ∂F₂/∂x₁ − ∂F₁/∂x₂]`; `laplacian` is the sum of `∂²f/∂xᵢ²` (chains `[xᵢ, xᵢ]`). One step counter is
+shared by every entry and certificate run, in a fixed row-major order; exhaustion anywhere is `limit
+differentiate-steps`, never a partial array. Every entry is its own chain (no first-order sharing across a Hessian row),
+so total steps are the sum over entries and success or `limit` under a budget does not depend on the order of
+`variables`; the combining nodes (sums, differences, `ArrayNode`s) are linear in the entry count and uncharged. The
+**failure precedence** is documented: the result is the first failing entry in the caller's row-major order, so the
+reported reason can depend on the order of `variables` (`hessian(x*floor(y))` is `non-open-hypothesis` for `['x','y']`
+and `no-derivative-rule` for `['y','x']`, both pinned). **Tidy** (`limits.refineSteps` applies per entry, documented, so the total is entries × `refineSteps`; a tidy that hits
+its limit on an entry keeps that entry untidied and records `tidy-skipped` with the entry's prefix): each entry (or the final sum, for `divergence`, `curl`
+components and `laplacian`) is tidied by `refine` under that entry's own requirements, as in E3.1b; the result's
+conditions are the union of every entry's requirements and tidy conditions on the original domain, projected once
+(E3.1b generic rule, `excluded` never emitted). An entry's value is claimed only where all of the result's conditions
+hold, which is sound: the conjunction implies each entry's own conditions. The union can be jointly unsatisfiable
+while each entry's conditions are satisfiable (`divergence(['sqrt(x)', 'sqrt(-x)'], ['x','y'])` has `x > 0` and
+`-x > 0`): the result is then vacuous, not wrong, and is returned with the undecided domain (pinned; no conflict is
+inferred from the assumption-set swallow in the tidy step). The meaning: `gradient` and `jacobian` are arrays of partial
+derivatives and make no claim of total (Fréchet) differentiability; `laplacian`, `divergence` and `curl` are Cartesian in
+the given variables; `curl` is three-dimensional only (no two-dimensional scalar curl); a result's conditions are the
+intersection of every entry's conditions, so an entry may be valid on a larger set (completeness loss by design, decision
+4); in generic mode the claim holds where both `conditions` and `assumed` hold. A `rule-hypothesis-disproven`, `limit` or
+other failure in any entry is the result (no partial vector).
+
+**Contract.** The `Derivative` formal contract is that of E3.2 (D4): every unregistered function has continuous
+partials of the needed order near the point. `hessian` computes both `(i, j)` and `(j, i)`; for an unregistered
+function the nodes stay structurally distinct, and for registered functions equal values are never assumed (the
+Schwarz theorem needs `C²`, which the guard does not certify for non-smooth custom facets). A field given as a
+previous result carries none of that result's conditions (the E3.2 repeated-call rule). **A composed call answers a
+question about the intermediate expressions:** `curl(G)` is the curl of the expressions `G` under curl's own conditions;
+no claim about `curl(∇f)` is made (the call's own conditions must also hold, `G = ∇f` is not certified on a
+neighbourhood, and for an unregistered `f` the components are differences of distinct formal nodes that are zero only in
+value under D4, never structurally). The same holds for `jacobian(gradient(f))` versus `hessian(f)` and
+`divergence(gradient(f))` versus `laplacian(f)`; use `hessian` and `laplacian` for second-order claims about `f`.
+
+**Refactor (principles 4, 6).** `finishResult` is split into `tidyEntry(value, predicates, steps, context)` (the refine
+call under the entry's property predicates plus refine's conditions merged) and `projectResult(value, predicates, steps,
+context, placement)` (the ask loop, disproven and identically-zero checks, unrepresentable mapping, scalar-domain
+discharge, `nonnegative` next to `positive`, generic projection and freezing; it accepts an `ArrayNode` value);
+`finishResult` stays as their composition so `differentiate` and `implicitDerivative` are unchanged. Regression evidence:
+`test/differentiate.spec.ts`, `test/differentiate-higher.spec.ts` and `test/implicit-derivative.spec.ts` pass with no
+edits, and a one-variable `gradient` equals `differentiate` in its entry value and conditions in both modes.
+
+**Diagnostics.** Rule ids carry an entry prefix in row-major order, engine steps then that entry's tidy steps:
+`entry-0-1:order-2:operator:multiply` (matrix entries), `entry-2:` (vector entries), `component-2-0:` (curl: component, then the term of the difference), `term-1:` (sums). Diagnostics on or off change no result.
+
+**Packaging.** `src/calculus/vector.ts` (`createGradient`, `createHessian`, `createJacobian`, `createDivergence`,
+`createCurl`, `createLaplacian`), added to `calculusDependencies`; the new module joins `CALCULUS_MODULES` in
+`scripts/verify-bundle.mjs`, the calculus row is re-baselined to its measurement plus about 10% only if it exceeds
+160 KB, and `all` moves by the measured delta; `scripts/verify-pack.mjs` calls `gradient` and `curl` and asserts `'gradient' in core === false`; the factory-group
+test asserts `['curl','differentiate','divergence','gradient','hessian','implicitDerivative','jacobian','laplacian',
+'symbolic','EqualityNode']`, and its collision check shows that none of the six names exists in MathJS 15.2;
+`docs/api.md`, CHANGELOG, a `module-map.json` row. `ArrayNode`s are built per shape from a template parsed through
+`host.nodes.parse` and `map`ped (the template is never mutated, new nodes are frozen), so no public
+`math.symbolic.nodes` surface is added; `public-api.json` is unchanged because the factories are not entry exports.
+
+**Acceptance (independent oracles; every fixture passes explicit `variables`).**
+1. Hand-computed known answers with exact condition sets in both modes: `gradient(x^2*y + sin(z), [x,y,z])`;
+   `hessian(x^2*y^3, [x,y])` is `[[2y³, 6xy²], [6xy², 6x²y]]`; `jacobian([x*y, x + y^2], [x,y])` (asymmetric, so a
+   transposition fails) and a non-square `jacobian([x*y*z, x + z^2], [x,y,z])` (2 by 3); `divergence([x^2, y^2, z^2],
+   [x,y,z])`; **an asymmetric curl with three distinct nonzero components**, `curl([y*z, x*z^2, x^2*y], [x,y,z])` (components `x^2 - 2*x*z`, `y - 2*x*y`, `z^2 - z`, derived by hand in the test),
+   plus `curl([y, -x, 0])` is `[0, 0, -2]`; `laplacian(x^2 + y^2 + z^2, [x,y,z])` is
+   `6`; `gradient(log(x) + 1/y, [x,y])` has `x > 0` in `conditions` and `y ≠ 0` in `assumed` (combined across entries).
+2. Consistency checks (labelled so: they show that the engine's mixed partials commute and are unchanged by a global
+   sign error or a cyclic permutation of curl's components, which item 1's asymmetric curl catches): exactly via E2
+   `expand` on polynomial fixtures, `curl(gradient(f))` is `0` and `divergence(curl(F))` is `0`, and `laplacian(f)` equals
+   `divergence(gradient(f))`; numerically elsewhere only at points where both calls' conditions hold.
+3. Decision 5 evidence: a test-only registered function `g(u, v)` with a facet giving inconsistent partials (`∂g/∂u = v`,
+   `∂g/∂v = 0`): `hessian(g(x, y), [x,y])` has `H[0][1] = 1` and `H[1][0] = 0` (no mirroring, no transposition). For an
+   unregistered `f(x, y)`: `H[0][1]` is `Derivative(f(x, y), [1, 2])`, `H[1][0]` is `[2, 1]`, structurally distinct;
+   `hessian(f)` equals `jacobian(gradient(f))` entry by entry structurally (conditions differ: no guard in the
+   composition); each entry equals `differentiate(f, [xᵢ, xⱼ])` in value and condition set (a **parity** check). The
+   non-symmetric classic `x*y*(x^2 - y^2)/(x^2 + y^2)` has numerically equal mixed entries away from the origin and
+   `nonzero(x^2 + y^2)` in both; `hessian(x*floor(y))` is `non-open-hypothesis` for `['x','y']` and `no-derivative-rule`
+   for `['y','x']`; `curl(gradient('f(x,y,z)'))` is the structurally nonzero difference of distinct formal nodes.
+4. Numeric oracle (fixed seed): gradient, Hessian (nested Richardson), jacobian, divergence, laplacian and curl of
+   random fields with no symmetry against central differences at points where all conditions hold at every stencil node.
+5. Representation (principle 3): renaming variables renames the result; arrays of strings, arrays of nodes, `ArrayNode`s,
+   MathJS matrices and a field string agree; parsed, built and revived nodes agree. **Permuting `variables` by σ**
+   transforms the successful result per operation: gradient entries permute; Hessian rows and columns permute;
+   jacobian columns follow the variables and rows the expressions; divergence (field permuted with the variables) and
+   laplacian are invariant; curl's components permute and are multiplied by `sgn(σ)` (a pseudovector, right-handed in the
+   order of `variables`).
+6. Failures and effects: `TypeError` for duplicates, constants, an empty list, length mismatches, a curl dimension other
+   than three, numbers or non-node entries, nested arrays, an array passed to a scalar operation, a bare scalar to
+   `jacobian`, before `domain: 'complex'`; a vacuous union (`divergence(['sqrt(x)', 'sqrt(-x)'], ['x','y'])`) is returned
+   with both conditions; a shared budget (one entry fits, all do not, is a `limit`; success does not depend on the order of
+   `variables`), an equal retry, diagnostics on and off identical, frozen results, inputs not mutated. **Measured step
+   counts** for Hessian and Jacobian fixtures under the default 10,000 are recorded as in E3.2.
+7. Targeted: `test/vector-calculus.spec.ts`, `test/differentiate.spec.ts`, `test/differentiate-higher.spec.ts`,
+   `test/implicit-derivative.spec.ts`, `test/factory-groups.spec.ts`, `npm run typecheck`, `npm run build`,
+   `npm run test:bundle`, `npm run test:pack`, then the full gate.
+
+**Implementation notes (E3.3).** Done as specified (documented row-major failure precedence). Measured steps under the
+default 10,000 (smallest sufficient budget): `hessian(x*y^2 + sin(x*z))` 324, `hessian(exp(x*y)*sin(z)/(1 + x^2))`
+751 (three variables, nine entries), `jacobian([y*z, x*z^2, x^2*y])` 73, `curl` of the same field 54. The test-only
+registered function with inconsistent partials pins `H[0][1] = 1`, `H[1][0] = 0`.
 
 ## Verification and release
 
@@ -514,6 +632,7 @@ Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value an
 | 2026-11-29 | E3.1a second pass | symbolicjs `architect`, Claude Code | revise (items 1–3, minor 4–7; no further pass once folded) | folded: facet calls independent of the variable, log/log2/log1p/nthRoot facet requirements, decision 2 rows, `unrepresentable-requirement` |
 | 2026-11-29 | E3.1b draft (working tree on `807a779`), review 3 | symbolicjs `architect`, Claude Code | revise (changes 1–10; one short second pass) | folded in the revised E3.1b; D1 (one dependent slot) and D2 (no core registry entry) are conservative deviations awaiting developer confirmation |
 | 2026-11-29 | E3.2 draft (working tree on `72a6ef1`), review 5 | symbolicjs `architect`, Claude Code | revise (items 1–6, one short second pass) | folded in the revised E3.2; D3 (`nonzero(F_y)` stays in `conditions`) and D4 (C^k contract for unknown functions) are conservative decisions awaiting developer confirmation |
+| 2026-11-29 | E3.3 draft (working tree on `0f3cc2c`), review 7 | symbolicjs `architect`, Claude Code | revise (items 1–11, no further pass with documented row-major precedence) | folded: composed-call contract, curl pseudovector permutation, `finishResult` split, decision 5 evidence, input normalisation, row-major failure precedence, labelled consistency checks, diagnostics ids, vacuous unions, packaging, meaning |
 | 2026-11-29 | E3.2 revised, review 6 (second pass) | symbolicjs `architect`, Claude Code | proceed (six text changes, no further pass) | folded: facet contract and lemma, certificate requirement filter, implicit option (a), D3 extended to every implicit condition, decision 7 amended, `public-api.json` wording; certificates run in formal mode because the public operation only uses formal mode |
 | 2026-11-29 | E3.1b revised, review 4 (second pass) | symbolicjs `architect`, Claude Code | revise (three text changes, no further pass); D1 and D2 accepted as sound | folded: zero-nonzero contradiction, resolved/nested `Derivative`, binding text consistency |
 

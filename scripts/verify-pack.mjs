@@ -242,6 +242,11 @@ try {
     assert.equal(circle.kind, 'expression');
     assert.equal(circle.assumed, undefined);
     assert.equal(calculus.differentiate('x^3', ['x', 'x']).kind, 'expression');
+    assert.equal('gradient' in core, false);
+    const field = calculus.curl(['y', '-x', '0'], ['x', 'y', 'z']);
+    assert.equal(field.kind, 'expression');
+    assert.equal(field.value.type, 'ArrayNode');
+    assert.equal(calculus.gradient('x^2*y', ['x', 'y']).value.items.length, 2);
     assert.equal('solveEquation' in calculus, false);
     assert.equal(everything.importDependencies, importDependencies);
     assert.equal(Object.keys(everything.all).length, everything.symbolicjsFactories.length);
