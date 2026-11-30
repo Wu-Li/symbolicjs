@@ -13,6 +13,7 @@
     {"path":"src/algebra/root-count.ts","currentRole":"exact cubic and quartic discriminants, real-root counts and Sturm counts","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/algebra/real-roots.ts","currentRole":"certified real-root isolation, exact counting and refinement by Sturm bisection","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/algebra/modular.ts","currentRole":"factorization of polynomials over prime fields and prime selection for lifting","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
+    {"path":"src/calculus/series.ts","currentRole":"bounded formal Laurent and Puiseux arithmetic with explicit precision propagation","targetLayer":"calculus.series","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/derivative.ts","currentRole":"first-order derivative engine with requirements and formal Derivative nodes","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/differentiate.ts","currentRole":"public differentiate: tidy by refine, condition mapping and generic/all placement","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/implicit.ts","currentRole":"public implicitDerivative: -F_x/F_y under the implicit function theorem hypotheses","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
