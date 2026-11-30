@@ -832,6 +832,9 @@ and its derivative, as in `math.integrate('2*x*cos(x^2)', 'x')`.
 Rational integration uses exact partial fractions and repeated-factor
 reduction. Linear factors and decided quadratic branches have elementary
 primitives. A required higher-degree irreducible factor gives `rootsum`.
+Integration by parts covers supported polynomial products and cyclic
+exponential–circular products. Circular powers use substitution or exact
+reduction formulas.
 The result gives the chosen method, conditions
 and verification status. A symbolic proof compares the derivative with the
 original integrand under the declared real-domain conditions.

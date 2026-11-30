@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Antiderivatives support tabular and cyclic integration by parts and exact circular-power reductions.
+
 - Rational antiderivatives use exact partial fractions and repeated-factor reduction, with decided real quadratic branches.
 
 - Antiderivatives support verified derivative-divides substitution, preserving the original integrand domain.

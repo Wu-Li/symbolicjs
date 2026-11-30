@@ -146,6 +146,16 @@ than two produces `rootsum`.
 
 ### E7.4 Integration by parts and trigonometric powers
 
+- Principles 1, 3, 4, 5, 7. Recognize exact rational target polynomials times a trusted exp, sin or cos of an exact affine argument. Use bounded tabular parts through its last derivative, with the chain factor divided out and proved nonzero. For exp times a circular function of affine arguments solve the two-by-two cyclic integration relation; require a provably nonzero sum of squared slopes. Add the trusted log, atan and asin of the bare variable times rational polynomials. Integrate the polynomial once and apply parts. The log/atan residual goes through E7.3; the asin residual uses the exact recurrence for ƒₙ=xⁿ/sqrt(1−x²), I₀=asin(x), I₁=−sqrt(1−x²), Iₙ=((n−1)Iₙ₋₂−xⁿ⁻¹ sqrt(1−x²))/n for n≥2. Preserve the original open domain. Test x*exp(x), x²*sin(x), log(x), x*atan(x), x*asin(x), exp(x)*cos(x), affine scaling and a non-affine declined kernel.
+- Principles 1, 4, 5, 7. For nonnegative integer sine and cosine powers of a common bare variable, an odd factor uses binomial substitution of the complementary trig function; all-even powers use bounded parts recurrence. Verify the reduction identities against the original derivative. For tan^n and sec^n use reductions tan^n ⇒ tan^(n−1)/(n−1)−Iₙ₋₂ and sec^n ⇒ sec^(n−2)tan/(n−1)+(n−2)/(n−1)Iₙ₋₂ for n≥2 with exact base cases. For sec use log(abs(sec+tan)) at n=1 under the inherited cosine mask and certified nonzero helper. Reject changed registry identity semantics, unsupported arity and mismatched arguments. Test sin³, cos⁴, sin² cos², tan², sec³ and sec⁴, with exact derivative proof and real evaluations away from poles.
+- Principles 2, 3, 4, 6, 8. Implement private strategy packs after earlier proven outcomes. Reuse original-domain, assumptions and derivative machinery with transactional candidate attempts. Bound recursive depth, polynomial degree and power before expansion, charge repeated steps and report actual exhaustion. Extend existing method union, check install parity, packed cases and full chapter commit.
+
+**Review disposition (2026-11-30).** Architect E7.4 approved revision
+`81060314e33b` with folds for exact affine slopes, the open derivative chart
+of arcsine, mixed and zero powers, and the secant logarithm argument. The
+circular and parts recurrences use one work counter and a degree/power cap of
+32. Failed candidates restore the original scope.
+
 - Parts, with LIATE ordering and tabular repetition up to a budget:
   - a polynomial times `exp`, `sin` or `cos`;
   - `log`, `atan` or `asin` times a polynomial.

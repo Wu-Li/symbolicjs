@@ -23,13 +23,14 @@ import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.j
 import {differentiateNode} from './derivative.js';
 import type {DifferentiateHost} from './differentiate.js';
 import {substitution} from './integration-substitution.js';
+import {partsPrimitive, trigonometricPrimitive} from './integration-parts.js';
 import {rationalPrimitive} from './integration-rational.js';
 import {IntegralNormalForm} from './integration-normal-form.js';
 import {disproveIntegralDerivative} from './integration-sampling.js';
 
 export type IntegrateOptions = Omit<DomainOfOptions, 'interval'>;
 export type AntiderivativeReason = 'complex-domain' | 'no-rule' | 'unsupported-domain' | 'verification-failed' | 'rootsum';
-export type AntiderivativeMethod = 'constant' | 'linearity' | 'power' | 'table' | 'affine' | 'substitution' | 'rational';
+export type AntiderivativeMethod = 'constant' | 'linearity' | 'power' | 'table' | 'affine' | 'substitution' | 'rational' | 'parts' | 'trigonometric-powers';
 type Outcome = ExpressionResult<AntiderivativeReason>;
 export type AntiderivativeResult = Exclude<Outcome, {kind: 'expression'}> |
   (Extract<Outcome, {kind: 'expression'}> & {readonly method: AntiderivativeMethod; readonly verification: VerificationResult});
@@ -161,6 +162,10 @@ export class IntegrationContext {
     if (kind === 'positive' && this.trusted('abs') && isFunctionNode(expression) &&
         isSymbolNode(expression.fn) && expression.fn.name === 'abs' && expression.args.length === 1) {
       return this.require({kind: 'nonzero', expression: expression.args[0]!});
+    }
+    if (kind === 'nonzero' && this.trusted('sqrt') && isFunctionNode(expression) &&
+        isSymbolNode(expression.fn) && expression.fn.name === 'sqrt' && expression.args.length === 1) {
+      return this.require({kind: 'positive', expression: expression.args[0]!});
     }
     const condition = Object.freeze({kind, expression});
     const key = conditionKey(condition);
@@ -427,6 +432,23 @@ export function integrateWith(host: IntegrationHost) {
             context.restore(prior);
           }
         }
+      }
+      if (verification?.status !== 'proven') {
+        for (const [method, strategy] of [['parts', partsPrimitive], ['trigonometric-powers', trigonometricPrimitive]] as const) {
+          context.restore(initial);
+          try {
+            const value = strategy(expression, context);
+            const proof = value && context.verify(expression, value);
+            if (value && proof?.status === 'proven') {
+              candidate = {value, method};
+              verification = proof;
+              break;
+            }
+          } catch (error) {
+            if (!(error instanceof Decline)) throw error;
+          }
+        }
+        if (verification?.status !== 'proven') context.restore(prior);
       }
       if (!candidate || !verification) return Object.freeze({kind: 'unsupported', reason: 'no-rule'});
       if (verification.status === 'rejected') return Object.freeze({kind: 'unsupported', reason: 'verification-failed'});

@@ -290,6 +290,10 @@ try {
     assert.equal(rationalIntegral.kind, 'expression');
     assert.equal(rationalIntegral.method, 'rational');
     assert.equal(rationalIntegral.verification.status, 'proven');
+    const cyclic = analysis.integrate('exp(x)*cos(x)', 'x');
+    assert.equal(cyclic.kind, 'expression');
+    assert.equal(cyclic.method, 'parts');
+    assert.equal(cyclic.verification.status, 'proven');
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');
