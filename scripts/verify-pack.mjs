@@ -257,6 +257,12 @@ try {
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');
     assert.equal(analysis.criticalPoints('sin(x)', 'x').kind, 'partial');
+    const monotonicity = analysis.monotonicity('x^3', 'x');
+    assert.equal(monotonicity.kind, 'intervals');
+    assert.equal(everything.RealSet.from(monotonicity.increasing).toString(), '(-Infinity, Infinity)');
+    const convexity = analysis.convexity('log(x)', 'x');
+    assert.equal(convexity.kind, 'intervals');
+    assert.equal(everything.RealSet.from(convexity.concave).toString(), '(0, Infinity)');
     const sets = importDependencies(create(all), inequalitiesDependencies);
     const root = algebraicRoot([-2, 0, 1], {index: 1});
     assert.equal(root.toString(), 'root(x^2 - 2, 1)≈1.414214');

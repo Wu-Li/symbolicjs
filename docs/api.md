@@ -32,6 +32,10 @@ come from the instance, as with `create(all)`.
 | `symbolicjs/solvers/trigonometric` | | `trigonometricSolveDependencies` |
 | `symbolicjs/solvers/compound-trigonometric` | | `compoundTrigonometricSolveDependencies` |
 | `symbolicjs/solvers/numeric` | | `numericSolveDependencies` |
+| `symbolicjs/algebra` | `algebraDependencies` | |
+| `symbolicjs/calculus` | `calculusDependencies` | |
+| `symbolicjs/inequalities` | `inequalitiesDependencies` | |
+| `symbolicjs/analysis` | `analysisDependencies` | |
 | `symbolicjs` | `all` | all of the above |
 
 Each subpath also exports the functions, engine classes, and types of its group.
@@ -640,6 +644,24 @@ at zero. For endpoint serialization, wrap the endpoint in a singleton `RealSet`.
 interval as real inequalities. `limits.work` covers domain and sign evidence and
 endpoint comparisons. `limits.differentiateSteps` and `limits.refineSteps`
 control derivative construction and refinement.
+
+## Monotonicity and convexity
+
+The analysis install provides `math.monotonicity(expression, variable, options?)`
+and `math.convexity(expression, variable, options?)`. Both accept `AnalysisOptions`
+and return maximal nondegenerate intervals when the evidence is complete.
+Monotonicity reports strict `increasing` and `decreasing` intervals. Convexity reports
+non-strict `convex` and `concave` intervals, with affine pieces in both arrays.
+
+Finite endpoints are closed when included in the original domain and continuity
+justifies closure. For example, `x^2` is decreasing on `(-Infinity, 0]` and increasing
+on `[0, Infinity)`. A pole stays open. Adjacent certified intervals can share a
+closed endpoint without merging across an unestablished derivative.
+
+The `intervals` result carries the applicable conditions. A `partial` result retains
+certified intervals and an `unresolved` set where sign, bridging or closure remains
+undecided. An `unsupported` result means the available domain or derivative
+evidence cannot certify a chart. Exhausted work yields `limit`.
 
 ## Bounded numeric fallback
 

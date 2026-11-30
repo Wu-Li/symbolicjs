@@ -22,7 +22,7 @@ const SOLVER_MODULES = {
 const BASE_MODULES = ['kernel.js', 'solve.js', 'solve-all.js', 'parametric.js'];
 const ALGEBRA_OPERATION_MODULES = ['algebra/operations.js', 'algebra/factor-rational.js', 'algebra/modular.js', 'algebra/multivariate.js'];
 const CALCULUS_MODULES = ['calculus/derivative.js', 'calculus/differentiate.js', 'calculus/implicit.js', 'calculus/vector.js'];
-const ANALYSIS_MODULES = ['real-analysis/critical.js', 'real-analysis/evidence.js'];
+const ANALYSIS_MODULES = ['real-analysis/critical.js', 'real-analysis/evidence.js', 'real-analysis/intervals.js'];
 const allSolvers = Object.values(SOLVER_MODULES).flat();
 const except = (...keep) => Object.entries(SOLVER_MODULES)
   .filter(([name]) => !keep.includes(name)).flatMap(([, modules]) => modules);

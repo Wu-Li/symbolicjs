@@ -673,11 +673,20 @@ strategy. Calculus retains its independent install.
 
 ### E4.6 Monotonicity and convexity intervals
 
-- `monotonicity` is the sign chart of `f'` on the domain; `convexity` is the sign
-  chart of `f''`.
-- Return the maximal intervals specified below. Retain distinct adjacent intervals when the property fails at their shared boundary.
-- Works when `f'` or `f''` reduces to E4.3 or E4.4 forms; otherwise `unsupported`.
-- Tests: polynomials, `exp(-x^2)`, `log(x)` and `1/x`.
+Extend symbolicjs/analysis and the full installation with monotonicity(input, variable, options?) and convexity(input, variable, options?). Reuse AnalysisOptions, certified source and derivative domains, sign normalization and exact RealSet comparisons from E4.5. Keep separate discriminated result variants, with maximal nondegenerate RealSetPiece arrays: increasing/decreasing for monotonicity, convex/concave for convexity, plus conditions/assumed and diagnostics. A partial result retains certified intervals and a conservative unresolved region covering undecided signs, bridging and endpoint closure. Failure to certify any sign/domain evidence returns typed unsupported or limit. No new endpoint encoding.
+
+- Principles 1, 4, 5, 8. Run one E3 derivative chain up to order one or two under its existing work budget and original/tidy requirements. Use E4.5 strict guarded signs and shared endpoint work. Restrict to the original clipped real domain. Never classify across a pole or unchecked conditional derivative region. Treat a sign result requiring an extra contradictory or unproved parameter assumption as unavailable. Exercise cancellation in x/x, clipping through exact algebraic boundaries, unknown functions, rational poles and parameter-dependent derivative signs, with both conditions modes.
+- Principles 1, 4, 5. Define increasing and decreasing as strict. For each exact sign accumulate all open intervals where f' is positive or negative, respectively. Join across a single certified isolated f'=0 when both adjacent open pieces have the same sign and f is continuous there. A nondegenerate flat interval prevents strict increase or decrease across it. Mark gaps in derivative evidence unresolved, including isolated unestablished points when bridging has not been certified. Clip closures to the original domain so a pole stays open, and close finite endpoints where relative continuity is proven. One worked case is x^3: derivative has positive sign on both sides and zero at 0, so the resulting interval is all reals. Contrasting acceptance includes -x^3, x^2 (two closed rays meeting at zero), constant and x/x (neither strict property), and 1/x (two decreasing rays separated by a pole).
+- Principles 1, 4, 5, 7. Convex and concave have the standard non-strict chord definitions. Use complete f''>=0 and f''<=0 charts on the established region, including affine regions in both. Joining across an isolated zero of f'' is allowed when the second derivative evidence covers it. Do not infer convexity across a point with unestablished f'' from the signs alone, since two affine regions can meet at a downward cusp. Extend to a finite adjacent endpoint only on proven continuity of f there. A missing bridge gives partial with the unresolved region, even when both adjacent intervals were classified. Apply closure after deciding bridges and retain each interval in the ordered array. Check x^4, -x^4, x^2, 1/x, log(x), exp(-x^2), affine and constant expressions, and cusp/unsupported second derivative input.
+- Principles 2, 3, 4, 7 and 8. Complete results carry maximal intervals when all derivative regions are accounted for and continuity supports endpoint closure. Partial means the reported intervals are certified, but may be smaller than maximal because a missing bridge or sign could not be decided. Adjacent opposing intervals may share a closed endpoint. Keep arrays, pieces, result and diagnostics frozen. Compare equivalent expressions, swapped clipped components, full/group install, same budget retry and direct independent signs or chord inequalities. Exercise unsupported and resource-limited paths. Update the manifest, docs, fixtures, bundle and packed-consumer checks. Run targeted derivative/domain/critical/endpoint regressions, per-package checks and the full verified chapter commit.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed draft
+`9be904cd679b` against the E4 roadmap and E4.5 evidence code. The verdict was
+revise, then proceed with the specified folds. The implementation omits
+degenerate intervals, keeps closure separate from bridge selection, and
+includes undecided charts and closures in partial coverage. It checks the
+Gaussian curvature cuts at both algebraic endpoints and exercises shared
+budget clipping and both installs.
 
 ## Verification and release
 

@@ -44,6 +44,16 @@ export interface symbolicjsInstance extends MathJsInstance {
     target: string,
     options?: import('./real-analysis/evidence.js').AnalysisOptions
   ): import('./real-analysis/critical.js').CriticalPointsResult;
+  monotonicity(
+    expression: MathNode | string,
+    target: string,
+    options?: import('./real-analysis/evidence.js').AnalysisOptions
+  ): import('./real-analysis/intervals.js').MonotonicityResult;
+  convexity(
+    expression: MathNode | string,
+    target: string,
+    options?: import('./real-analysis/evidence.js').AnalysisOptions
+  ): import('./real-analysis/intervals.js').ConvexityResult;
   solveInequality(
     input: MathNode | string,
     target: string,

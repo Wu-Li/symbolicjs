@@ -102,11 +102,11 @@ describe('install groups', () => {
   it('installs critical points without the solver dispatcher or numeric strategy', () => {
     const math = fresh();
     importDependencies(math, analysis.analysisDependencies);
-    for (const name of ['criticalPoints', 'differentiate', 'solveInequality', 'trigonometricSolve']) expect(has(math, name), name).toBe(true);
+    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'differentiate', 'solveInequality', 'trigonometricSolve']) expect(has(math, name), name).toBe(true);
     for (const name of ['solveEquation', 'numericSolve']) expect(has(math, name), name).toBe(false);
     const calculusOnly = fresh();
     importDependencies(calculusOnly, calculus.calculusDependencies);
-    expect(has(calculusOnly, 'criticalPoints')).toBe(false);
+    for (const name of ['criticalPoints', 'monotonicity', 'convexity']) expect(has(calculusOnly, name), name).toBe(false);
   });
 
   it('installs the core group alone', () => {

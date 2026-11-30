@@ -132,7 +132,7 @@ export class AnalysisEvidence {
     return result.kind === 'set' ? result : undefined;
   }
 
-  sign(node: MathNode, relation: 'zero' | 'positive' | 'negative', guards: readonly Condition[]): CompleteSet | undefined {
+  sign(node: MathNode, relation: Relation, guards: readonly Condition[]): CompleteSet | undefined {
     const result = this.comparison(node, relation, this.zero, guards);
     if (!result || result.conditions.some((c) => !guards.some((guard) => conditionKey(c) === conditionKey(guard)))) return;
     return result;
