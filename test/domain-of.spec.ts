@@ -259,3 +259,26 @@ describe('pinned divergence from definedness (principle 4)', () => {
     expect(text('atan2(x, x)')).toBe('(-Infinity, Infinity)');
   });
 });
+
+
+describe('exact integer exponents in domain guards', () => {
+  it('does not project a rounded fractional or cancellation-derived exponent', () => {
+    expect(d('sqrt(4-x^(2+1e-17))')).toMatchObject({kind: 'unsupported', reason: 'unsupported-function'});
+    expect(text('sqrt(4-x^((1e16+1)-1e16))')).toBe('(-Infinity, 4]');
+    expect(text('sqrt(4-(x^((1e16+1)-1e16))^2)')).toBe('[-2, 2]');
+    expect(text('sqrt(4-x^(0.1+0.2-0.3))')).toBe('(-Infinity, Infinity)');
+    expect(text('sqrt(4-x^(0.1+0.2-0.3)) + x/x')).toBe('(-Infinity, 0) ∪ (0, Infinity)');
+    expect(d('sqrt(4-x^9007199254740993)')).toMatchObject({kind: 'limit', limit: 'algebra-degree'});
+    expect(text('sqrt(2-x^2)')).toContain('root(');
+  });
+  it('uses the same exact guard for parsed nodes and shared work retry', () => {
+    const source = 'sqrt(4-x^((1e16+1)-1e16))';
+    const input = math.parse(source);
+    expect(d(input, 'x', {limits: {work: 8}})).toMatchObject({kind: 'limit', limit: 'polynomial-work'});
+    expect(text(input)).toBe(text(source));
+    const big = importsymbolicjs(create(all!, {number: 'BigNumber', precision: 48})) as unknown as Math;
+    expect(big.domainOf(source, 'x')).toMatchObject({kind: 'set'});
+    const result = big.domainOf(source, 'x');
+    if (result.kind === 'set') expect(result.value.toString()).toBe(text(source));
+  });
+});

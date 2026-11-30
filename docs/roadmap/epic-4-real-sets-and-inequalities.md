@@ -567,6 +567,20 @@ requires every E4.4 chain to intersect it).
 Assumption recorded: a MathJS-level override (`math.import({cosh: f}, {override: true})`) that leaves the registry unchanged is not detected; the registry is the declared meaning, the same caller contract as the sign and
 derivative facets.
 
+#### E4.2 exact exponent follow-through
+
+The 0.14.0 cross-check found that polynomial projection could round a power
+exponent after the original domain walk had read it exactly.
+
+- Principles 1, 3, 4, 5. Before a target-dependent guard is sent to the polynomial engine, walk its AST under the same work counter. Read each power exponent exactly under the same literal policy as the original walk. For an exact safe integer rebuild the exponent as that integer before projection. Decline a fractional or undecided exponent before a polynomial projection could turn it into an integer. Leave the original domain obligations intact, including masks in the original exponent subtree, and carry the original guard into diagnostics. Tests pin [−∞,4] with the cancellation-derived exponent one, reject x=2 as an asserted valid point for the fractional guard, and check an exactly canceling decimal exponent zero and an ordinary algebraic sqrt domain.
+- Principles 2, 4, 6, 7, 8. Reuse the public domain sign-chart and option contracts. Charge guard preparation to the same counter and distinguish exhausted work from unsupported polynomial structure. Keep shared E4 inequality, E6 limits/singularities and E7 domain callers consistent. Own only domain.ts, related tests and roadmap/provenance, with focused domain and integration regression and the full gated commit.
+
+**Review disposition (2026-11-30).** Architect E4.2 approved revision
+`b5c429a472c1` with folds for bottom-up normalization, charged exact reads,
+intact original masks, and a separate exact-degree limit. The exponent-one
+fixture gives `(-Infinity, 4]`. The shared inequality reader already requires
+exact integer exponents and retains original masks.
+
 ### E4.3 Polynomial and rational inequalities
 
 **Claim and contract (principles 1, 4, 5, 7).** `solveInequality(input, target, options?)` returns the real points

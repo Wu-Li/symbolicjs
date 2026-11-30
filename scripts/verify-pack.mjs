@@ -362,6 +362,9 @@ try {
     const revived = everything.RealSet.fromJSON(JSON.parse(JSON.stringify(everything.RealSet.interval(0, root))), sets);
     assert.equal(revived.contains(1), true);
     assert.equal(revived.contains(2), false);
+    const exactExponentDomain = sets.domainOf('sqrt(4-x^((1e16+1)-1e16))', 'x');
+    assert.equal(exactExponentDomain.kind, 'set');
+    assert.equal(exactExponentDomain.value.toString(), '(-Infinity, 4]');
     const domain = sets.domainOf('sqrt(4 - x^2)', 'x');
     assert.equal(domain.kind, 'set');
     assert.equal(domain.value.toString(), '[-2, 2]');

@@ -53,6 +53,10 @@ class Decline extends Error {
 }
 const decline = (reason: SetUnsupportedReason, detail: string): never => { throw new Decline(reason, detail); };
 
+class GuardLimit extends Error {
+  constructor(readonly limit: 'polynomial-work' | 'algebra-degree') { super(limit); }
+}
+
 const RELATIONS = new Set(['positive', 'nonnegative', 'negative', 'nonpositive', 'zero', 'nonzero']);
 const OPERATOR_ARITY: Readonly<Record<string, readonly [number, number]>> = Object.freeze({
   add: [1, Infinity], multiply: [1, Infinity], subtract: [2, 2], divide: [2, 2], pow: [2, 2], unaryMinus: [1, 1], unaryPlus: [1, 1]
@@ -145,10 +149,44 @@ interface Reduced {
   readonly free?: SymbolicPredicate;
 }
 
+/**
+ * The general algebra reader can interpret exponent arithmetic in binary64.
+ * Give it an exactly read integer exponent and leave the original source walk
+ * responsible for all domain masks in its base and exponent.
+ */
+function guardPolynomial(expression: MathNode, host: DomainOfHost, counter: CountingWork): MathNode {
+  const charge = (count: number) => { if (!counter.charge(count)) throw new GuardLimit('polynomial-work'); };
+  const visit = (input: MathNode): {node: MathNode; size: number} => {
+    charge(1);
+    if (isOperatorNode(input) && input.fn === 'pow' && input.args.length === 2) {
+      const base = visit(input.args[0]!);
+      const exponent = visit(input.args[1]!);
+      charge(exponent.size);
+      const q = exactRationalValue(exponent.node);
+      if (q?.denominator !== 1n) {
+        return decline('unsupported-function', `the obligation ${expression.toString()} has a noninteger or undecided exponent`);
+      }
+      const maximum = BigInt(Number.MAX_SAFE_INTEGER);
+      if (q.numerator > maximum || q.numerator < -maximum) throw new GuardLimit('algebra-degree');
+      return {node: host.nodes.operator('^', 'pow', [base.node, host.nodes.constant(Number(q.numerator))]),
+        size: 1 + base.size + exponent.size};
+    }
+    let size = 1;
+    const node = input.map((child) => {
+      const mapped = visit(child);
+      size += mapped.size;
+      return mapped.node;
+    });
+    return {node, size};
+  };
+  return visit(expression).node;
+}
+
 /** Reads a target obligation as an integer polynomial (positive scaling only) or a target-free predicate on its constant coefficient. */
 function reduce(predicate: SymbolicPredicate, target: string, host: DomainOfHost, askOptions: object, counter: CountingWork): Reduced | {limit: true} {
   const relation = (predicate as {property: string}).property as Relation;
-  const view = host.algebra.polynomial(predicate.expression, {generators: [target], domain: 'real', mode: 'conditional'});
+  const guard = guardPolynomial(predicate.expression, host, counter);
+  const view = host.algebra.polynomial(guard, {generators: [target], domain: 'real', mode: 'conditional'});
   if (view.kind === 'limit') return {limit: true};
   if (view.kind !== 'view' || !view.view) return decline('unsupported-function', `the obligation ${predicate.expression.toString()} is not a polynomial in ${target}`);
   // Scalar and real-domain facts about symbols are discharged (free symbols denote real scalars); a sign obligation on the target is not.
@@ -247,6 +285,7 @@ function run(expression: unknown, variable: unknown, options: DomainOfOptions, h
       ...(options.diagnostics ? {steps: Object.freeze(steps)} : {})
     });
   } catch (error) {
+    if (error instanceof GuardLimit) return Object.freeze({kind: 'limit', limit: error.limit});
     if (error instanceof Decline) return Object.freeze({kind: 'unsupported', reason: error.reason, detail: error.detail});
     throw error;
   }
