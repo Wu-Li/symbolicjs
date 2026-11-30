@@ -72,12 +72,12 @@ describe('install groups', () => {
   it('installs the calculus group alone, without solvers or algebra operations', () => {
     const math = fresh();
     importDependencies(math, calculus.calculusDependencies);
-    for (const name of ['differentiate', 'symbolic']) expect(has(math, name), name).toBe(true);
+    for (const name of ['differentiate', 'implicitDerivative', 'symbolic']) expect(has(math, name), name).toBe(true);
     for (const name of ['solveEquation', 'expand', 'factor', 'cancel']) expect(has(math, name), name).toBe(false);
     expect(has(math, 'derivative')).toBe(true); // MathJS's own derivative is untouched
     const own = math as never as {derivative(e: string, v: string): {toString(): string}};
     expect(own.derivative('x^2', 'x').toString()).toBe('2 * x');
-    expect(names(calculus.calculusDependencies)).toEqual(['differentiate', 'symbolic', 'EqualityNode'].sort());
+    expect(names(calculus.calculusDependencies)).toEqual(['differentiate', 'implicitDerivative', 'symbolic', 'EqualityNode'].sort());
   });
 
   it('installs the core group alone', () => {

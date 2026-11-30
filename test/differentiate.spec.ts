@@ -322,7 +322,6 @@ describe('failures and effects', () => {
     for (const constant of ['e', 'pi', 'i', 'tau', 'phi', 'Infinity']) expect(() => d('x', constant), constant).toThrow(TypeError);
     expect(() => d('x', [])).toThrow(TypeError);
     expect(() => d('x', [3 as never])).toThrow(TypeError);
-    expect(() => d('x', ['x', 'x'])).toThrow(RangeError);
     expect(() => d('x', ['x'])).not.toThrow();
     expect(() => d({} as never, 'x')).toThrow(TypeError);
     expect(() => d('x', 'x', {conditions: 'some'} as never)).toThrow(TypeError);

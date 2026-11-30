@@ -35,6 +35,10 @@ export type DerivativeResult =
     readonly requirements: readonly SymbolicPredicate[];
     /** One entry per rule family, in the order each family first completes (diagnostics; not budgeted). */
     readonly rules: readonly DerivativeRuleStep[];
+    /** Visited input nodes plus constructed output nodes, so a caller can share one budget across runs. */
+    readonly steps: number;
+    /** Every requirement before the caller's assumptions discharged any (E3.2's openness guard reads these). */
+    readonly hypotheses: readonly SymbolicPredicate[];
   }
   | {readonly kind: 'unsupported'; readonly reason: DifferentiateUnsupportedReason}
   | {readonly kind: 'limit'; readonly limit: DifferentiateLimit};
@@ -320,7 +324,7 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
   try {
     const value = d(node);
     // The original's definedness in the real domain, minus what facets discharge.
-    const defined = host.definedness(node, {domain: 'real', mode: 'conditional', includeLeafDefinedness: false, ...(options.assumptions ? {assumptions: options.assumptions} : {})});
+    const defined = host.definedness(node, {domain: 'real', mode: 'conditional', includeLeafDefinedness: false}); // no assumptions: the `ask` loop below discharges, so `hypotheses` stay complete
     if (defined.truth === 'disproven') return {kind: 'unsupported', reason: 'rule-hypothesis-disproven'};
     const all = new Map(requirements);
     for (const requirement of defined.requirements) {
@@ -333,6 +337,7 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
         isSymbolNode(requirement.expression)) continue;
       all.set(predicateKey(requirement), requirement);
     }
+    const hypotheses = Object.freeze([...all.values()]);
     const kept: SymbolicPredicate[] = [];
     for (const requirement of all.values()) {
       const t = truth(requirement);
@@ -341,7 +346,7 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
       if (requirement.kind !== 'property') return {kind: 'unsupported', reason: 'unrepresentable-requirement'};
       kept.push(requirement);
     }
-    return Object.freeze({kind: 'derivative', value, requirements: Object.freeze(kept), rules: Object.freeze([...seenRules.values()])});
+    return Object.freeze({kind: 'derivative', value, requirements: Object.freeze(kept), rules: Object.freeze([...seenRules.values()]), steps, hypotheses});
   } catch (error) {
     if (error instanceof Stop) return Object.freeze(error.result);
     throw error;

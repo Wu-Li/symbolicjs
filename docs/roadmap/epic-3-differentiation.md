@@ -327,14 +327,157 @@ rule family, first completion order) for diagnostics, and `refine.ts` exports `r
 `positive(e)` is dropped. Both formal-chain-rule mutants (wrong slot pairing, reversed slot order) fail the suite.
 Bundle: `calculus` 145.0 KB (budget 160 KB), `all` 300.1 KB (budget 305 KB).
 
-### E3.2 Higher-order, mixed and implicit derivatives
+### E3.2 Higher-order, mixed and implicit derivatives (revised after reviews 5 and 6)
 
-- `variables` given as an array applies the derivatives in order and merges the
-  conditions. Equal mixed partials are not assumed.
-- `implicitDerivative(F(x, y) = 0, y, x)` gives `-F_x/F_y` with `nonzero(F_y)`.
-  Equation sides are subtracted first.
-- Tests: the second derivative of `x^3`, `d²/dxdy` of `x^2*y^3`, the
-  implicit-circle `dy/dx = -x/y`.
+Review 5 (2026-11-29, draft on `72a6ef1`, symbolicjs `architect`, Claude Code) returned **revise**. This text folds it.
+Two developer decisions are taken conservatively under the standing authorization and recorded for confirmation:
+**D3** `nonzero(F_y)` of an implicit derivative stays in `conditions` in both modes (never `assumed`, because
+"generic" is measured over the plane while the claim concerns the curve `F = 0`, where `F_y` can vanish on the whole
+curve: `x^2 + y^2 = 0`, `(y - x)^2 = 0`), and `zero(F)` is not carried (the value is documented as valid only on
+the curve); **D4** the formal-function contract for higher orders and for the implicit derivative is that every
+unregistered function involved has continuous partials of the needed order (C^k, C¹ for `implicitDerivative`) in a
+neighbourhood of the point, documented in `docs/api.md` and the TSDoc, not a `Condition` (a C^k contract makes the
+slot orders `[1,2]` and `[2,1]` equal in value by Schwarz's theorem; the nodes stay structurally distinct and equality
+is never assumed by the code).
+
+**Scope.** `differentiate` accepts `variables` arrays of any length ≥ 1 and `implicitDerivative(equation, dependent,
+independent, options?)` joins `symbolicjs/calculus`. Vector operations are E3.3.
+
+**Ordered derivatives (principles 1, 3, 4, 5).** `['x','x','y']` differentiates by `x`, `x`, `y` in that order; slot
+order is kept. Order j applies the E3.1a engine to the **untidied value** of order j-1 (a tidied value equals the
+derivative only where `refine`'s conditions hold); the result is tidied once, at the end, by the E3.1b step.
+
+**Claim and guard (replaces the "open neighbourhood" draft).** Write `w₁…w_k` for the variables, `R_j` for the
+requirements of order j **before** the caller's assumptions discharge them (the engine now returns them), and
+`W_j = {w_{j+1}…w_k}`. The k-th value is the k-th ordered derivative at a point `p` where the original is defined,
+every `R_j` holds, and for every `j < k` each requirement in `R_j` that mentions a variable of `W_j` is *stable under
+perturbation of the `W_j` variables near p*. That stability is what the recursion needs: the order-(j+1) derivative is
+taken of a value that equals the true order-j derivative only where `R_j` holds, at points that differ from `p` in the
+later variables only (so a requirement on a symbol never differentiated later is unconstrained: `x^2*z^(1/2)` with
+`['x','x']` succeeds and keeps `z ≥ 0`). The code enforces the stability by a **certificate** for each such
+requirement `R(e)` of order `j < k`:
+ 1. kind `nonnegative`/`nonpositive` is **strengthened** to `positive`/`negative` of the same expression (sound: a
+    stronger hypothesis; the weaker duplicate is dropped), so `x*y^(1/2)` and `x*sqrt(y)` agree with `['x','y']`;
+ 2. kind `positive`, `negative`, `nonzero` or `defined` passes only if differentiating `e` (formal mode, charged to
+    the shared budget) with respect to **each** variable of `W_j` that `e` mentions succeeds, and every requirement of
+    those certificate runs is strict (`positive`, `negative`, `nonzero`) or a `defined(Derivative(...))` of a formal
+    node; the certificate requirements are added to the union. A failure is `unsupported 'non-open-hypothesis'`
+    (new `DifferentiateReason`), so `x + 1/floor(y)` (`floor` has no rule), `x + log(atan2(y,-1))` and `x + f(y)` with
+    a non-differentiable certificate are rejected or certified, never returned with the old condition alone;
+ 3. every other kind that mentions a variable of `W_j` (`zero`, `finite`, `even`, any custom-facet property) is
+    `non-open-hypothesis`.
+**Lemma (what the certificate proves).** The facet contract is extended: at an argument value `a₀` where a call's
+recorded requirements hold, the call is defined and continuously differentiable **jointly in all its arguments** on a
+neighbourhood of `a₀`, its partial formulas hold there, and every requirement expression is continuous in the
+arguments (a custom two-argument facet that is only separately differentiable, such as `u*v/(u^2 + v^2)`, voids the
+lemma; the defaults meet it, the only two-argument facets being `log(u, b)` and `nthRoot(u, k)` with a literal `k`).
+Then, by structural induction over the nodes of `e` (every node that depends on a `W_j` variable is visited by the
+engine in the certificate run of some variable, and nodes that depend on none are constant under perturbation), if the
+certificate succeeds with the strengthened requirements holding at `p`, then `e` is continuous in the `W_j` variables
+near `p`. The contract gives continuity of each node (true for all defaults: `1 - u^2`, `u^2 - 1`, `u`, `cos u`,
+`sin u`, `u - 1` (`acosh`), `b - 1` (the log base), `u + 1`), and operator rules add only rational expressions of the arguments; by structural induction `e` is
+continuous where its requirements hold, those are strict inequalities of continuous functions and so hold on a
+neighbourhood, and `defined(e)` holds there as well. **Certificate requirement filter:** within a certificate run, only
+requirements that mention a `W_j` variable are filtered (kinds `nonnegative`/`nonpositive` strengthened, `positive`,
+`negative`, `nonzero` kept, `defined` allowed only for an unregistered call or a formal `Derivative`, anything else
+`non-open-hypothesis`); requirements that mention none are added to the union unchanged and untested (`z ≥ 0` from a
+`z^(1/2)` subtree is not strengthened), and certificate requirements are not certified again (the induction covers
+them). Fixtures: `x/(sqrt(y) - 1)` with `['x','y']` is certified with `y > 0`; `x + f(y)` pins the exact set. A strict `R(e)` therefore persists on a neighbourhood in the
+`W_j` variables, which is what the recursion needs for several distinct later variables. A custom facet whose
+requirement expressions are not continuous voids the lemma (documented in the facet contract; the guard cannot check
+it). `defined(f(y))` of an unregistered `f` is covered by D4 through the certificate's formal node (certificates always run in
+formal mode: the public operation only ever uses formal mode)
+(`x + f(y)` with `['x','y']` returns `0` with `defined(f(y))` and `defined(Derivative(f(y),[1]))`); `f(x)` with
+`['x','y','x']` returns `0` with `defined(Derivative(f(x),[1,1]))`, since order 3 needs `f′` near `x`.
+Requirements that the assumptions proved before the guard are still subject to it (`y + x^(1/2)` with `['y','x']` under
+`x ≥ 0` is strengthened to `positive(x)`, which is not proven, and is returned as a condition).
+
+**Engine changes (principles 2, 8).** The `derivative` result gains `steps` (visited plus constructed nodes, so the
+call can share one counter) and `hypotheses` (every requirement, before assumption discharge); the `limit` and
+`unsupported` results are unchanged (the E3.1a `toEqual` stays). Budget: one counter for the whole call (remaining
+budget passed as `maximumSteps`), exhaustion at any order or certificate run is `limit differentiate-steps`; the
+per-order `definedness` calls use their own budgets, as in E3.1b. Untidied values share subtrees and per-visit charging
+can grow quickly with the order, so the workload is measured and recorded (steps at orders 2–4 for the acceptance
+fixtures under the default 10,000) before the limit is fixed. Diagnostic rule ids carry the order (`order-2:operator:
+multiply`), in deterministic order; diagnostics on or off change no result.
+
+**Conditions.** The result's conditions are the projection of the union of every order's requirements (strengthened),
+the certificate requirements and the tidy step's conditions, deduplicated by `predicateKey` and with `nonnegative`
+dropped next to the same `positive`; an earlier order's requirement is never lost (`d²/dx² abs(x)` is `0` with the
+conditions of order 1). Acceptance pins the exact sets in both modes. Repeated single calls do not carry the earlier
+call's conditions (documented; the E3.1b "until E3.2" wording is corrected to "use an array").
+
+**Implicit derivative (principles 1, 5, 7).** Input forms: an equation node is detected by `isEqualityNode`
+(including revived nodes); a string with exactly one top-level `=:=` is split by the pure `splitEquation` helper (no
+dependence on the `parseEquation` factory); any other string or node is `F` meaning `F = 0`. An `AssignmentNode`, a
+relational node or a second `=:=` is a `TypeError`/`SyntaxError`, never a silent `unsupported-node`.
+`F = subtract(lhs, rhs)` (all forms give the same `F`, tested). `dependent` and `independent` are distinct nonempty
+free symbols (else `TypeError`). The value is `-F_x/F_y`, differentiating `y` as an independent symbol, with `F_x`
+then `F_y` computed on one shared counter in that order (diagnostic rule ids prefixed `F_x:` and `F_y:`; the E3.1b tidy
+and projection code is reused, not duplicated).
+**Claim (implicit function theorem).** At a point with `F = 0`, `F` continuously differentiable on a neighbourhood in
+`(x, y)` and `F_y ≠ 0`, `y(x)` exists locally, is differentiable and `dy/dx = -F_x/F_y`. The guard applies to every
+requirement of `F_x` and `F_y` with **both** `x` and `y` as later variables, **without certificate runs** (review 6,
+option a): strengthening and the kind filter only (a non-strict kind other than `defined` of an unregistered call that
+mentions `x` or `y` is `non-open-hypothesis`). Both runs succeeded, so every node depending on `x` or `y` has a rule,
+and by the facet contract each is C¹ near its argument value where its strengthened requirements hold; `F` is C¹ near
+the point by composition, and an unregistered `F` is covered by the C¹ contract of D4 (so `f(x, y) =:= 0` reports
+`defined(f(x, y))` and the guard-filtered requirements of the two first partials, with no second-partial node). The
+conditions are that union plus `nonzero(F_y)`. **D3 extended (review 6):** *every* condition of `implicitDerivative`
+stays in `conditions` in both modes and `assumed` is never returned, because the curve has measure zero in the plane
+(`y - x + sign(y - x) =:= 0` has the line `y = x` as its zero set, `F_x = -1`, `F_y = 1`, and the `sign` facet's
+`nonzero(y - x)` excludes the whole curve, where `F` is discontinuous: a generic projection would hide that). The value
+is `-F_x/F_y`, the slope of the level set through the point, and equals `dy/dx` of the caller's curve only where `F = 0`;
+the code never checks that a point lies on the curve. A `nonzero(F_y)` that is identically zero (`F` has no `y`) is
+`rule-hypothesis-disproven`.
+
+**Packaging.** `src/calculus/implicit.ts` (`createImplicitDerivative`, reusing `DifferentiateOptions`,
+`DifferentiateResult` and `DifferentiateReason`, so `public-api.json` is unchanged), `calculus/implicit.js` added
+to `CALCULUS_MODULES` in `scripts/verify-bundle.mjs`, the calculus row re-baselined to its measurement plus about 10%
+and `all` raised only by the measured delta, `scripts/verify-pack.mjs` calls `implicitDerivative`, the factory-group
+test asserts `['differentiate','implicitDerivative','symbolic','EqualityNode']`, `test/public-api.types.ts` checks the
+new reason, `docs/api.md` (the E3.1b `RangeError` paragraph is replaced and the higher-order formal contract added),
+CHANGELOG (`non-open-hypothesis` can break exhaustive switches), the `src/entries/calculus.ts` comment and a
+`module-map.json` row.
+
+**Acceptance (independent oracles).**
+1. Known answers, with exact condition sets in `generic` and `all` modes (never structural forms of refined values;
+   polynomial and rational results are compared by the E2 exact equivalence, others numerically): `d²/dx² x^3`,
+   `d²/dxdy x^2*y^3` for `['x','y']` and `['y','x']`, `d³/dx³ sin(x)`, `d²/dx² (1/x)`, `d²/dx² abs(x)` (value 0 and the
+   conditions of order 1 retained), `d²/dx² tan(x)`, `['x','x','x']` on `x^2`.
+2. Ordered formal partials: `[1,2]` vs `[2,1]` structurally distinct, `[1,1]`, a third order, `f(x, x*y)` first order
+   `unsupported-node`.
+3. Independent numeric oracle: nested Richardson differences of random compositions (fixed seed) where all conditions
+   hold at every stencil node, with the invariant that every earlier order's value evaluates real and finite over the
+   next order's whole stencil; the E3.1b instantiated chain-rule oracle for second derivatives of `f(x^2, y)`;
+   `sin(x*y)*exp(x)` agrees numerically in both orders; the non-symmetric classic `x*y*(x^2 - y^2)/(x^2 + y^2)` excludes
+   the origin (`assumed` in generic mode).
+4. Hand-written boundary cases: rejected or certified `x + 1/floor(y)` (`['x','y']`), `x + log(atan2(y,-1))`;
+   `x + f(y)` and `f(x)` with `['x','y','x']` return the conditions above; `x^2*z^(1/2)` with `['x','x']` succeeds and keeps
+   `z ≥ 0`; `y + x^(1/2)` with `['y','x']` under `x ≥ 0`; parity of `x*sqrt(y)` and `x*y^(1/2)`; `x + y^(1/2)` in both
+   variable orders. **Mutation check by hand once:** disabling the certificate fails the suite.
+5. Budget: shared across orders and certificate runs (a budget that covers order 1 but not order 2 is a `limit`), an
+   equal retry, diagnostics on/off identical, and the measured step counts recorded.
+6. Representation (principle 3): a renamed variable renames the result, parsed/built/revived inputs agree, the two
+   formal slot orders are never merged by the code.
+7. Implicit: the circle `x^2 + y^2 =:= 1` gives `-x/y` with `nonzero(2*y)`-class condition in `conditions` in both
+   modes (D3); `x^2 + y^2 =:= 0` and `(y - x)^2 =:= 0` keep it in `conditions`; `y^2 =:= x`; `x^2 + y^2 =:= r^2`; the
+   vertical tangent at (1, 0) fails a returned condition; `F` without `y` is `rule-hypothesis-disproven`; `F → -F`, swapped
+   sides and consistent renaming; equation as string, `EqualityNode`, expression, parsed, built and revived; an
+   unregistered `f(x, y) =:= 0` under D4; a budget that covers `F_x` but not `F_y` returns a `limit`; invalid
+   inputs (`TypeError`, `SyntaxError`). Independent oracle: for fixed `x`, Newton-solve `y` on the curve (fixed seeds),
+   difference `y(x ± h)`, compare with `-F_x/F_y`.
+8. Targeted: `test/differentiate.spec.ts`, `test/differentiate-higher.spec.ts`, `test/implicit-derivative.spec.ts`,
+   `test/derivative.spec.ts`, `test/factory-groups.spec.ts`, `test/public-api.types.ts` through `npm run typecheck`,
+   `npm run build`, `npm run test:bundle`, `npm run test:pack`, then the full gate.
+
+**Implementation notes (E3.2).** Done as specified with D3 and D4 (option a for the implicit guard). The engine's
+`derivative` result gained `steps` and `hypotheses`, and the engine now calls `definedness` without the caller's
+assumptions (the `ask` loop discharges them), so `hypotheses` are complete. Certificates always run in formal mode. A
+measured workload (steps to reach orders 1 to 4, with the default budget 10,000): `sin(x)*x^2` 15, 50, 120, 243;
+`exp(x)*sin(x)/(1 + x^2)` 32, 139, 520, 2,168 (about 4x per order: order 5 of that fixture exceeds the default);
+`x/(sqrt(y) - 1)` 17, 32, 35, 38. Hand mutations (certificate disabled; `nonnegative` strengthening disabled) each fail
+the suite. Bundle: `calculus` 149.5 KB (budget 160 KB), `all` 303.3 KB (budget 308 KB).
 
 ### E3.3 Vector calculus
 
@@ -357,8 +500,8 @@ Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value an
 
 ## Risks
 
-- **Expression swell in higher derivatives.** Tidy after each order and budget the
-  node count.
+- **Expression swell in higher derivatives.** Tidy once at the end (a tidied intermediate equals the derivative only under `refine`'s conditions) and budget the
+  node count, with the measured workload recorded in E3.2.
 - **Formal derivative evaluation.** Preserve slot order through substitution and printing/parsing. Evaluation of formal `Derivative` has no numerical implementation.
 - **Condition explosion** (every quotient adds `nonzero`). Normalize the conditions
   through the kernel.
@@ -370,6 +513,8 @@ Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value an
 | 2026-11-29 | E3.1a plan (working tree on `6195fa0`), review 1 | symbolicjs `architect`, Claude Code | revise (changes 1–11; one short pass) | folded: pole and defined requirements, zero-partial requirements, exponent classification, disproven rules, built-in vs user-defined, per-slot facets, asec/acsc, real-domain definedness, three-outcome oracle, binding text |
 | 2026-11-29 | E3.1a second pass | symbolicjs `architect`, Claude Code | revise (items 1–3, minor 4–7; no further pass once folded) | folded: facet calls independent of the variable, log/log2/log1p/nthRoot facet requirements, decision 2 rows, `unrepresentable-requirement` |
 | 2026-11-29 | E3.1b draft (working tree on `807a779`), review 3 | symbolicjs `architect`, Claude Code | revise (changes 1–10; one short second pass) | folded in the revised E3.1b; D1 (one dependent slot) and D2 (no core registry entry) are conservative deviations awaiting developer confirmation |
+| 2026-11-29 | E3.2 draft (working tree on `72a6ef1`), review 5 | symbolicjs `architect`, Claude Code | revise (items 1–6, one short second pass) | folded in the revised E3.2; D3 (`nonzero(F_y)` stays in `conditions`) and D4 (C^k contract for unknown functions) are conservative decisions awaiting developer confirmation |
+| 2026-11-29 | E3.2 revised, review 6 (second pass) | symbolicjs `architect`, Claude Code | proceed (six text changes, no further pass) | folded: facet contract and lemma, certificate requirement filter, implicit option (a), D3 extended to every implicit condition, decision 7 amended, `public-api.json` wording; certificates run in formal mode because the public operation only uses formal mode |
 | 2026-11-29 | E3.1b revised, review 4 (second pass) | symbolicjs `architect`, Claude Code | revise (three text changes, no further pass); D1 and D2 accepted as sound | folded: zero-nonzero contradiction, resolved/nested `Derivative`, binding text consistency |
 
 ## Review decisions (binding)
@@ -442,7 +587,8 @@ Apply [principles 1, 3, 4 and 5](../computational-principles.md) to the value an
    `TypeError`. A 2-D scalar curl is optional. No general exterior derivative.
 7. **`implicitDerivative`.**
    - The conditions are the union of the conditions of `F_x` and `F_y`, plus
-     `nonzero(F_y)` (which goes to `assumed` in generic mode).
+     `nonzero(F_y)` (superseded by E3.2 D3, pending the developer's confirmation: every condition stays in `conditions`
+     in both modes, and the union is of the guarded requirements of `F_x` and `F_y`).
    - Valid only at points on `F = 0`, which is documented.
 
 **Minor:**

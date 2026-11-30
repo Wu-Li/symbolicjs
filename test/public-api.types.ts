@@ -1,4 +1,5 @@
 import {all, create} from 'mathjs';
+import type {DifferentiateReason, DifferentiateResult} from '../src/index.js';
 import {
   EQUALITY_NODE_NAME,
   EQUALITY_OPERATOR,
@@ -183,3 +184,15 @@ void math.symbolic.verifySubstitution(math.parse('x'), math.parse('1'), 'x', mat
   definedness,
   requirements: [symbolicPredicate]
 });
+
+// E3.2: the exhaustive reason switch (a new member is a type error here, as the CHANGELOG warns).
+const reasonLabel = (reason: DifferentiateReason): string => {
+  switch (reason) {
+    case 'no-derivative-rule': case 'unsupported-node': case 'complex-domain':
+    case 'rule-hypothesis-disproven': case 'unrepresentable-requirement': case 'non-open-hypothesis':
+      return reason;
+  }
+};
+const differentiated: DifferentiateResult = {kind: 'unsupported', reason: 'non-open-hypothesis'};
+void reasonLabel;
+void differentiated;

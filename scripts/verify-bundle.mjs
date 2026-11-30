@@ -21,7 +21,7 @@ const SOLVER_MODULES = {
 };
 const BASE_MODULES = ['kernel.js', 'solve.js', 'solve-all.js', 'parametric.js'];
 const ALGEBRA_OPERATION_MODULES = ['algebra/operations.js', 'algebra/factor-rational.js', 'algebra/modular.js', 'algebra/multivariate.js'];
-const CALCULUS_MODULES = ['calculus/derivative.js', 'calculus/differentiate.js'];
+const CALCULUS_MODULES = ['calculus/derivative.js', 'calculus/differentiate.js', 'calculus/implicit.js'];
 const allSolvers = Object.values(SOLVER_MODULES).flat();
 const except = (...keep) => Object.entries(SOLVER_MODULES)
   .filter(([name]) => !keep.includes(name)).flatMap(([, modules]) => modules);
@@ -90,7 +90,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 305_000
+    budget: 308_000
   },
   {
     name: 'main entry, one helper',

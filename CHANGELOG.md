@@ -9,8 +9,15 @@
   `assumed` and `excluded` is never present. A user-defined function becomes the formal, slot-indexed
   `Derivative(f(u), [slot])` node (chain rule; only one argument may depend on the variable, otherwise
   `unsupported-node`), a derivative conditional on that partial existing. `ExpressionLimitKind` gains
-  `differentiate-steps`, which can break exhaustive switches over it. Arrays of two or more variables are a
-  `RangeError` until E3.2. See `docs/api.md`, *Calculus: differentiation*.
+  `differentiate-steps`, which can break exhaustive switches over it. See `docs/api.md`, *Calculus: differentiation*.
+
+- `differentiate` accepts a `variables` array of any length ≥ 1 (ordered, mixed and higher-order derivatives of
+  the untidied value of the previous order, one shared step budget), and the calculus group gains
+  `implicitDerivative(equation, dependent, independent, options?)` (`-F_x/F_y`, every condition in
+  `conditions` in both modes). An earlier order's requirement that mentions a later variable must be stable under
+  perturbation of it: `nonnegative`/`nonpositive` are strengthened to `positive`/`negative`, and an expression that
+  cannot be certified as differentiable is `unsupported` with the new reason `non-open-hypothesis`
+  (`DifferentiateReason` gained it, which can break exhaustive switches).
 
 ## 0.9.0 - 2026-11-29
 

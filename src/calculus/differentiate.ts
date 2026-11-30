@@ -18,14 +18,15 @@ import type {RefineHost} from '../core/refine.js';
 import {isGenericCondition} from '../solve/conditions.js';
 import type {Condition, ConditionsMode, SolveAssumption} from '../solve-types.js';
 import {DEFAULT_DIFFERENTIATE_STEPS, differentiateNode} from './derivative.js';
-import type {DerivativeHost} from './derivative.js';
+import type {DerivativeHost, DerivativeRuleStep} from './derivative.js';
 
 export type DifferentiateReason =
   | 'no-derivative-rule'
   | 'unsupported-node'
   | 'complex-domain'
   | 'rule-hypothesis-disproven'
-  | 'unrepresentable-requirement';
+  | 'unrepresentable-requirement'
+  | 'non-open-hypothesis';
 export type DifferentiateResult = ExpressionResult<DifferentiateReason>;
 
 /** The budgets a caller can raise; each one is its own `ExpressionLimitKind`. */
@@ -53,9 +54,9 @@ export const DIFFERENTIATE_LIMIT_DEFAULTS: Required<DifferentiateLimits> = Objec
 /** The symbolic services the operation uses (a `SymbolicContext` satisfies this). */
 export type DifferentiateHost = DerivativeHost & RefineHost;
 
-const unsupported = (reason: DifferentiateReason): DifferentiateResult => Object.freeze({kind: 'unsupported', reason});
+export const unsupported = (reason: DifferentiateReason): DifferentiateResult => Object.freeze({kind: 'unsupported', reason});
 
-function validate(options: DifferentiateOptions): Required<DifferentiateLimits> {
+export function validate(options: DifferentiateOptions): Required<DifferentiateLimits> {
   if (options.conditions !== undefined && options.conditions !== 'generic' && options.conditions !== 'all') {
     throw new TypeError('conditions must be "generic" or "all"');
   }
@@ -70,18 +71,19 @@ function validate(options: DifferentiateOptions): Required<DifferentiateLimits> 
   return limits;
 }
 
-function variableOf(input: unknown, host: DifferentiateHost): string {
-  let name = input;
-  if (Array.isArray(input)) {
-    if (input.length === 0) throw new TypeError('variables must not be empty');
-    if (input.some((entry) => typeof entry !== 'string')) throw new TypeError('variables must be strings');
-    if (input.length > 1) throw new RangeError('Higher-order and mixed derivatives are not available yet (E3.2)');
-    name = input[0];
-  }
-  if (typeof name !== 'string' || name.trim() === '') throw new TypeError('variable must be a nonempty string');
-  const free = discoverFreeSymbols(host.nodes.symbol(name), (n) => host.math.has(n));
-  if (!free.includes(name)) throw new TypeError(`"${name}" is a constant of this instance, not a variable`);
-  return name;
+/** A validated variable name: a nonempty string that this instance treats as a free symbol. */
+export function variableName(input: unknown, host: DifferentiateHost): string {
+  if (typeof input !== 'string' || input.trim() === '') throw new TypeError('variable must be a nonempty string');
+  const free = discoverFreeSymbols(host.nodes.symbol(input), (n) => host.math.has(n));
+  if (!free.includes(input)) throw new TypeError(`"${input}" is a constant of this instance, not a variable`);
+  return input;
+}
+
+function variablesOf(input: unknown, host: DifferentiateHost): string[] {
+  if (!Array.isArray(input)) return [variableName(input, host)];
+  if (input.length === 0) throw new TypeError('variables must not be empty');
+  if (input.some((entry) => typeof entry !== 'string')) throw new TypeError('variables must be strings');
+  return input.map((entry) => variableName(entry, host));
 }
 
 /** Whether a `nonzero` condition's exact rational view is identically zero (it can never hold). */
@@ -100,37 +102,140 @@ function identicallyZero(condition: Condition, host: DifferentiateHost): boolean
   }
 }
 
-function run(expression: MathNode | string, variableInput: unknown, options: DifferentiateOptions, host: DifferentiateHost): DifferentiateResult {
-  const limits = validate(options);
-  const variable = variableOf(variableInput, host);
-  const node = typeof expression === 'string' ? host.nodes.parse(expression) : expression;
-  if (!node?.isNode) throw new TypeError('differentiate expects a MathJS node or expression string');
-  if (options.domain === 'complex') return unsupported('complex-domain');
-  const assumptions = resolveAssumptions(options.assumptions, host);
-  const askOptions = {domain: 'real', mode: 'conditional', ...(assumptions ? {assumptions} : {})};
+/** Everything one call shares: validated options, the caller's assumptions and the budget counter. */
+export interface Context {
+  readonly host: DifferentiateHost;
+  readonly options: DifferentiateOptions;
+  readonly limits: Required<DifferentiateLimits>;
+  readonly assumptions: AssumptionSet | undefined;
+  readonly askOptions: object;
+  used: number;
+}
 
-  const result = differentiateNode(node, variable, host, {
+export function createContext(options: DifferentiateOptions, host: DifferentiateHost): Context {
+  const limits = validate(options);
+  const assumptions = resolveAssumptions(options.assumptions, host);
+  return {host, options, limits, assumptions, askOptions: {domain: 'real', mode: 'conditional', ...(assumptions ? {assumptions} : {})}, used: 0};
+}
+
+export type Failure = Extract<DifferentiateResult, {kind: 'unsupported' | 'limit'}>;
+export const isFailure = (value: unknown): value is Failure =>
+  typeof value === 'object' && value !== null && ((value as {kind?: string}).kind === 'unsupported' || (value as {kind?: string}).kind === 'limit');
+
+export interface Derived {
+  readonly value: MathNode;
+  readonly requirements: readonly SymbolicPredicate[];
+  readonly hypotheses: readonly SymbolicPredicate[];
+  readonly rules: readonly DerivativeRuleStep[];
+}
+
+/** One engine run on the shared budget. */
+export function runEngine(node: MathNode, variable: string, context: Context): Derived | Failure {
+  const result = differentiateNode(node, variable, context.host, {
     domain: 'real',
-    ...(assumptions ? {assumptions} : {}),
-    maximumSteps: limits.differentiateSteps,
+    ...(context.assumptions ? {assumptions: context.assumptions} : {}),
+    maximumSteps: Math.max(0, context.limits.differentiateSteps - context.used),
     unknownFunctions: 'formal'
   });
   if (result.kind === 'limit') return Object.freeze({kind: 'limit', limit: 'differentiate-steps'});
-  if (result.kind === 'unsupported') {
-    return unsupported(result.reason === 'unknown-function' ? 'unsupported-node' : result.reason);
+  if (result.kind === 'unsupported') return unsupported(result.reason === 'unknown-function' ? 'unsupported-node' : result.reason) as Failure;
+  context.used += result.steps;
+  return result;
+}
+
+const nonOpen = (): Failure => unsupported('non-open-hypothesis') as Failure;
+
+function formalOrUnregistered(expression: MathNode, host: DifferentiateHost): boolean {
+  let current = expression;
+  while (current.type === 'ParenthesisNode') current = (current as unknown as {content: MathNode}).content;
+  const fn = (current as unknown as {fn?: MathNode}).fn;
+  if (current.type !== 'FunctionNode' || !fn || fn.type !== 'SymbolNode') return false;
+  const name = (fn as unknown as {name: string}).name;
+  return name === 'Derivative' || (host.registry.getFunction(name) === undefined && !host.math.has(name));
+}
+
+/**
+ * E3.2 openness guard (docs/roadmap/epic-3-differentiation.md). A requirement of an earlier order that mentions a
+ * variable of `later` must be stable under perturbation of those variables: `nonnegative`/`nonpositive` are
+ * strengthened to `positive`/`negative`; strict kinds and `defined` of an unregistered or formal call pass; anything
+ * else is `non-open-hypothesis`. With `certify`, each such requirement's expression is also differentiated (formal
+ * mode, on the shared budget) with respect to every later variable it mentions, and the certificate's own
+ * requirements are filtered the same way (without a further certificate) and added.
+ */
+export function guard(
+  hypotheses: readonly SymbolicPredicate[], later: readonly string[], certify: boolean, context: Context,
+  into: Map<string, SymbolicPredicate>
+): Failure | null {
+  const {host} = context;
+  const put = (predicate: SymbolicPredicate) => { into.set(predicateKey(predicate), predicate); };
+  for (const hypothesis of hypotheses) {
+    let symbols: readonly string[];
+    try { symbols = discoverFreeSymbols(hypothesis.expression, (n) => host.math.has(n)); } catch { symbols = []; }
+    const mention = later.filter((name) => symbols.includes(name));
+    if (mention.length === 0) { put(hypothesis); continue; }
+    if (hypothesis.kind !== 'property') return nonOpen();
+    let strict: SymbolicPredicate = hypothesis;
+    switch (hypothesis.property) {
+      case 'nonnegative': strict = host.predicates.positive(hypothesis.expression); break;
+      case 'nonpositive': strict = host.predicates.negative(hypothesis.expression); break;
+      case 'positive': case 'negative': case 'nonzero': break;
+      case 'defined': if (!formalOrUnregistered(hypothesis.expression, host)) return nonOpen(); break;
+      default: return nonOpen();
+    }
+    put(strict);
+    if (!certify) continue;
+    for (const name of mention) {
+      const certificate = runEngine(hypothesis.expression, name, context);
+      if (isFailure(certificate)) return certificate.kind === 'limit' ? certificate : nonOpen();
+      const failure = guard(certificate.hypotheses, later, false, context, into);
+      if (failure) return failure;
+    }
   }
+  return null;
+}
 
-  const steps: ExpressionStep[] = options.diagnostics
-    ? result.rules.map((rule) => Object.freeze({rule: `differentiate:${rule.rule}`, before: rule.before, after: rule.after}))
-    : [];
+export interface Chain {
+  readonly value: MathNode;
+  readonly union: Map<string, SymbolicPredicate>;
+  readonly steps: ExpressionStep[];
+}
 
-  // Tidy: the engine's requirements are proven in the value's own context; refine's conditions join them.
-  let value = result.value;
-  const predicates = new Map<string, SymbolicPredicate>();
-  for (const requirement of result.requirements) predicates.set(predicateKey(requirement), requirement);
+/** The ordered derivatives of `node` by `variables`, each of the untidied value of the previous order. */
+export function derivativeChain(node: MathNode, variables: readonly string[], context: Context): Chain | Failure {
+  const union = new Map<string, SymbolicPredicate>();
+  const steps: ExpressionStep[] = [];
+  let current = node;
+  for (let order = 0; order < variables.length; order += 1) {
+    const derived = runEngine(current, variables[order]!, context);
+    if (isFailure(derived)) return derived;
+    if (context.options.diagnostics) {
+      const prefix = variables.length > 1 ? `order-${order + 1}:` : '';
+      for (const rule of derived.rules) steps.push(Object.freeze({rule: `differentiate:${prefix}${rule.rule}`, before: rule.before, after: rule.after}));
+    }
+    if (order < variables.length - 1) {
+      const failure = guard(derived.hypotheses, variables.slice(order + 1), true, context, union);
+      if (failure) return failure;
+    } else {
+      for (const requirement of derived.requirements) union.set(predicateKey(requirement), requirement);
+    }
+    current = derived.value;
+  }
+  return Object.freeze({value: current, union, steps});
+}
+
+/**
+ * Tidies `value` by `refine` under the requirements, maps the union of requirements and refine's conditions to
+ * conditions and places them: `'generic'` follows the `conditions` option, `'conditions'` never moves any to `assumed`.
+ */
+export function finishResult(
+  value: MathNode, union: Map<string, SymbolicPredicate>, steps: ExpressionStep[], context: Context,
+  placement: 'projected' | 'conditions'
+): DifferentiateResult {
+  const {host, options, limits, assumptions, askOptions} = context;
+  const predicates = new Map(union);
   // A requirement the assumption set cannot hold (or that conflicts with the caller's) is simply not assumed.
   let tidyAssumptions: AssumptionSet | undefined = assumptions ?? host.assumptions();
-  for (const predicate of result.requirements) {
+  for (const predicate of predicates.values()) {
     if (predicate.kind !== 'property') continue;
     try { tidyAssumptions = tidyAssumptions.with(predicate, 'proven'); } catch { /* not assumed */ }
   }
@@ -142,8 +247,7 @@ function run(expression: MathNode | string, variableInput: unknown, options: Dif
     ...(tidyAssumptions ? {assumptions: tidyAssumptions} : {})
   }, host);
   if (tidy.kind === 'expression') {
-    const tidied = tidy.value;
-    value = tidied;
+    value = tidy.value;
     for (const condition of tidy.conditions) {
       const predicate = conditionToPredicate(host.predicates, condition);
       predicates.set(predicateKey(predicate), predicate);
@@ -176,7 +280,7 @@ function run(expression: MathNode | string, variableInput: unknown, options: Dif
     }
   }
   const list = [...kept.values()];
-  const generic = (options.conditions ?? 'generic') === 'generic';
+  const generic = placement === 'projected' && (options.conditions ?? 'generic') === 'generic';
   const assumed = generic ? list.filter((condition) => isGenericCondition(condition, {symbolic: {algebra: host.algebra}} as never)) : [];
   const conditions = list.filter((condition) => !assumed.includes(condition));
   return Object.freeze({
@@ -188,9 +292,20 @@ function run(expression: MathNode | string, variableInput: unknown, options: Dif
   });
 }
 
-/** `math.differentiate(expression, variable | [variable], options?)`. */
+function run(expression: MathNode | string, variablesInput: unknown, options: DifferentiateOptions, host: DifferentiateHost): DifferentiateResult {
+  const context = createContext(options, host);
+  const variables = variablesOf(variablesInput, host);
+  const node = typeof expression === 'string' ? host.nodes.parse(expression) : expression;
+  if (!node?.isNode) throw new TypeError('differentiate expects a MathJS node or expression string');
+  if (options.domain === 'complex') return unsupported('complex-domain');
+  const chain = derivativeChain(node, variables, context);
+  if (isFailure(chain)) return chain;
+  return finishResult(chain.value, chain.union, chain.steps, context, 'projected');
+}
+
+/** `math.differentiate(expression, variable | [variable, ...], options?)`. */
 export const createDifferentiate = customFactory('differentiate', ['symbolic'], (dependencies) => {
   const host = (dependencies as {symbolic: DifferentiateHost}).symbolic;
-  return (expression: MathNode | string, variable: string | readonly string[], options: DifferentiateOptions = {}): DifferentiateResult =>
-    run(expression, variable, options, host);
+  return (expression: MathNode | string, variables: string | readonly string[], options: DifferentiateOptions = {}): DifferentiateResult =>
+    run(expression, variables, options, host);
 });

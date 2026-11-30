@@ -470,12 +470,22 @@ reported in `assumed`; sign, `positive` and `defined` conditions stay in `condit
 (one step per rule family, then `refine`'s steps) and `limits`.
 
 The variable must be a free symbol: constants such as `e`, `pi`, `i` and `tau` are a `TypeError`, as are an empty
-array or non-string entries; an array of two or more variables is a `RangeError` until higher-order and mixed
-derivatives (E3.2). Differentiating twice by repeated calls does not carry the first call's conditions.
+array or non-string entries. A `variables` array of any length applies the derivatives in order (`['x', 'x', 'y']` is
+`x`, then `x`, then `y`), each to the untidied value of the previous order, with one shared step budget; the result is
+tidied once at the end and its conditions are those of every order (an earlier order's condition is never lost, so
+`d²/dx² abs(x)` keeps `x ≠ 0`). Repeated single calls do not carry the first call's conditions; use an array.
+
+**Higher orders and the openness guard.** A requirement of an earlier order that mentions a later variable must be
+stable under perturbation of that variable. `nonnegative`/`nonpositive` conditions are strengthened to `positive`/
+`negative` (so `y + x^(1/2)` with `['y', 'x']` returns `x > 0`, even under the assumption `x ≥ 0`); `positive`,
+`negative`, `nonzero` and `defined` conditions pass only when the expression is certified differentiable in that
+variable (the certificate's own requirements are added); anything else, or an expression with no derivative rule
+(`x + 1/floor(y)` with `['x', 'y']`), is `unsupported` with reason `non-open-hypothesis`. Requirements on symbols that
+are never differentiated later are unconstrained (`x^2*z^(1/2)` with `['x', 'x']` keeps `z ≥ 0`).
 
 Reasons: `no-derivative-rule` (a resolved function without a derivative rule, such as `floor`, `mod`, `max`),
 `unsupported-node` (matrices, relations, a malformed `Derivative`, or a user function with two or more arguments
-depending on the variable), `complex-domain`, `rule-hypothesis-disproven` (a requirement, or the original's
+depending on the variable), `non-open-hypothesis` (see above), `complex-domain`, `rule-hypothesis-disproven` (a requirement, or the original's
 definedness, is disproven, so no formula is returned; `abs(x - x)`, `(-2)^x`) and `unrepresentable-requirement`.
 
 | Limit key | Default | `limit` kind |
@@ -490,7 +500,19 @@ definedness, is disproven, so no formula is returned; `abs(x - x)`, `(-2)^x`) an
 is not evaluable. The arguments stay free, so substituting into it is sound, and slot order is kept (equal mixed
 partials are not assumed). **Contract:** the value is the derivative *provided that partial of `f` exists* at the
 point; this is not a `Condition`. It holds only when one argument depends on the variable, so `f(x, x)` is
-`unsupported`. Each created node adds `defined(Derivative(...))`.
+`unsupported`. Each created node adds `defined(Derivative(...))`. For higher orders and for `implicitDerivative` the
+contract is that every unregistered function has continuous partials of the needed order (C^k; C¹ for the implicit
+derivative) near the point; the code still never assumes equal mixed partials, so `[1, 2]` and `[2, 1]` stay distinct
+nodes.
+
+**`implicitDerivative(equation, dependent, independent, options?)`** returns `-F_x/F_y` for `F = lhs - rhs`, taking
+`dependent` as an independent symbol. The equation is an `EqualityNode`, a string with one `=:=`, or an expression
+meaning `F = 0`; a relational node or an assignment is an error (`TypeError`, `SyntaxError`). It is the slope of the
+level set of `F` through the point and equals `dy/dx` of the curve only where `F = 0` (the code does not check that a
+point lies on the curve); it requires `F` continuously differentiable near the point and `F_y ≠ 0` (implicit function
+theorem). **Every** condition, including `nonzero(F_y)`, stays in `conditions` in both modes and `assumed` is never
+returned, because the curve has measure zero in the plane (`x^2 + y^2 =:= 0` and `(y - x)^2 =:= 0` have `F_y = 0` on
+the whole curve). An `F` without the dependent variable is `rule-hypothesis-disproven`.
 
 ## Bounded numeric fallback
 

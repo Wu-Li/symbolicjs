@@ -238,6 +238,10 @@ try {
     assert.equal(derivative.kind, 'expression');
     assert.equal(derivative.value.toString(), '3 * x ^ 2');
     assert.equal(calculus.differentiate('f(x)', 'x').value.toString(), 'Derivative(f(x), [1])');
+    const circle = calculus.implicitDerivative('x^2 + y^2 =:= 1', 'y', 'x');
+    assert.equal(circle.kind, 'expression');
+    assert.equal(circle.assumed, undefined);
+    assert.equal(calculus.differentiate('x^3', ['x', 'x']).kind, 'expression');
     assert.equal('solveEquation' in calculus, false);
     assert.equal(everything.importDependencies, importDependencies);
     assert.equal(Object.keys(everything.all).length, everything.symbolicjsFactories.length);

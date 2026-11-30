@@ -15,6 +15,7 @@
     {"path":"src/algebra/modular.ts","currentRole":"factorization of polynomials over prime fields and prime selection for lifting","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/derivative.ts","currentRole":"first-order derivative engine with requirements and formal Derivative nodes","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/differentiate.ts","currentRole":"public differentiate: tidy by refine, condition mapping and generic/all placement","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
+    {"path":"src/calculus/implicit.ts","currentRole":"public implicitDerivative: -F_x/F_y under the implicit function theorem hypotheses","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/dependencies/calculus.ts","currentRole":"calculus differentiation dependency collection","targetLayer":"integration.install","migrationChapter":14,"action":"new"},
     {"path":"src/entries/calculus.ts","currentRole":"symbolicjs/calculus subpath entry","targetLayer":"public-api","migrationChapter":14,"action":"new"},
     {"path":"src/algebra/multivariate.ts","currentRole":"exact multivariate gcd by the recursive primitive pseudo-remainder sequence","targetLayer":"algebra.polynomial","migrationChapter":14,"action":"new"},
