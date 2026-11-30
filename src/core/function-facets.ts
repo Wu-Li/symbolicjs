@@ -96,3 +96,10 @@ export const BEHAVIOUR_ONLY_FUNCTIONS: readonly {readonly name: string; readonly
     Object.freeze({name: 'round', maximumArguments: 2}),
     Object.freeze({name: 'mod', maximumArguments: 2})
   ]);
+
+export const DEFAULT_SERIES_MODELS = Object.freeze({
+  exp: 'exp', sin: 'sin', cos: 'cos', tan: 'tan', log: 'log',
+  sqrt: 'sqrt', nthRoot: 'nthRoot', atan: 'atan', asin: 'asin',
+  sinh: 'sinh', cosh: 'cosh', tanh: 'tanh', abs: 'abs'
+} as const);
+export type SeriesModel = keyof typeof DEFAULT_SERIES_MODELS;

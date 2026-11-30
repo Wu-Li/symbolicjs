@@ -2,8 +2,8 @@ import {DEFAULT_DERIVATIVE_FACETS, DERIVATIVE_ONLY_FUNCTIONS} from './derivative
 import type {DerivativeFacet} from './derivative-facets.js';
 import {DEFAULT_DOMAIN_FACETS, DOMAIN_ARITY} from './domain-facets.js';
 import type {DomainFacet} from './domain-facets.js';
-import {BEHAVIOUR_ONLY_FUNCTIONS, DEFAULT_FUNCTION_FACETS} from './function-facets.js';
-import type {Continuity, MonotonicityFacet, RangeFacetValue} from './function-facets.js';
+import {BEHAVIOUR_ONLY_FUNCTIONS, DEFAULT_FUNCTION_FACETS, DEFAULT_SERIES_MODELS} from './function-facets.js';
+import type {Continuity, MonotonicityFacet, RangeFacetValue, SeriesModel} from './function-facets.js';
 import {DEFAULT_SIGN_FACETS, SIGN_ONLY_FUNCTIONS} from './sign-facets.js';
 import type {SignFacet} from './sign.js';
 export type SymbolicOperatorProperty =
@@ -69,6 +69,8 @@ export interface FunctionSemantics {
   readonly derivative?: DerivativeFacet;
   /** Experimental: where a call is defined over the reals (see `src/core/domain-facets.ts`). */
   readonly domain?: DomainFacet;
+  /** Experimental: certificate model for local series. */
+  readonly series?: SeriesModel;
 }
 
 /** Built-in circular-function facts, installed in every default registry. */
@@ -197,6 +199,9 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
   if (value.domain !== undefined && typeof value.domain !== 'function') {
     throw new TypeError(`Function ${value.name} domain facet must be a function`);
   }
+  if (value.series !== undefined && !Object.hasOwn(DEFAULT_SERIES_MODELS, value.series)) {
+    throw new TypeError(`Function ${value.name} series facet is invalid`);
+  }
   return Object.freeze({
     name: name(value.name, 'Function name'),
     minimumArguments,
@@ -208,7 +213,8 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
     ...(range === undefined ? {} : {range: typeof range === 'function' ? range : Object.freeze({...range})}),
     ...(value.continuity === undefined ? {} : {continuity: value.continuity}),
     ...(value.derivative === undefined ? {} : {derivative: value.derivative}),
-    ...(value.domain === undefined ? {} : {domain: value.domain})
+    ...(value.domain === undefined ? {} : {domain: value.domain}),
+    ...(value.series === undefined ? {} : {series: value.series})
   });
 }
 
@@ -354,7 +360,8 @@ const withFacets = (entry: FunctionSemantics): FunctionSemantics => Object.freez
   ...(DEFAULT_SIGN_FACETS[entry.name] ? {sign: DEFAULT_SIGN_FACETS[entry.name]!} : {}),
   ...(DEFAULT_FUNCTION_FACETS[entry.name] ?? {}),
   ...(DEFAULT_DERIVATIVE_FACETS[entry.name] ? {derivative: DEFAULT_DERIVATIVE_FACETS[entry.name]!} : {}),
-  ...(DEFAULT_DOMAIN_FACETS[entry.name] ? {domain: DEFAULT_DOMAIN_FACETS[entry.name]!} : {})
+  ...(DEFAULT_DOMAIN_FACETS[entry.name] ? {domain: DEFAULT_DOMAIN_FACETS[entry.name]!} : {}),
+  ...(Object.hasOwn(DEFAULT_SERIES_MODELS, entry.name) ? {series: DEFAULT_SERIES_MODELS[entry.name as SeriesModel]} : {})
 });
 
 const KNOWN_FUNCTION_NAMES = new Set<string>([

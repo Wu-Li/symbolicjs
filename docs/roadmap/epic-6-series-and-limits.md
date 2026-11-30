@@ -101,22 +101,21 @@ inversion and roots. The caller retains its analytic and domain evidence.
 Re-ramification preserves integer-power history, and the shared work
 counter charges dense and sparse arithmetic.
 
-### E6.2 Registry series facets and `series` at regular points
+### E6.2 Registry series facets and regular Taylor expansions
 
-- `FunctionSemantics.series?: (inner: Series, order) => Series | null`, for:
-  - `exp`, `sin`, `cos`, `tan`, `log` (expanded around the value of its argument),
-    `sqrt` and `nthRoot` at a positive value;
-  - `atan`, `asin`, `sinh`, `cosh`, `tanh`, `abs` on one side of zero.
-- The `series` operation:
-  1. introduces a fresh local coordinate, using `x = a ± t` for one-sided work;
-  2. expands recursively;
-  3. converts back.
-- Use E3 differentiation as a test oracle for regular Taylor coefficients:
-  `t^k` has coefficient `f^(k)(a)/k!` on the right and the corresponding
-  factor `(−1)^k` on the left. This check is optional in diagnostics.
+Add series(expression, variable, point, order, options?) to symbolicjs/analysis and the full install. Use the E6.1 formal arithmetic internally and certify an analytic local remainder at supported regular points. This stage is finite real Taylor work, including one-sided abs branches. Laurent/Puiseux, infinity and log-scale output follow in E6.3/E6.4.
 
-- Tests: standard expansions, symbolic parameters in coefficients, and expansion
-  around `pi/4`.
+- Principles 1, 2, 3, 4, 5, 8. Validate a finite target-free point, free target, positive integer exclusive order and real domain/direction options. Use the caller's AST and a local coordinate t=x−a, or t=a−x for left; two-sided regular uses signed t, one-sided coordinates approach 0+. Expand each original subexpression before combining it, and record every original local-domain guard, including denominators even when multiplied by zero or raised to zero. Point/coefficients use exact finite MathJS values and target-free real symbols, with standard named constants anchored to configured semantics. Certify the point itself before substitution and reject any closed undecided guard. The checked regular analytic rules prove O(t^order) independently of kernel precision. Decline original holes at the expansion point in this chapter; E6.3 handles punctured neighborhoods. Test renamed inputs, parsed/constructed/revived ASTs, both sides, and a cancelled denominator.
+- Principles 1, 4, 5, 7, 8. Add immutable series facet descriptors to FunctionSemantics and default registry entries. Their data identifies the certified analytic model and accepted arity, without importing Taylor implementation code into core or calculus. The analysis expansion owner matches default semantics and prototype arity, and refuses unsupported or changed meaning without a certificate. Check introduced helper meanings as well as the source function. Its original-domain guard and series model agree. Use h=u−u(a) as the strictly positive-order formal inner, and compose exact Taylor data for exp(c+h), sin/cos addition, sinh/cosh addition, and log(c+h) under c>0. tan/tanh use sine/cosine or hyperbolic quotient with proven nonzero unit. sqrt/nthRoot use real powers at positive c. atan and asin use the Taylor series obtained by integrating reciprocal or inverse-square-root derivative at the outer local variable; asin requires -1<c<1. abs away from zero uses sign, and at zero uses the certified leading sign and appropriate side/parity. No analytic claim for unknown calls or unresolved local conditions. Pin registry override, log boundary, sqrt side at zero, trig at pi/4, and expected coefficients for all model groups.
+- Principles 1, 4, 5, 7. Coefficient operations first use exact rational arithmetic and otherwise build and normalize MathNodes with existing exact E2 rational/integer or E1 symbolic evidence. Simplify only under the certified local domain. The exact coefficient zero decision distinguishes unknown. If an unknown parameter guard suffices for a regular expansion, keep it as an explicit condition or apply the existing generic nonzero disclosure rule with a separate exact rational numerator witness on a certified unrestricted parameter locus, including excluded cases in all mode. Unproved coefficients never justify a specific leading valuation or denominator. Carry positive and negative requirements explicitly. For example exp(a*x) at 0 has coefficients 1,a,a²/2, and 1/(a+x) is regular under a≠0 with the original guard retained. An unavailable regularity proof returns typed unsupported, work exhaustion a typed limit.
+- Principles 2, 3, 4, 6, 7, 8. Share deterministic work through recursion, coefficient normalization and emission. Return a frozen SeriesResult expression value and metadata {variable, point, direction, ramification, terms with exact rational exponent and integer logPower, order}. Use the original local-coordinate expression when rebuilding. Cross-check independent regular coefficients by E3 differentiation and exact rational fixtures. Verify input remains intact, representation and option parity, retry after budget exhaustion, full and standalone analysis installs, package exports and bundle independence for derivative-only consumers. Update docs, manifests, fixtures and pack probes, run focused regressions and full gate before the chapter commit.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed
+`34f28223fd84` and approved implementation with the specified folds.
+The point and operands are certified before cancellation. The registry
+checks introduced functions, tangent uses exact angle evidence, and
+coefficient conditions participate in later judgments. A successful result
+has a formal cutoff at least as high as the claimed analytic remainder.
 
 ### E6.3 Laurent and Puiseux leading terms
 

@@ -275,7 +275,11 @@ try {
     assert.equal(calculus.gradient('x^2*y', ['x', 'y']).value.items.length, 2);
     assert.equal('solveEquation' in calculus, false);
     assert.equal('criticalPoints' in calculus, false);
+    assert.equal('series' in calculus, false);
     const analysis = importDependencies(create(all), analysisDependencies);
+    const expansion = analysis.series('exp(x)', 'x', 0, 3);
+    assert.equal(expansion.kind, 'expression');
+    assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');
     const critical = analysis.criticalPoints('abs(x)', 'x');
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');

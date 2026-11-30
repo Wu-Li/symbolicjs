@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `series` in `symbolicjs/analysis` returns exact regular Taylor expansions with local-domain conditions, ordered coefficients
+  and a certified remainder order. Supported function meanings are declared in the registry.
+
 ## 0.12.0 - 2026-11-30
 
 - `solveRecurrence` handles exact linear constant-coefficient recurrences, including rational repeated roots, real and complex

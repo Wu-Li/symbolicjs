@@ -749,6 +749,22 @@ certified intervals and an `unresolved` set where sign, bridging or closure rema
 undecided. An `unsupported` result means the available domain or derivative
 evidence cannot certify a chart. Exhausted work yields `limit`.
 
+## Taylor series
+
+`math.series('exp(x)', 'x', 0, 4)` returns the terms through degree three
+and a remainder `O(|x|^4)`. Install `analysisDependencies` or use the full
+install. `SeriesResult` reports the truncated expression, point, direction,
+exact exponent pairs and applicable conditions. The exclusive absolute order
+measures powers in the local coordinate.
+
+A finite point can be a MathJS node, a number, or an expression string such as
+`'pi/4'`. The default is a two-sided expansion, with `direction: 'left'` and
+`'right'` for one-sided work. On the left the coordinate is `point - x`, so
+odd-degree coefficient signs follow that choice. The regular models cover
+arithmetic, roots, exp, log and supported trigonometric and hyperbolic calls.
+A denominator must be nonzero at the center for a regular Taylor result.
+An undecided branch gives `unsupported`. A work or order bound gives `limit`.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

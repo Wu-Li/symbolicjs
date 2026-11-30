@@ -40,6 +40,13 @@ export interface symbolicjsInstance extends MathJsInstance {
     expression: MathNode | string,
     options?: import('./core/refine.js').RefineOptions
   ): import('./core/refine.js').RefineResult;
+  series(
+    expression: MathNode | string,
+    variable: string,
+    point: import('./real-analysis/taylor.js').SeriesPoint,
+    order: number,
+    options?: import('./real-analysis/taylor.js').SeriesOptions
+  ): import('./real-analysis/taylor.js').SeriesResult;
   criticalPoints(
     expression: MathNode | string,
     target: string,
