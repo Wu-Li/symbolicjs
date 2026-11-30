@@ -3,7 +3,7 @@
 **Survey rows:** "Symbolic differentiation and partial derivatives" (3 → 5) and
 "Gradients, Jacobians and vector calculus" (2 → 4).
 **Review:** architect review 1 adopted. The binding *Review decisions* below override the chapter text where they differ.
-**Release:** 0.10.0. **Depends on:** E1 (sign facts for conditions, `refine` for
+**Release:** 0.10.0 (prepared on `roadmap`). **Depends on:** E1 (sign facts for conditions, `refine` for
 tidy results).
 
 ## Goal

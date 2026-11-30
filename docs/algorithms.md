@@ -70,6 +70,19 @@ scale-aware backward residual. Real mode filters the complete complex set to
 verified real roots. Explicit complex mode returns all distinct roots with
 multiplicity when degree accounting and residual checks succeed.
 
+## Differentiation
+
+`differentiate` walks the tree with the registry's derivative facets and operator rules (sum, product, quotient,
+power with a constant exponent or base, general power) and records the **sufficient hypotheses** of every rule used,
+including those of arguments whose own partial is zero, plus the original's definedness. The value is the derivative
+where all hold. The result is tidied by `refine` under those requirements. A user-defined function becomes the ordered
+`Derivative(f(u), [slots])` node (one dependent argument). Higher orders differentiate the untidied value of the
+previous order; a requirement mentioning a later variable is strengthened (closed to strict) and certified by
+differentiating its expression, so it holds on a neighbourhood in that variable. `implicitDerivative` is `-F_x/F_y` by
+the implicit function theorem on `F = 0`. The vector operations are ordered chains per entry on one budget with the
+conditions unioned and projected once. Evidence: hand-derived answers, nested Richardson differences, an instantiated
+chain-rule oracle and mutation checks of the formal rule and the guard.
+
 ## Bounded numeric fallback
 
 General real fallback requires `numericFallback: true` and a finite interval. The

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-11-29
 
 - New install group `symbolicjs/calculus` (`calculusDependencies`, also in `all`) with a first-order
   `differentiate(expression, variable | [variable], options?)`. It returns the shared expression result:

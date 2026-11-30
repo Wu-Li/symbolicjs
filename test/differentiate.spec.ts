@@ -312,6 +312,11 @@ describe('representation', () => {
     expect(small.kind).toBe('expression');
     expect((small as Expression).value.toString()).toBe(full.value.toString());
     expect(list((small as Expression).assumed)).toEqual(list(full.assumed));
+    // The vector operations agree between the group alone and the full install.
+    const vectors = minimal as never as {curl(f: string[], v: string[]): {value: MathNode}};
+    const fullVectors = math as never as {curl(f: string[], v: string[]): {value: MathNode}};
+    const field = ['y*z', 'x*z^2', 'x^2*y'];
+    expect(vectors.curl(field, ['x', 'y', 'z']).value.toString()).toBe(fullVectors.curl(field, ['x', 'y', 'z']).value.toString());
   });
 });
 
