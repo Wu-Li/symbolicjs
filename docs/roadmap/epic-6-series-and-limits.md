@@ -150,7 +150,23 @@ Exact agreement or disagreement controls the two-sided result.
 The dominant logarithm power is the largest at its exponent, and original
 divisor guards determine rational tail accessibility.
 
-### E6.4b–c Planned composition and growth slices
+### E6.4b Composition and extended-real arithmetic
+
+Extend the reviewed limit operation on one side at a time, preserving exact E6.4a outcomes, their scopes and actual-domain semantics. Run this layer only when the base strategy is undecided. Keep growth dominance and oscillation for E6.4c.
+
+- Principles 1, 3, 4, 5, 8. At ±∞ a positive local coordinate t maps to x=±1/t. Substitute the original expression exactly and run E6.3 on t→0+ under the same work counter. A source-series certificate proves the original tail, including operand domain masks. If it declines, compose supported subterms recursively under the same bounded meter. No value is inferred from a sampled trend. Pin sin(1/x) at +∞, log(1/x) at +∞, and arithmetic preserving an undefined original operand.
+- Principles 1, 4, 5, 7, 8. Implement determined extended-real addition, subtraction, multiplication and division on certified original one-side germs/tails. Finite values use exact coefficient AST arithmetic. Equal-sign infinite sums and products with a proven nonzero finite sign are determined. A finite numerator over a signed infinite denominator gives zero on its common original domain. Zero times infinity, opposite infinities, infinity quotients and zero denominators are indeterminate and require independent local-series or later growth evidence. A zero exponent does not bypass certification of its original base. An inaccessible required operand proves common-side absence under its scope, while an unsupported child leaves a result unresolved. Conditional sibling scopes are conjoined with exact conflict checks, preserving conditions, assumptions and exclusions. Check +∞+finite, -∞ times a strictly negative constant, finite/infinite, opposite infinities and unresolved sign.
+- Principles 1, 4, 5, 7. Compose when the certified inner germ approaches a finite point in an outer real continuity neighborhood and the original side is certified. Reuse the trusted regular Taylor model's scalar domain certificate and checked constant value for the outer function, or use explicit already-certified relative continuity from the base path. If the argument tends to infinity, use a range endpoint only when trusted default registry facts certify strict monotonicity, continuity and an interval domain accessible toward that end. Support exp at both infinities, atan at ±∞ with trusted pi, log and sqrt at +∞ and absence at -∞, and abs via its certified magnitude identity. Unknown, nonmonotone or changed registry meanings need their own proof or decline. Use the trusted unary log(exp(g)) identity only after proving the original real germ of g. Pin exp(-∞), atan(∞), log(exp(x)) at both ends, log(-x) at +∞ and sin(x) at +∞ unresolved.
+- Principles 1, 4, 5, 8. Handle a real nonconstant exponent only under certified eventually positive base, using the original domain identity u^v=exp(v*log(u)). Evaluate the inner product via a direct or reciprocal-chart expansion under the existing work meter and apply the certified exponential model. Certify both original operands on the same whole side and the eventual strict positivity of the source base. Check the original evaluation domain and trust exp/log helpers. Work (1+1/x)^x at +∞ through x*log(1+1/x)→1 and exact exp(1). Return unsupported when positivity, inner arithmetic or outer continuity is undecided.
+- Principles 2, 3, 4, 6, 7, 8. Preserve one counter for domain, endpoints, series and recursive helpers. Bound recursion and never treat a failed side as absent. Two-sided merging stays phase A's exact equality/mismatch rule. Test finite and infinite compositions, both scopes, exact parity, unknown functions, group/full install, packed artifact and budget retry. Update docs, roadmap, inventories and bundle budgets, then run focused checks and the full gated chapter commit.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed
+`71a770c8ed20` and approved implementation after the specified folds.
+The original whole-side certificate is retained through all helpers.
+Strict domain, continuity and range evidence governs endpoint composition.
+A variable power rewrites only under a proved eventually positive base.
+
+### E6.4c Planned growth and oscillation
 
 The method:
 

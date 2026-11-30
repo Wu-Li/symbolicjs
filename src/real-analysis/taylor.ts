@@ -46,7 +46,7 @@ const defaultRegistry = createDefaultSymbolicRegistry();
 const nonnegativeInteger = (q: ExactRational) => q.denominator === 1n && q.numerator >= 0n;
 const maximumOrder = 64;
 
-class TaylorFailure extends Error {
+export class TaylorFailure extends Error {
   constructor(readonly reason: FailureReason) { super(reason); }
 }
 

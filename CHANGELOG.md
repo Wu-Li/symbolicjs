@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Limits support certified extended-real arithmetic, continuity and reciprocal end coordinates. Positive-base variable powers
+  can use the exact exponential-logarithm identity, as in `(1+1/x)^x` at positive infinity.
+
 - `limit` in `symbolicjs/analysis` certifies finite one-sided and domain-relative two-sided limits, together with exact rational
   end limits at positive and negative infinity.
 

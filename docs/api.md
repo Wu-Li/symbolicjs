@@ -787,7 +787,12 @@ A result can give a finite `value`, signed `infinite` limit, proved
 It reports the requested direction and applicable conditions. Rational
 expressions support both infinite endpoints using their exact leading degrees.
 At positive infinity the accessible direction is left, and at negative
-infinity it is right.
+infinity it is right. Reciprocal coordinates can certify limits such as
+`sin(1/x)` at either end. The operation composes certified continuous functions
+and determined sums, products and quotients of finite and signed infinite
+limits. For example, `math.limit('(1+1/x)^x', 'x', Infinity)` gives `exp(1)`.
+Undecided domains and indeterminate forms without a separate proof give
+`unsupported`.
 
 ## Bounded numeric fallback
 

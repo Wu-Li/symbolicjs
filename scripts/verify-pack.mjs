@@ -290,6 +290,9 @@ try {
     const approach = analysis.limit('sin(x)/x', 'x', 0);
     assert.equal(approach.kind, 'value');
     assert.equal(approach.value.toString(), '1');
+    const composed = analysis.limit('(1+1/x)^x', 'x', Infinity);
+    assert.equal(composed.kind, 'value');
+    assert.equal(composed.value.toString(), 'exp(1)');
     const critical = analysis.criticalPoints('abs(x)', 'x');
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');
