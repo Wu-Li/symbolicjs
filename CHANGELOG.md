@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Infinite integrals use certified tail limits and disclose the strict decay condition for parameter-dependent exponentials.
+
 - Finite improper integrals split at certified exceptional points and prove convergence or divergence from independent inward limits.
 
 - `definiteIntegral` checks proper real domains and uses verified antiderivatives for exact definite values.

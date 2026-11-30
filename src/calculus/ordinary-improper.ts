@@ -63,11 +63,12 @@ function squareRootPrimitive(source: MathNode, lo: RealSetEndpoint, hi: RealSetE
 
 function anchor(lo: RealSetEndpoint, hi: RealSetEndpoint, c: DefiniteContext): void {
   // Pick a fixed rational interior point and certify its strict membership.
-  if (isInfinity(lo) || isInfinity(hi)) throw new DefiniteFailure('improper-required');
-  const left = isRational(lo) ? lo.value : lo.enclosure().hi;
-  const right = isRational(hi) ? hi.value : hi.enclosure().lo;
-  const p = normalizeRational(left.numerator * right.denominator + right.numerator * left.denominator,
-    2n * left.denominator * right.denominator);
+  const left = isInfinity(lo) ? undefined : isRational(lo) ? lo.value : lo.enclosure().hi;
+  const right = isInfinity(hi) ? undefined : isRational(hi) ? hi.value : hi.enclosure().lo;
+  const p = left && right
+    ? normalizeRational(left.numerator * right.denominator + right.numerator * left.denominator, 2n * left.denominator * right.denominator)
+    : left ? normalizeRational(left.numerator + left.denominator, left.denominator)
+      : right ? normalizeRational(right.numerator - right.denominator, right.denominator) : zeroEndpoint.value;
   if (!p) throw new DefiniteFailure('unproved-antiderivative');
   const point = rationalEndpoint(p);
   if (c.endpointOrder(lo, point) !== -1 || c.endpointOrder(point, hi) !== -1) throw new DefiniteFailure('unproved-antiderivative');
@@ -76,7 +77,7 @@ function anchor(lo: RealSetEndpoint, hi: RealSetEndpoint, c: DefiniteContext): v
 export function ordinaryImproper(expression: MathNode, left: Bound, right: Bound, reversed: boolean, c: DefiniteContext): DefiniteIntegralResult {
   const lo = left.endpoint;
   const hi = right.endpoint;
-  if (!lo || !hi || isInfinity(lo) || isInfinity(hi)) throw new DefiniteFailure('improper-required');
+  if (!lo || !hi) throw new DefiniteFailure('unproved-domain');
   const span = openSpan(lo, hi);
   const sourceDomain = c.realDomain(expression, 'unproved-domain');
   if (!continuousOnKnownDomain(expression, c.host, c.counter)) throw new DefiniteFailure('unproved-domain');
@@ -130,7 +131,8 @@ export function ordinaryImproper(expression: MathNode, left: Bound, right: Bound
   for (const {start, end, value} of pieces) {
     const inward = (bound: Bound, direction: 'left' | 'right') => {
       const ctx = new LimitContext(c.host, c.target, bound.node, c.scopeOptions(), c.counter.maximum, c.counter);
-      const result = ctx.side(value, direction);
+      const endpoint = bound.endpoint!;
+      const result = ctx.side(value, direction, isInfinity(endpoint) ? endpoint.sign : undefined);
       if (result.kind === 'limit') throw new MatrixLimit(result.limit);
       if (result.kind === 'value') {
         c.scope(result);

@@ -45,7 +45,7 @@ describe('exact proper integration', () => {
     expect(integrate('log(x)', -1, 1)).toMatchObject({kind: 'unsupported', reason: 'outside-domain'});
     expect(integrate('1/x', -1, 1)).toMatchObject({kind: 'divergent', reason: 'infinite'});
     expect(exact(integrate('1/sqrt(x)', 0, 1)).value.evaluate()).toBe(2);
-    expect(integrate('exp(-x)', 0, Infinity)).toMatchObject({kind: 'unsupported', reason: 'improper-required'});
+    expect(exact(integrate('exp(-x)', 0, Infinity)).value.toString()).toBe('1');
     expect(exact(integrate('x*asin(x)', -1, 1)).value.evaluate()).toBeCloseTo(Math.PI / 4);
     expect(integrate('unknown(x)', 0, 1)).toMatchObject({kind: 'unsupported', reason: 'unproved-domain'});
     expect(integrate('sign(x)', -1, 1)).toMatchObject({kind: 'unsupported', reason: 'unproved-domain'});

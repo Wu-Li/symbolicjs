@@ -20,6 +20,7 @@ import type {RealSetEndpoint} from '../sets/endpoint.js';
 import {fromNormalizedPieces, operate} from '../sets/real-set.js';
 import type {RealSet} from '../sets/real-set.js';
 import type {Condition, ExcludedCase, VerificationResult} from '../solve-types.js';
+import {exponentialTail} from './exponential-tail.js';
 import {ordinaryImproper} from './ordinary-improper.js';
 import {Decline as IntegrationDecline, IntegrationContext, integrateWith, unwrapIntegralNode} from './integrate.js';
 import type {IntegrateOptions, IntegrationHost} from './integrate.js';
@@ -89,6 +90,8 @@ export class DefiniteContext extends IntegrationContext {
 
   boundOrder(left: Bound, right: Bound): -1 | 0 | 1 {
     if (left.endpoint && right.endpoint) return this.endpointOrder(left.endpoint, right.endpoint);
+    if (left.endpoint && isInfinity(left.endpoint)) return left.endpoint.sign;
+    if (right.endpoint && isInfinity(right.endpoint)) return right.endpoint.sign === 1 ? -1 : 1;
     if (structuralKey(left.node) === structuralKey(right.node)) return 0;
     const p = this.host.predicates;
     const difference = this.reduce(this.sub(right.node, left.node));
@@ -216,6 +219,9 @@ export function definiteIntegralWith(host: IntegrationHost) {
       try { return context.proper(expression, left, right, order > 0); }
       catch (error) {
         if (!(error instanceof DefiniteFailure) || error.reason !== 'improper-required' && error.reason !== 'unproved-antiderivative') throw error;
+        context.restore(initial);
+        const specialized = exponentialTail(expression, left, right, order > 0, context);
+        if (specialized) return specialized;
         context.restore(initial);
         return ordinaryImproper(expression, left, right, order > 0, context);
       }

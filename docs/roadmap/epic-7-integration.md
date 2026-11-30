@@ -195,6 +195,18 @@ signs, and independent inward limits at every end. The piece proof checks an
 interior rational anchor, then cancels its primitive value symbolically.
 Unresolved contributions suppress the sign of a proved divergence.
 
+#### E7.5c Infinite intervals
+
+- Principles 1, 3, 4, 5, 7. Reuse the ordinary improper engine on exactly ordered extended bounds. The original domain must cover each open piece up to the infinite end, including all required finite cuts; exterior positive-width gaps remain outside-domain. Choose a rational anchor in unbounded pieces by shifting a certified finite endpoint inward or using zero for the whole line. Apply E6 inward signed tail limits independently; preserve proof of finite earnings, infinity or oscillation and the distinction between mixed-sign and signed divergence. Test ∫₀∞ exp(−x)=1, ∫₁∞1/x divergent, ∫₀∞sin(x) oscillatory, reversed infinity, half-line domain gap, and ∫₋∞∞1/(1+x²)=π.
+- Principles 1, 4, 5, 7, 8. For trusted exp(k*x) with exact affine coefficient k possibly parameter-dependent and a real finite endpoint, certify the decay/growth branch through exact sign facts. On the right tail define decay d=−k, on the left d=k. Under d>0, the original-domain primitive exp(k*x)/k has a proved derivative and zero tail, and the finite-end subtraction gives exp(k*bound)/d. If sign is undecided, report this conditional result with positive(d) in both modes; all mode also records excluded nonpositive(d). Under supplied d≤0, cover d=0 with the constant-one primitive x and d<0 with the verified nonzero exponential primitive; both establish positively divergent ordinary integrals before orientation reversal. No approximated classification. Pin exp(−a*x) from 0 to ∞ with generic, all, a>0, a=0, a<0 and a≤0; pin untrusted exp and unrelated parameterized functions unsupported. Keep the introduced sign explicit in result scope.
+- Principles 2, 3, 4, 6, 8. Share endpoint/domain, E3 and E6 counters; require real trusted scope and no leaked trial assumptions. Keep unsupported when applicable evidence is unresolved and typed limits intact. Update docs, pack and roadmap, run focused regression and full gate before commit.
+
+**Review disposition (2026-11-30).** Architect E7.5c approved revision
+`dd4ffccdc600` with folds for signed inward directions, exact original
+exponential matching and exhaustive nondecay branches. The conditional
+decay sign stays visible in both modes. The template rejects a source
+whose apparent affine argument would discard a domain mask.
+
 #### Overall FTC and improper requirements
 
 1. Order the bounds and determine the original domain. Split at every exceptional

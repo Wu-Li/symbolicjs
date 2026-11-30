@@ -304,6 +304,10 @@ try {
     const divergence = analysis.definiteIntegral('1/x', 'x', -1, 1);
     assert.equal(divergence.kind, 'divergent');
     assert.equal(divergence.sign, undefined);
+    const tail = analysis.definiteIntegral('exp(-a*x)', 'x', 0, Infinity);
+    assert.equal(tail.kind, 'expression');
+    assert.equal(tail.value.toString(), '1 / a');
+    assert.equal(tail.conditions[0].kind, 'positive');
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

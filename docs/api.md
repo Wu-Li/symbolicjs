@@ -866,6 +866,12 @@ integral of `1/x` across zero gives `divergent` with reason `infinite` and no
 global sign. A proved oscillatory primitive endpoint gives reason
 `oscillation`.
 
+Infinite endpoints use the same independent inward limit proofs.
+`math.definiteIntegral('exp(-a*x)', 'x', 0, Infinity)` returns `1/a`
+under the explicit condition `a > 0`. In all mode the result also records
+the excluded range `a <= 0`. A supplied nonpositive `a` gives proven
+divergence.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both
