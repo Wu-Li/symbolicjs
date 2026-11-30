@@ -68,6 +68,12 @@ export interface symbolicjsInstance extends MathJsInstance {
   equationSymbols(equation: EqualityNode): readonly string[];
   readonly symbolic: SymbolicContext;
   readonly symbolicKernel: SymbolicKernel;
+  solveRecurrence(
+    recurrence: EqualityNode | string,
+    sequence: string,
+    index: string,
+    options?: import('./systems/recurrence.js').RecurrenceOptions
+  ): import('./systems/recurrence.js').RecurrenceResult;
   solveSystem(
     equations: readonly (EqualityNode | string)[],
     targets: readonly string[],

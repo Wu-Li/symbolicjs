@@ -115,7 +115,7 @@ describe('install groups', () => {
   it('installs systems with the exact algebra and solver base', () => {
     const math = fresh();
     importDependencies(math, systems.systemsDependencies);
-    for (const name of ['solveSystem', 'solveEquation', 'inverse']) expect(has(math, name), name).toBe(true);
+    for (const name of ['solveSystem', 'solveRecurrence', 'solveEquation', 'inverse']) expect(has(math, name), name).toBe(true);
     for (const name of ['polynomialSolve', 'criticalPoints', 'differentiate']) expect(has(math, name), name).toBe(false);
   });
 

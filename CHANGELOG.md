@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `solveRecurrence` handles exact linear constant-coefficient recurrences, including rational repeated roots, real and complex
+  quadratic pairs, and polynomial-exponential forcing with resonance.
+
 - Two-variable rational systems can use exact Sylvester resultants when triangular substitution is inconclusive. Each
   specialized fiber retains the original domain and is verified before any pair is returned.
 

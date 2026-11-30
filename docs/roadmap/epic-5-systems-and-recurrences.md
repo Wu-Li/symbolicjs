@@ -159,35 +159,19 @@ Branch and candidate consumption stays shared through dispatch.
 
 ### E5.5 Linear constant-coefficient recurrences
 
-- Input: an equation in `a(n + k)` terms, for example
-  `a(n+2) =:= a(n+1) + a(n)`, optionally with forcing that is polynomial in `n`
-  times `r^n`.
-- Method:
-  1. Find the roots of the characteristic polynomial (E2), with multiplicity, which
-     give the homogeneous basis `n^j * r^n` for nonzero roots. A zero characteristic
-     root can admit an initial transient. Return `unsupported` when this basis
-     cannot represent the initial data, including in a general family.
-  2. Find a particular solution by undetermined coefficients, solved through E5.2.
-  3. Apply the initial values through E5.2.
-- Complex characteristic roots give real forms (`ρ^n * cos(nθ)`) when they are
-  exact. Otherwise the result is `unsupported`.
-- Verification: the closed form is substituted back into the recurrence and proven
-  symbolically, and the first terms match the initial values exactly.
-- Tests: Fibonacci (Binet form), `a(n+1) = 2*a(n) + 1`, a repeated root, and
-  forcing `n*2^n`.
+Add solveRecurrence(recurrence, sequence, index, options?) to the existing symbolicjs/systems install. Return a frozen RecurrenceResult with exact value, conditions, index {name, domain: 'integer', from}, free coefficient parameters and verification evidence, or typed unsupported/limit. Use literal exact rational coefficients and the existing result discipline.
 
-**Recurrences:**
-- **Correctness by construction:** a certificate (characteristic roots with
-  multiplicity, and the exact particular solution) plus an exact check of the
-  first k terms. Uniqueness for order k makes that sufficient.
-- An inconclusive initial-term check gives `unsupported`. Checking further terms
-  is only a falsification test.
-- The result records `index: {name, domain: 'integer', from}`.
-- **Complex roots:** θ is given exactly through `acos`/`atan`, and the basis is
-  `n^j ρ^n cos(nθ)` and `n^j ρ^n sin(nθ)` with multiplicity.
-- Irreducible characteristic factors of degree ≥ 5 give `unsupported`.
-- **Resonant forcing** multiplies by n^m (test: `a(n+1) = 2*a(n) + 2^n`).
-- When supplied, the initial-value keys must be k consecutive integers; otherwise a `TypeError`.
+- Principles 1, 2, 3, 4, 5, 8. Parse an EqualityNode or equation string. Recognize a declared sequence call only with one index argument n+k for an exactly read nonnegative integer offset k. Replace identical shift calls with fresh internal symbols and use the E5.1 exact field for affine coefficient extraction. Clear only known nonzero constant denominators. Require real rational coefficients. Determine the order from the highest surviving nonzero shift after exact reduction. Recognize forcing P(n)*r^n with one nonzero rational base, including r=1 for polynomial forcing. Decline other forcing, variable-coefficient and nonlinear recurrences. Use the input's integer index n, default from=0, or the first supplied initial integer. When provided, require exactly k consecutive keys and exact rational values. Forcing at all n>=from is well-defined. Verify constructed vs parsed inputs, names, exact large/small literals and rejected shifts.
+- Principles 1, 4, 5, 7. Factor the cleared characteristic polynomial with E2 using exact multiplicity. Rational nonzero roots r of multiplicity m contribute (n−from)^j*r^(n−from), j<m. Reconstruct the signed characteristic polynomial from the factors and multiplicities. If the characteristic has a zero root, decline when the available basis cannot represent the transient. In the irreducible quadratic order-two case use exact discriminant data. For positive discriminant use the Binet roots and exact Q(sqrt(discriminant)) arithmetic for initial coefficients and first-term checks. For negative discriminant use alpha+i*beta, beta>0, and real rho^t*cos(t*theta), rho^t*sin(t*theta) with rho=sqrt(alpha²+beta²), theta=acos(alpha/rho). Verify rho*cos(theta)=alpha and rho*sin(theta)=beta by exact principal-branch identities, not approximate trigonometric equality. Other factor patterns decline with an explicit unsupported reason. The exact nonzero-root confluent Vandermonde theorem establishes basis independence for the rational case, with first-term checks using the emitted index shift. The first order-two complex case is a(n+2)=-a(n) with rho=1 and theta=acos(0). Verify Fibonacci for initial 0,1, a rational repeated root, a zero-root transient and a complex pair.
+- Principles 1, 4, 5, 8. For forcing P(n)r^n, let m be r's exact multiplicity in the homogeneous polynomial, 0 if it is not a root. Solve exactly for a polynomial Q of degree <=deg P in n, with particular term n^m*Q(n)*r^n. Build the coefficient matrix from the identity L(r^n*W(n))=r^n*sum c_j*r^j*W(n+j) and solve with the existing E5.2 affine machinery or its exact witnessed matrix kernel under the caller's work counter. Verify the polynomial residual exactly. Worked example a(n+1)=2a(n)+2^n has r=2, m=1 and particular n*2^n/2. Also pin nonresonant constant forcing and n*2^n forcing.
+- Principles 1, 2, 3, 6, 7 and 8. Without initial values allocate deterministic hygienic coefficient names C0 etc. With initial values subtract the exact particular values and solve the k-term basis system with the shared exact matrix work budget, or verify the closed order-two formulas over the same exact quadratic arithmetic. Exact validation of those k values plus the homogeneous root and forced polynomial certificates establishes the sequence by uniqueness. Bound order, nodes, degree, integer powers and work, including checking initial data and reconstructing output. Report limits and distinguish unsupported root, forcing and initial verification. Add the factory and result/types to the existing systems/full install, docs, fixtures, manifests and consumer/bundle checks. Run targeted recurrence, systems, algebra, root and factory checks and the full commit gate.
+
+**Review record.** The Codex project Architect reviewed `854c8dcf9b97` on
+2026-11-30 and approved implementation with the specified folds. Original shift
+arguments must be total affine shifts, initial keys are canonical consecutive safe
+integers, root factors reconstruct the characteristic polynomial, and emitted
+quadratic bases use certified principal semantics. Forcing uses the original
+index, while homogeneous basis functions start at the first initial index.
 
 ## Verification and release
 

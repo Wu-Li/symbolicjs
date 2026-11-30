@@ -42,6 +42,7 @@
     {"path":"src/sets/real-set.ts","currentRole":"immutable RealSet: normal form, set operations, printing and JSON","targetLayer":"core.sets","migrationChapter":14,"action":"new"},
     {"path":"src/dependencies/calculus.ts","currentRole":"calculus differentiation dependency collection","targetLayer":"integration.install","migrationChapter":14,"action":"new"},
     {"path":"src/entries/calculus.ts","currentRole":"symbolicjs/calculus subpath entry","targetLayer":"public-api","migrationChapter":14,"action":"new"},
+    {"path":"src/systems/recurrence.ts","currentRole":"verified constant-coefficient recurrences and exact forcing kernels","targetLayer":"systems.recurrence","migrationChapter":14,"action":"new"},
     {"path":"src/systems/resultants.ts","currentRole":"Sylvester elimination and exact specialization of rational fibers","targetLayer":"systems.nonlinear","migrationChapter":14,"action":"new"},
     {"path":"src/systems/real-roots.ts","currentRole":"certified rational roots and coverage of unrepresentable real roots","targetLayer":"systems.nonlinear","migrationChapter":14,"action":"new"},
     {"path":"src/systems/search.ts","currentRole":"shared nonlinear system work and enumeration counters","targetLayer":"systems.infrastructure","migrationChapter":14,"action":"new"},

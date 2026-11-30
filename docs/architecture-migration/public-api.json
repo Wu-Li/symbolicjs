@@ -129,6 +129,8 @@
     "SystemLimits",
     "SystemOptions",
     "SystemResult",
+    "RecurrenceOptions",
+    "RecurrenceResult",
     "SystemSolution",
     "SystemStep",
     "InequalityOptions",

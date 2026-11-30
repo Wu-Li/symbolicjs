@@ -515,6 +515,26 @@ retained-coordinate fiber and rechecks both original equations, including their
 divisor restrictions. A shared factor that yields a zero resultant is unsupported.
 An infinite or unrepresentable fiber leaves the result partial.
 
+### Constant-coefficient recurrences
+
+`math.solveRecurrence('a(n+2)=:=a(n+1)+a(n)', 'a', 'n', {initial: {0: 0, 1: 1}})`
+returns a verified Binet expression. The result's `index` records the integer
+index and the first index covered. Without initial values, the result starts at
+zero and includes fresh real coefficient parameters.
+
+The solver accepts exact rational recurrence coefficients and forcing of the
+form `P(n)*r^n` for a polynomial `P` and nonzero rational `r`. It certifies
+rational nonzero characteristic roots with multiplicity, as well as a single
+irreducible quadratic of order two. Complex quadratic pairs use exact real
+trigonometric forms. Required transient or other unrepresented root forms
+yield a typed `unsupported` result.
+
+When provided, `initial` must contain exactly the recurrence order's worth of
+consecutive integer keys. Negative and nonzero starting indices are supported.
+The particular solution uses the original index and the homogeneous modes
+shift to the first initial index. The result includes exact verification
+of the applicable initial terms and recurrence coefficients.
+
 ## Calculus: differentiation
 
 Install with `symbolicjs/calculus` (`calculusDependencies`, also part of `all`). The group needs only the core

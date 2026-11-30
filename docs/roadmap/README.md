@@ -1,6 +1,6 @@
 # symbolicjs feature roadmap (after 0.7.0)
 
-**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is complete except the optional E2.6b (0.9.0 prepared on `roadmap`, unpublished); E3 (differentiation) is complete (0.10.0 prepared on `roadmap`, unpublished): E3.1a (facets and engine), E3.1b (formal `Derivative`, tidy step and public `differentiate`), E3.2 (higher-order, mixed and implicit derivatives) and E3.3 (vector calculus). E4 is complete (0.11.0 prepared on `roadmap`, unpublished). E5 is in progress through E5.4. E2 work done: E2.1 (univariate core), E2.2 (square-free factorization and rational roots in the solver) and E2.2b (exact cubic and quartic branches), E2.7a (real-root isolation) and E2.7b (root enclosures) and E2.3 (factorization modulo p) and E2.4 (factorization over the rationals: internal core and solver integration) and E2.5 (public `expand`, `factor`, `cancel`, `together`, `apart`) are done; E2.6a (exact multivariate gcd and multivariate `cancel`/`together`) is done; the canonicalizer injection E2.6b is deferred (it is opt-in and no later epic depends on it). E6 and E7 are planned.
+**Status.** E1 is complete (0.8.0 prepared on `roadmap`, unpublished). E2 is complete except the optional E2.6b (0.9.0 prepared on `roadmap`, unpublished); E3 (differentiation) is complete (0.10.0 prepared on `roadmap`, unpublished): E3.1a (facets and engine), E3.1b (formal `Derivative`, tidy step and public `differentiate`), E3.2 (higher-order, mixed and implicit derivatives) and E3.3 (vector calculus). E4 is complete (0.11.0 prepared on `roadmap`, unpublished). E5 is in progress through E5.5. E2 work done: E2.1 (univariate core), E2.2 (square-free factorization and rational roots in the solver) and E2.2b (exact cubic and quartic branches), E2.7a (real-root isolation) and E2.7b (root enclosures) and E2.3 (factorization modulo p) and E2.4 (factorization over the rationals: internal core and solver integration) and E2.5 (public `expand`, `factor`, `cancel`, `together`, `apart`) are done; E2.6a (exact multivariate gcd and multivariate `cancel`/`together`) is done; the canonicalizer injection E2.6b is deferred (it is opt-in and no later epic depends on it). E6 and E7 are planned.
 
 ## Computational principles review
 
@@ -137,6 +137,7 @@ exhausted work kind, and an unsupported result identifies the missing capability
 | `CriticalPointsResult` | `points` with exact points and stationary intervals, `partial` with unresolved stationarity and incomplete classification, `unsupported`, `limit` |
 | `MatrixResult`, `RrefResult`, `RankResult` | `expression` or an integer `value`, `partial` with a rank lower bound and unresolved conditions, `unsupported`, `limit` |
 | `SystemResult` | `finite` solutions, `parametric` real families, `identity`, `contradiction`, `partial`, `unsupported`, `limit` |
+| `RecurrenceResult` | `closed-form` with verified value, integer index and any real parameters, `unsupported`, `limit` |
 | `IntervalsResult` | `intervals` with certified monotonicity or curvature intervals, `partial` with an unresolved region, `unsupported`, `limit` |
 
 ## Explicitly excluded

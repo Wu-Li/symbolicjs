@@ -254,6 +254,9 @@ try {
     const conics = systems.solveSystem(['x^2+y^2=:=5', 'x^2+2*y^2=:=6'], ['x', 'y']);
     assert.equal(conics.kind, 'finite');
     assert.equal(conics.solutions.length, 4);
+    const recurrence = systems.solveRecurrence('a(n+1)=:=2*a(n)+2^n', 'a', 'n', {initial: {0: 0}});
+    assert.equal(recurrence.kind, 'closed-form');
+    assert.equal(recurrence.value.evaluate({n: 3}), 12);
     const calculus = importDependencies(create(all), calculusDependencies);
     assert.equal('rank' in calculus, false);
     assert.equal('differentiate' in core, false);
