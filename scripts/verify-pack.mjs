@@ -280,6 +280,12 @@ try {
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');
+    const laurent = analysis.series('1/sin(x)', 'x', 0, 3);
+    assert.equal(laurent.kind, 'expression');
+    assert.equal(laurent.series.terms[0].exponent.numerator, -1);
+    const logSeries = analysis.series('x^2*log(x)', 'x', 0, 2, {direction: 'right'});
+    assert.equal(logSeries.kind, 'expression');
+    assert.equal(logSeries.series.terms[0].logPower, 1);
     const critical = analysis.criticalPoints('abs(x)', 'x');
     assert.equal(critical.kind, 'points');
     assert.equal(critical.points[0].classification, 'minimum');

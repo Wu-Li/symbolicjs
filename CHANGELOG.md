@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Local series now support certified Laurent, one-sided Puiseux and finite logarithmic terms, with exact ramification and original
+  punctured-domain conditions.
+
 - `series` in `symbolicjs/analysis` returns exact regular Taylor expansions with local-domain conditions, ordered coefficients
   and a certified remainder order. Supported function meanings are declared in the registry.
 

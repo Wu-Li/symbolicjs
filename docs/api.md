@@ -749,7 +749,7 @@ certified intervals and an `unresolved` set where sign, bridging or closure rema
 undecided. An `unsupported` result means the available domain or derivative
 evidence cannot certify a chart. Exhausted work yields `limit`.
 
-## Taylor series
+## Local series
 
 `math.series('exp(x)', 'x', 0, 4)` returns the terms through degree three
 and a remainder `O(|x|^4)`. Install `analysisDependencies` or use the full
@@ -763,6 +763,15 @@ A finite point can be a MathJS node, a number, or an expression string such as
 odd-degree coefficient signs follow that choice. The regular models cover
 arithmetic, roots, exp, log and supported trigonometric and hyperbolic calls.
 A denominator must be nonzero at the center for a regular Taylor result.
+
+A punctured expansion can also succeed at a hole or a pole. For example,
+`series('1/sin(x)', 'x', 0, 4)` includes the leading `x^-1` term.
+Use a one-sided direction for fractional or logarithmic branches, such as
+`series('sqrt(x+x^2)', 'x', 0, 3, {direction: 'right'})`.
+Logarithmic terms retain their `logPower`, including positive log powers at
+the requested exponent cutoff. An expansion at a hole certifies the relevant
+punctured neighborhood and leaves the input's original domain intact.
+
 An undecided branch gives `unsupported`. A work or order bound gives `limit`.
 
 ## Bounded numeric fallback

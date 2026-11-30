@@ -69,7 +69,7 @@ describe('regular Taylor expansions', () => {
     expect(terms(solve('cos(x)', '2*pi', 1))).toEqual([[0, '1']]);
     const tangent = result(solve('tan(x)', 'pi/4', 3));
     expect(tangent.series.terms.map((term) => term.coefficient.evaluate())).toEqual(expect.arrayContaining([expect.closeTo(1), expect.closeTo(2)]));
-    expect(solve('tan(x)', 'pi/2', 2)).toMatchObject({kind: 'unsupported', reason: 'unproved-regularity'});
+    expect(terms(solve('tan(x)', 'pi/2', 2))).toEqual([[-1, '-1'], [1, '1 / 3']]);
     expect(solve('tan(x)', 1, 2)).toMatchObject({kind: 'unsupported', reason: 'unproved-regularity'});
   });
 
@@ -94,7 +94,7 @@ describe('regular Taylor expansions', () => {
     expect(terms(solve('1/exp(-1000)', 0, 2))).toEqual([[0, '1 / exp(-1000)']]);
     const small = result(solve('1/((1+1e-100)-1)', 0, 1));
     expect(exactRationalValue(small.value)).toEqual({numerator: 10n ** 100n, denominator: 1n});
-    for (const input of ['0*(x/x)', '(x/x)^0', 'sqrt(x)', 'log(x)', 'asin(x+1)']) {
+    for (const input of ['0*(1/(x-x))', '(1/(x-x))^0', 'sqrt(x)', 'log(x)', 'asin(x+1)']) {
       expect(solve(input)).toMatchObject({kind: 'unsupported', reason: 'unproved-regularity'});
     }
     const radical = result(solve('sqrt(2+x)', 0, 2));

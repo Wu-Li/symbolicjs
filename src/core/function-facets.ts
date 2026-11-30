@@ -98,7 +98,7 @@ export const BEHAVIOUR_ONLY_FUNCTIONS: readonly {readonly name: string; readonly
   ]);
 
 export const DEFAULT_SERIES_MODELS = Object.freeze({
-  exp: 'exp', sin: 'sin', cos: 'cos', tan: 'tan', log: 'log',
+  exp: 'exp', sin: 'sin', cos: 'cos', tan: 'tan', cot: 'cot', log: 'log',
   sqrt: 'sqrt', nthRoot: 'nthRoot', atan: 'atan', asin: 'asin',
   sinh: 'sinh', cosh: 'cosh', tanh: 'tanh', abs: 'abs'
 } as const);

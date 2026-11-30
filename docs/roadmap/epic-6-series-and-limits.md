@@ -117,15 +117,21 @@ checks introduced functions, tangent uses exact angle evidence, and
 coefficient conditions participate in later judgments. A successful result
 has a formal cutoff at least as high as the claimed analytic remainder.
 
-### E6.3 Laurent and Puiseux leading terms
+### E6.3 Laurent, Puiseux and logarithmic local expansions
 
-- A reciprocal has the opposite valuation once its leading coefficient is
-  proven nonzero. A truncated series with only zero coefficients needs more terms.
-- Roots of a series whose leading term is `c*t^k` give rational exponents, which
-  need `c > 0` for even roots (a sign fact from E1).
-- `log` of a series with zero constant term is supported only as `log(c) + k*log(t)`
-  plus a series, kept as an explicit `log(t)` term in `expression`, and flagged.
-- Tests: `1/sin(x)` at 0, `sqrt(x + x^2)` at 0+, `cot(x)`.
+Extend the existing series operation after the regular Taylor path declines for local regularity. Keep finite real centers and the same result union. Use strictly positive t approaching zero on each requested side and preserve original source/mask evidence. No infinity or general log-scale inversion in this chapter.
+
+- Principles 1, 3, 4, 5, 8. Reuse the Taylor traversal and validated point, with a punctured-neighborhood mode plus one shared work counter across fresh probes. The point is certified in regular mode before a punctured expression is expanded. When division or a negative integer power has zero center, use the first certified nonzero coefficient of the entire denominator germ. Record unproved parameter-dependent leading guards only when they suffice and disclose them. An unavailable lead requires more input precision or a typed decline, never a fabricated zero. Raise the internal order within the existing bound if cancellation or negative valuation reduces available output precision. Pin 1/sin(x), cot(x) through trusted cos/sin models, 1/x^2, a cancelled original hole, and a zero denominator germ. Keep domain guards when a surrounding term cancels or raises the quotient to zero.
+- Principles 1, 4, 5, 7. For a log-free real radicand with certified leading c*t^v, factor its unit using E6.1. Require c>0 for sqrt and principal fractional powers; an odd nthRoot may also use a certified negative leading coefficient with its trusted real branch, preserving the certified sign for the selected t>0. Even-root negative leads leave the requested side unsupported. Fractional-root coefficient kernels use exact rational powers or symbolic certified roots, not rounded values. Compose finite log-free Puiseux inner germs only when their actual center and domain guard are proved. Do not apply a finite-center analytic model to a Laurent germ diverging at its center. Test sqrt(x+x²) at 0+, the opposite side decline, an odd root branch, and an exp of a divergent Laurent argument.
+- Principles 1, 4, 5, 8. For log of a log-free germ c*t^v*U(t) with c>0 and U(0)=1, emit exact log(c)+v*log(t)+log(U(t)). Represent log(t) explicitly in the result as exponent 0 and logPower 1. Only allow finite products or nonnegative integer powers of logarithmic terms with log-free reciprocals and analytic coefficients. Their omitted terms have bounded log degree. The accepted tree certifies either a convergent Laurent/Puiseux germ in a common fractional coordinate, or a finite sum of such coefficient germs multiplied by nonnegative log powers. Require formal cutoff strictly above requested order whenever a log-power remainder could be present, and emit known terms at the cutoff with positive log power in addition to all terms below it. Then omitted t^(N+epsilon)*log^m(t) is O(t^N). Without this proof, decline or increase precision within the shared budget. Test log(x), log(x+x²), x^N*log(x) at the cutoff, and a denominator requiring log-scale inversion that declines.
+- Principles 1, 3, 4, 5, 7, 8. For a two-sided singular call certify both original side germs. Convert negative-side integer powers by (-1)^k into the signed coordinate and require exact coefficient and guard agreement, including negative exponents. If either side is unavailable, or Puiseux/log terms require a branch convention outside signed integer representation, return unsupported. Do not silently switch to a relative one-sided expansion. Return exact reduced exponent pairs, ramification and directional coordinate. Cross-check Laurent, Puiseux and log forms independently against coefficients and derivative identities where available. Test work retry, group parity, source immutability and exact rendering. Update docs, fixtures, registry/architecture inventories, package and bundle checks, and run the full gated chapter commit.
+
+**Review record.** On 2026-11-30 the Codex project Architect reviewed
+`9fe683a3b98c` and approved implementation after the specified folds.
+Each probe retains source-domain evidence in a fresh context. Kernel precision
+propagates separately from the analytic certificate, and positive logarithmic
+terms at the cutoff remain visible. Signed two-sided output requires both
+sides to certify matching integer-power coefficients and conditions.
 
 ### E6.4 Limits
 

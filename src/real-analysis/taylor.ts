@@ -60,6 +60,7 @@ export class TaylorContext {
   #assumptions: ReturnType<typeof resolveAssumptions>;
   readonly #isConfiguredName: (name: string) => boolean;
   center: MathNode;
+  punctured = false;
 
   constructor(
     readonly variable: string, point: MathNode, readonly order: number, readonly direction: SeriesDirection,
@@ -87,8 +88,11 @@ export class TaylorContext {
           const q = this.numeric.realPower(v, numerator, denominator);
           if (q) return this.q(q);
         }
-        if (this.truth('positive', value) === 'proven') {
-          return this.host.nodes.operator('^', 'pow', [value, this.q(this.numeric.rational(numerator, denominator))]);
+        const exponent = this.q(this.numeric.rational(numerator, denominator));
+        if (this.truth('positive', value) === 'proven') return this.host.nodes.operator('^', 'pow', [value, exponent]);
+        if (denominator % 2n !== 0n && this.truth('negative', value) === 'proven') {
+          const power = this.host.nodes.operator('^', 'pow', [this.neg(value), exponent]);
+          return numerator % 2n === 0n ? power : this.neg(power);
         }
       }
     }, work);
@@ -210,16 +214,27 @@ export class TaylorContext {
   }
 
   constant(value: Series): MathNode {
+    if (value.order <= 0) throw new SeriesDecline('leading-unavailable');
+    if (value.history === 'general' || value.terms.some((term) => term.tick < 0)) throw new TaylorFailure('unproved-regularity');
     return value.terms.find((t) => t.tick === 0)?.coefficient ?? this.zero;
+  }
+
+  private acceptLeading(value: Series, property: 'positive' | 'nonzero') {
+    if (value.history === 'general') throw new SeriesDecline('logarithmic-input');
+    const series = this.kernel.series(value.terms, value.order, value.ramification, value.history);
+    const first = series.terms[0];
+    if (!first) throw new SeriesDecline('leading-unavailable');
+    this.require(property, first.coefficient);
+    return {series, leading: this.kernel.leading(series)};
   }
 
   clip(value: Series): Series {
     if (value.order < this.order * value.ramification) return value;
-    return this.terms(value.terms, this.order * value.ramification, value.ramification);
+    return this.kernel.series(value.terms, this.order * value.ramification, value.ramification, value.history);
   }
 
   scale(value: Series, scale: MathNode): Series {
-    return this.terms(value.terms.map((t) => ({...t, coefficient: this.binary('multiply', t.coefficient, scale)})), value.order, value.ramification);
+    return this.kernel.series(value.terms.map((t) => ({...t, coefficient: this.binary('multiply', t.coefficient, scale)})), value.order, value.ramification, value.history);
   }
 
   local(value: MathNode, slope: 1 | -1): Series {
@@ -270,17 +285,53 @@ export class TaylorContext {
   }
 
   private compose(value: Series, outer: Series): Series {
-    const h = this.terms(value.terms.filter((t) => t.tick !== 0), value.order, value.ramification);
+    const h = this.kernel.series(value.terms.filter((t) => t.tick !== 0), value.order, value.ramification, value.history);
     return this.clip(this.kernel.compose(outer, h));
   }
 
   model(name: string, args: readonly Series[], raw: readonly MathNode[]): Series {
     this.standardModel(name, args.length);
-    const value = args[0]!;
-    const c = this.constant(value);
+    let value = args[0]!;
+    if (name === 'sqrt' || name === 'nthRoot') {
+      const q = args.length === 1 ? this.numeric.rational(2n) : this.exact(raw[1]!);
+      if (!q || !nonnegativeInteger(q) || q.numerator < 1n) throw new TaylorFailure('unsupported-function');
+      if (this.punctured) {
+        const oddReal = name === 'nthRoot' && q.numerator % 2n !== 0n;
+        const prepared = this.acceptLeading(value, oddReal ? 'nonzero' : 'positive');
+        value = prepared.series;
+      } else this.require('positive', this.constant(value));
+      return this.clip(this.kernel.rationalPower(value, 1n, q.numerator));
+    }
+    if (name === 'tan' || name === 'tanh' || name === 'cot') {
+      const sine = this.model(name === 'tanh' ? 'sinh' : 'sin', [value], raw);
+      const cosine = this.model(name === 'tanh' ? 'cosh' : 'cos', [value], raw);
+      const divisor = name === 'cot' ? sine : cosine;
+      const dividend = name === 'cot' ? cosine : sine;
+      const certified = this.punctured ? this.acceptLeading(divisor, 'nonzero').series : divisor;
+      if (!this.punctured) this.require('nonzero', this.constant(certified));
+      return this.clip(this.kernel.divide(dividend, certified));
+    }
+    if (name === 'log' && this.punctured) {
+      const {series: original, leading} = this.acceptLeading(value, 'positive');
+      value = original;
+      if (leading.tick !== 0) {
+        const unit = this.kernel.series(value.terms.map((term, i) => ({
+          ...term, tick: term.tick - leading.tick,
+          coefficient: i === 0 ? this.one : this.binary('divide', term.coefficient, leading.coefficient)
+        })), value.order - leading.tick, value.ramification, 'log-free');
+        const analytic = this.model('log', [unit], raw);
+        return this.clip(this.kernel.series([...analytic.terms, {
+          tick: 0, logPower: 0, coefficient: this.modelConstant('log', leading.coefficient)
+        }, {
+          tick: 0, logPower: 1, coefficient: this.q(this.numeric.rational(BigInt(leading.tick), BigInt(value.ramification)))
+        }], analytic.order, analytic.ramification, 'general'));
+      }
+    }
     if (name === 'abs') {
+      if (value.history === 'general') throw new TaylorFailure('unproved-regularity');
+      const c = this.punctured ? this.zero : this.constant(value);
       const center = this.truth('zero', c);
-      const leading = center === 'proven' ? value.terms.length ? this.kernel.leading(value) : undefined : undefined;
+      const leading = center === 'proven' && value.terms.length ? this.kernel.leading(value) : undefined;
       if (center === 'proven' && !leading) return value;
       if (leading && this.direction === 'two-sided' && (leading.tick / value.ramification) % 2 !== 0) {
         throw new TaylorFailure('unproved-regularity');
@@ -290,18 +341,7 @@ export class TaylorContext {
       if (this.truth('negative', signExpression) === 'proven') return this.scale(value, this.neg(this.one));
       throw new TaylorFailure('unproved-regularity');
     }
-    if (name === 'sqrt' || name === 'nthRoot') {
-      const q = args.length === 1 ? this.numeric.rational(2n) : this.exact(raw[1]!);
-      if (!q || !nonnegativeInteger(q) || q.numerator < 1n) throw new TaylorFailure('unsupported-function');
-      this.require('positive', c);
-      return this.clip(this.kernel.rationalPower(value, 1n, q.numerator));
-    }
-    if (name === 'tan' || name === 'tanh') {
-      const sine = this.model(name === 'tan' ? 'sin' : 'sinh', [value], raw);
-      const cosine = this.model(name === 'tan' ? 'cos' : 'cosh', [value], raw);
-      this.require('nonzero', this.constant(cosine));
-      return this.clip(this.kernel.divide(sine, cosine));
-    }
+    const c = this.constant(value);
     if (name === 'atan' || name === 'asin') {
       const affine = this.local(c, 1);
       const squared = this.clip(this.kernel.power(affine, 2));
@@ -370,16 +410,21 @@ export class TaylorContext {
     if (args.length !== 2) throw new TaylorFailure('unsupported-node');
     if (node.fn === 'subtract') return this.clip(this.kernel.add(a!, this.scale(b!, this.neg(this.one))));
     if (node.fn === 'divide') {
-      this.require('nonzero', this.constant(b!));
-      return this.clip(this.kernel.divide(a!, b!));
+      const divisor = this.punctured ? this.acceptLeading(b!, 'nonzero').series : b!;
+      if (!this.punctured) this.require('nonzero', this.constant(divisor));
+      return this.clip(this.kernel.divide(a!, divisor));
     }
     if (node.fn === 'pow') {
       const exponent = this.exact(node.args[1]!);
       if (!exponent) throw new TaylorFailure('unsupported-node');
-      if (exponent.denominator !== 1n) this.require('positive', this.constant(a!));
-      else if (exponent.numerator < 0n) this.require('nonzero', this.constant(a!));
+      let base = a!;
+      const guard = exponent.denominator !== 1n ? 'positive' : exponent.numerator < 0n ? 'nonzero' : undefined;
+      if (guard) {
+        if (this.punctured) base = this.acceptLeading(base, guard).series;
+        else this.require(guard, this.constant(base));
+      }
       const value = exponent.numerator === 0n ? this.scalar(this.one) :
-        this.kernel.rationalPower(a!, exponent.numerator, exponent.denominator);
+        this.kernel.rationalPower(base, exponent.numerator, exponent.denominator);
       return this.clip(value);
     }
     throw new TaylorFailure('unsupported-node');
@@ -423,29 +468,85 @@ export function seriesWith(host: DomainOfHost) {
       const expression = typeof input === 'string' ? nodes.parse(input) : input;
       const pointNode = typeof point === 'string' ? nodes.parse(point) : typeof point === 'number' ? nodes.constant(point) : point;
       if (!expression?.isNode || !pointNode?.isNode) throw new TypeError('Expected a MathJS expression and point');
-      const ctx = new TaylorContext(variable, pointNode, order, direction, options, host, work);
-      if (ctx.free(pointNode).includes(variable)) throw new TaylorFailure('invalid-point');
-      ctx.center = ctx.constant(ctx.expand(pointNode));
-      const value = ctx.expand(expression);
-      if (value.order < order * value.ramification) throw new TaylorFailure('unproved-regularity');
+      const probe = (size: number, side: SeriesDirection, punctured: boolean) => {
+        const ctx = new TaylorContext(variable, pointNode, size, side, options, host, work);
+        if (ctx.free(pointNode).includes(variable)) throw new TaylorFailure('invalid-point');
+        ctx.center = ctx.constant(ctx.expand(pointNode));
+        ctx.punctured = punctured;
+        return {ctx, value: ctx.expand(expression)};
+      };
+      type Probe = ReturnType<typeof probe>;
+      const sufficient = (value: Series) => value.history === 'general' ?
+        value.order > order * value.ramification : value.order >= order * value.ramification;
+      const termsOf = (value: Series): readonly SeriesCoefficient[] => Object.freeze(value.terms
+        .filter((term) => term.tick < order * value.ramification || term.tick === order * value.ramification && term.logPower > 0)
+        .map((term) => {
+          work.charge(1);
+          const q = normalizeRational(BigInt(term.tick), BigInt(value.ramification))!;
+          return Object.freeze({coefficient: term.coefficient, logPower: term.logPower,
+            exponent: Object.freeze({numerator: Number(q.numerator), denominator: Number(q.denominator)})});
+        }));
+      const sideProbe = (side: 'left' | 'right'): Probe => {
+        for (let size = order; ; size = Math.min(maximumOrder, Math.max(size + 1, 2 * size))) {
+          try {
+            const attempt = probe(size, side, true);
+            if (sufficient(attempt.value)) return attempt;
+            if (size === maximumOrder) throw new SeriesBound();
+          } catch (error) {
+            if (!(error instanceof SeriesDecline) || error.reason !== 'leading-unavailable' || size === maximumOrder) throw error;
+          }
+        }
+      };
+      let chosen: Probe;
+      let regular = true;
+      try {
+        chosen = probe(order, direction, false);
+        if (!sufficient(chosen.value)) throw new TaylorFailure('unproved-regularity');
+      } catch (error) {
+        if (!(error instanceof TaylorFailure && error.reason === 'unproved-regularity') && !(error instanceof SeriesDecline)) throw error;
+        regular = false;
+        chosen = sideProbe(direction === 'left' ? 'left' : 'right');
+        if (direction === 'two-sided') {
+          const left = sideProbe('left');
+          const a = termsOf(left.value);
+          const b = termsOf(chosen.value);
+          const sameGuards = left.ctx.guards.size === chosen.ctx.guards.size && [...left.ctx.guards.keys()].every((key) => chosen.ctx.guards.has(key));
+          if (!sameGuards || a.length !== b.length || a.some((term, i) => {
+            const other = b[i]!;
+            if (term.logPower !== 0 || other.logPower !== 0 || term.exponent.denominator !== 1 ||
+                other.exponent.denominator !== 1 || term.exponent.numerator !== other.exponent.numerator) return true;
+            const reflected = term.exponent.numerator % 2 === 0 ? term.coefficient : chosen.ctx.neg(term.coefficient);
+            return structuralKey(reflected) !== structuralKey(other.coefficient) &&
+              chosen.ctx.truth('zero', chosen.ctx.binary('add', reflected, chosen.ctx.neg(other.coefficient))) !== 'proven';
+          })) throw new TaylorFailure('unproved-regularity');
+        }
+      }
+      const {ctx, value} = chosen;
       const x = host.nodes.symbol(variable);
       const t = direction === 'left' ? nodes.operator('-', 'subtract', [ctx.center, x]) :
         ctx.exact(ctx.center)?.numerator === 0n ? x : nodes.operator('-', 'subtract', [x, ctx.center]);
-      const resultTerms = value.terms.filter((term) => term.tick < order * value.ramification).map((term): SeriesCoefficient => {
-        work.charge(1);
-        if (term.tick % value.ramification !== 0 || term.logPower !== 0) throw new Error('Regular Taylor model emitted a noninteger exponent');
-        return Object.freeze({coefficient: term.coefficient, logPower: 0,
-          exponent: Object.freeze({numerator: term.tick / value.ramification, denominator: 1})});
-      });
-      const rebuilt = resultTerms.map(({coefficient, exponent}) => {
-        if (!exponent.numerator) return coefficient;
-        const power = exponent.numerator === 1 ? t : nodes.operator('^', 'pow', [t, nodes.constant(exponent.numerator)]);
-        return ctx.binary('multiply', coefficient, power);
+      const resultTerms = termsOf(value);
+      const rebuilt = resultTerms.map(({coefficient, exponent, logPower}) => {
+        let term = coefficient;
+        if (exponent.numerator) {
+          const power = exponent.numerator === 1 && exponent.denominator === 1 ? t :
+            nodes.operator('^', 'pow', [t, ctx.q(ctx.numeric.rational(BigInt(exponent.numerator), BigInt(exponent.denominator)))]);
+          term = ctx.binary('multiply', term, power);
+        }
+        if (logPower !== 0) {
+          ctx.standardModel('log', 1);
+          const log = nodes.call('log', [t]);
+          term = ctx.binary('multiply', term, logPower === 1 ? log : nodes.operator('^', 'pow', [log, nodes.constant(logPower)]));
+        }
+        return term;
       });
       const sum = rebuilt.length ? rebuilt.reduce((a, b) => nodes.operator('+', 'add', [a, b])) : ctx.zero;
-      const series = Object.freeze({variable, point: pointNode, direction, ramification: 1, terms: Object.freeze(resultTerms), order});
+      const ramification = regular ? 1 : value.ramification;
+      const series = Object.freeze({variable, point: pointNode, direction, ramification, terms: resultTerms, order});
       return Object.freeze({kind: 'expression', value: sum, series, ...ctx.disclosure(),
-        ...(options.diagnostics ? {steps: Object.freeze([Object.freeze({rule: 'regular-taylor-series', before: expression, after: sum})])} : {})});
+        ...(options.diagnostics ? {steps: Object.freeze([Object.freeze({
+          rule: regular ? 'regular-taylor-series' : 'punctured-local-series', before: expression, after: sum
+        })])} : {})});
     } catch (error) {
       if (error instanceof TaylorFailure) return Object.freeze({kind: 'unsupported', reason: error.reason});
       if (error instanceof SeriesDecline) return Object.freeze({kind: 'unsupported', reason: 'unproved-regularity'});
