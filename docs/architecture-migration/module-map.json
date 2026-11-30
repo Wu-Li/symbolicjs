@@ -20,6 +20,7 @@
     {"path":"src/calculus/integration-substitution.ts","currentRole":"hygienic derivative-divides discovery and scope projection","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
     {"path":"src/calculus/integration-rational.ts","currentRole":"real rational antiderivatives with repeated linear and quadratic reductions","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
     {"path":"src/calculus/integration-parts.ts","currentRole":"exact tabular, cyclic and circular-power antiderivative candidates","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
+    {"path":"src/calculus/definite-integral.ts","currentRole":"exact bounds, real-domain guards and certified fundamental theorem evaluation","targetLayer":"calculus.integration","migrationChapter":15,"action":"new"},
     {"path":"src/calculus/derivative.ts","currentRole":"first-order derivative engine with requirements and formal Derivative nodes","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/differentiate.ts","currentRole":"public differentiate: tidy by refine, condition mapping and generic/all placement","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},
     {"path":"src/calculus/implicit.ts","currentRole":"public implicitDerivative: -F_x/F_y under the implicit function theorem hypotheses","targetLayer":"calculus.differentiation","migrationChapter":14,"action":"new"},

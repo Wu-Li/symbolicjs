@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `definiteIntegral` checks proper real domains and uses verified antiderivatives for exact definite values.
+
 - Antiderivatives support tabular and cyclic integration by parts and exact circular-power reductions.
 
 - Rational antiderivatives use exact partial fractions and repeated-factor reduction, with decided real quadratic branches.

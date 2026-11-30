@@ -40,6 +40,13 @@ export interface symbolicjsInstance extends MathJsInstance {
     expression: MathNode | string,
     options?: import('./core/refine.js').RefineOptions
   ): import('./core/refine.js').RefineResult;
+  definiteIntegral(
+    expression: MathNode | string,
+    variable: string,
+    lower: import('./calculus/definite-integral.js').IntegralBound,
+    upper: import('./calculus/definite-integral.js').IntegralBound,
+    options?: import('./calculus/definite-integral.js').DefiniteIntegralOptions
+  ): import('./calculus/definite-integral.js').DefiniteIntegralResult;
   integrate(
     expression: MathNode | string,
     variable: string,

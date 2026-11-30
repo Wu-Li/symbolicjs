@@ -294,6 +294,10 @@ try {
     assert.equal(cyclic.kind, 'expression');
     assert.equal(cyclic.method, 'parts');
     assert.equal(cyclic.verification.status, 'proven');
+    const proper = analysis.definiteIntegral('sin(x)', 'x', 0, 'pi');
+    assert.equal(proper.kind, 'expression');
+    assert.equal(proper.value.toString(), '2');
+    assert.equal(proper.verification.status, 'proven');
     const expansion = analysis.series('exp(x)', 'x', 0, 3);
     assert.equal(expansion.kind, 'expression');
     assert.equal(expansion.series.terms[2].coefficient.toString(), '1 / 2');

@@ -846,6 +846,19 @@ The literal `x^-1` gives `log(abs(x))` on `x ≠ 0`. Each connected
 component may have its own integration constant. A failed derivative proof
 can give an inconclusive candidate. A counterexample rejects the candidate.
 
+## Definite integrals
+
+`math.definiteIntegral('x^2', 'x', 0, 1)` gives the exact value `1/3`.
+Finite bounds can be exact rationals, the certified constant `pi`, or free
+real symbols whose order follows from assumptions. Symbolic bounds require
+a proof valid throughout the real line. Reversing bounds reverses the sign.
+
+The proper path checks the integrand's original real domain and continuity,
+then checks a verified antiderivative and its domain on the full interval.
+The exact result reports method `fundamental-theorem` and the applicable
+parameter conditions. A positive-width original-domain gap gives
+`unsupported` with reason `outside-domain`.
+
 ## Bounded numeric fallback
 
 General real-valued expressions can opt into a bounded search by supplying both

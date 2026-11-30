@@ -35,7 +35,7 @@ type Outcome = ExpressionResult<AntiderivativeReason>;
 export type AntiderivativeResult = Exclude<Outcome, {kind: 'expression'}> |
   (Extract<Outcome, {kind: 'expression'}> & {readonly method: AntiderivativeMethod; readonly verification: VerificationResult});
 export type Candidate = {readonly value: MathNode; readonly method: AntiderivativeMethod; readonly verification?: VerificationResult};
-type IntegrationHost = DifferentiateHost & DomainOfHost;
+export type IntegrationHost = DifferentiateHost & DomainOfHost;
 export class Decline extends Error {
   constructor(readonly reason: AntiderivativeReason) { super(reason); }
 }

@@ -170,6 +170,20 @@ circular and parts recurrences use one work counter and a degree/power cap of
 
 ### E7.5 Definite integrals by the fundamental theorem of calculus
 
+#### E7.5a Proper definite integrals
+
+- Principles 1, 3, 4, 5, 7. Introduce definiteIntegral with independent exact bound validation and orientation. Recognize rational finite bounds and certified constants, supporting pi, and order them by the exact endpoint comparator. Accept real symbolic bounds only when their ordering is proved by supplied assumptions and whole-real continuity and derivative scope are proved independently. Swapping bounds negates the exact answer. A certified equal finite pair gives zero on the empty span. Reserve improper and infinite intervals for E7.5b/c. Test 0..1, reversed, equal, a..b with unknown/known order, pi and complex/invalid bounds.
+- Principles 1, 4, 5, 7. Prove the original integrand's real domain by E4 self-equality under the supplied assumptions and preserve its restrictions. Prove continuity of the original over the span and require an E7 antiderivative with `verification.status: proven`. Establish the candidate derivative and its conditions throughout the closed span using E4 exact sets; keep parameter guards and exclusions, and never treat an undecided guard as satisfied. Distinguish a nonempty missing interval from an isolated missing point or boundary. The former is outside-domain, the latter is reserved for ordinary improper processing. Unknown completeness returns typed unsupported. Test an interval outside log's domain, an isolated rational hole reserved for E7.5b, a table whose derivative proof is inconclusive, and a valid conditional affine primitive.
+- Principles 1, 2, 3, 4, 6, 8. Under the certified proper FTC hypotheses use exact endpoint values of the primitive. Reuse E6 constant/finite side certificates with compatible scope where available (including cos(pi)=-1), or substitute the finite bound directly under the proven continuous scope. Retain exact AST if only representable symbolically. Return the expression method and proven verification; keep unsupported and exhausted work separate. Maintain one shared work counter for E4 endpoints/domain/guards, E7 verification and E6 proof projection. Own the new analysis installation and types, docs, package fixture and bundle budgets. Verify 1/3 for integral of x^2, 2 for sin on [0,pi], installed parity and low-budget retry, then full chapter gate.
+
+**Review disposition (2026-11-30).** Architect E7.5a approved revision
+`5561bc434410` with folds for independent bound validation, distinct source
+and primitive domain certificates, and scoped endpoint evaluation. The proper
+path requires the derivative scope on the closed interval, and leaves
+exceptional endpoints for the improper chapters.
+
+#### Overall FTC and improper requirements
+
 1. Order the bounds and determine the original domain. Split at every exceptional
    point required by decision 1, including where the candidate antiderivative's
    derivative is unestablished. Incomplete coverage cannot yield an exact value.

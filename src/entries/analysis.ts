@@ -9,3 +9,4 @@ export type {LimitOptions, LimitReason, LimitUnsupportedReason, LimitValueResult
 export type {SingularitiesOptions, SingularitiesResult, Singularity, SingularityClassification} from '../real-analysis/singularities.js';
 export type {AntiderivativeMethod, AntiderivativeReason, AntiderivativeResult, IntegrateOptions} from '../calculus/integrate.js';
 export type {AntiderivativeFacet, AntiderivativeFacetResult} from '../core/antiderivative-facets.js';
+export type {DefiniteIntegralOptions, DefiniteIntegralReason, DefiniteIntegralResult, IntegralBound} from '../calculus/definite-integral.js';
