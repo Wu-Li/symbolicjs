@@ -387,12 +387,17 @@ describe('real-algebraic and complex-safe profiles', () => {
 
   it('returns an explicit real requirement in conditional mode', () => {
     const math = createMath();
-    const result = math.symbolic.canonicalize(math.parse('sqrt(x ^ 2)'), {
+    // An opaque function value is not known to be real, so realness is returned
+    // as a requirement; a free symbol is real in the real domain.
+    const result = math.symbolic.canonicalize(math.parse('sqrt(f(x) ^ 2)'), {
       profile: 'real-algebraic', mode: 'conditional'
     });
 
-    expect(result.expression.toString()).toBe('abs(x)');
-    expect(requirementLabels(result.requirements)).toEqual(['domain:real:x']);
+    expect(result.expression.toString()).toBe('abs(f(x))');
+    expect(requirementLabels(result.requirements)).toEqual(['domain:real:f(x)']);
+    expect(requirementLabels(math.symbolic.canonicalize(math.parse('sqrt(x ^ 2)'), {
+      profile: 'real-algebraic', mode: 'conditional'
+    }).requirements)).toEqual([]);
     expect(result.trace.map((step) => step.rule))
       .toContain('normalize-real-square-root');
   });

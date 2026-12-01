@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {solveEquationForAllDoc} from './help/catalog.js';
 import {customFactory} from './custom-factory.js';
 import {validateSolveOptions} from './solve-types.js';
 import type {SolveOptions, SolveResult} from './solve-types.js';
@@ -83,7 +85,7 @@ export function solveEquationForAll(
   ));
 }
 
-export const createSolveEquationForAll = customFactory(
+export const createSolveEquationForAll = /* @__PURE__ */ withHelp(customFactory(
   'solveEquationForAll',
   ['equationSymbols', 'parseEquation', 'solveEquation'],
   (rawDependencies) => {
@@ -93,4 +95,4 @@ export const createSolveEquationForAll = customFactory(
       options?: SolveOptions
     ) => solveEquationForAll(dependencies, equation, options);
   }
-);
+), solveEquationForAllDoc);

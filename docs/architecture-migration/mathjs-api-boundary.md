@@ -112,3 +112,20 @@ it rather than guess. Circular-function facts (`CircularSemantics`) are registry
 entries, so an instance that replaces `sin` with different behaviour must also
 provide matching semantics or none. Custom nodes other than `EqualityNode` are
 treated as opaque structure by matching, canonicalization, and algebra views.
+
+## Installed function help
+
+The installer attaches each help record to its owning MathJS factory. Importing
+one dependency collection keeps its help available without pulling in help for
+unrelated operations. When an instance provides `Help` and `help`, the installer
+uses `math.import` to extend name and reference lookup. Each lookup returns a
+native `Help` object with its own arrays. The original lookup handles every
+request outside the installed catalog. The registry is instance-local and uses
+the factory's name and the current installed value to validate the match.
+
+Architect review on 2026-11-30 accepted plan revision `731c9b77f79dee70` with
+required changes. The implementation preserves factory identity and metadata
+flags, uses the public MathJS import and Help APIs, checks the full installed
+help inventory, and measures selective bundles and the packed consumer. The
+[function reference](../function-reference.md) covers JavaScript-only exports
+and service methods alongside the runtime help pages.

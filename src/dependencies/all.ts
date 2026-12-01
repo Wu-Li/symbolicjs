@@ -1,5 +1,10 @@
+import {analysisDependencies} from './analysis.js';
+import {algebraDependencies} from './algebra.js';
+import {calculusDependencies} from './calculus.js';
+import {inequalitiesDependencies} from './inequalities.js';
 import {combine} from './core.js';
 import type {SymbolicDependencies} from './core.js';
+import {systemsDependencies} from './systems.js';
 import {solverBaseDependencies} from './solve.js';
 import {compoundTrigonometricSolveDependencies} from './compound-trigonometric.js';
 import {isolateEquationDependencies} from './isolation.js';
@@ -14,5 +19,10 @@ export const all: SymbolicDependencies = /* @__PURE__ */ combine(
   polynomialSolveDependencies,
   trigonometricSolveDependencies,
   compoundTrigonometricSolveDependencies,
-  numericSolveDependencies
+  numericSolveDependencies,
+  algebraDependencies,
+  calculusDependencies,
+  inequalitiesDependencies,
+  analysisDependencies,
+  systemsDependencies
 );

@@ -119,7 +119,7 @@ Assignments and function assignments are rejected inside equation sides.
 compilation, equality evaluation, string output, LaTeX output, HTML output, and
 its own JSON codec.
 
-See the [API guide](docs/api.md), [upgrading to 0.7](docs/upgrading-to-0.7.md), [conformance report](docs/conformance.md),
+See the [API guide](docs/api.md), [function reference](docs/function-reference.md), [upgrading to 0.7](docs/upgrading-to-0.7.md), [conformance report](docs/conformance.md),
 [algorithm guide](docs/algorithms.md),
 [performance and limits guide](docs/performance.md),
 [testing guide](docs/testing.md), and [security guidance](docs/security.md) for
@@ -136,12 +136,16 @@ result types, supported families, limits, and integration details.
   and quartic solving over the real domain.
 - Complete real periodic families for isolated and selected compound
   trigonometric equations.
-- Verified real roots of numeric polynomials through the configurable degree
-  limit, tested through degree 100.
+- Exact rational roots with multiplicity for exactly rational polynomials of any
+  degree, after an exact square-free decomposition.
+- Approximate real roots of numeric polynomials through the configurable degree
+  limit, tested through degree 100, reported as `partial`: a numeric search is
+  never claimed complete.
 - Explicitly bounded adaptive numeric fallback for otherwise unsupported real
   expressions.
-- Opt-in complete finite complex roots for numeric real-coefficient polynomials;
-  conditional exact symbolic quadratic branches.
+- Opt-in finite complex roots for numeric real-coefficient polynomials, exact and
+  complete for rational and quadratic factors; conditional exact symbolic
+  quadratic branches.
 - Typed finite, parametric, identity, contradiction, partial, unsupported, and
   limit results with explicit conditions, verification, and completeness scope.
 - Independent solve-for-all orchestration and opt-in diagnostics.

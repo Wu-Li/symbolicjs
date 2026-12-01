@@ -1,4 +1,5 @@
 import {factory} from 'mathjs';
+import {brand} from './core/brand.js';
 
 type CustomFactory = (
   name: string,
@@ -7,4 +8,6 @@ type CustomFactory = (
   meta?: Record<string, unknown>
 ) => ReturnType<typeof factory>;
 
-export const customFactory = factory as unknown as CustomFactory;
+/** MathJS `factory`, branding what each symbolicjs factory creates. */
+export const customFactory: CustomFactory = (name, dependencies, create, meta) =>
+  (factory as unknown as CustomFactory)(name, dependencies, (resolved) => brand(create(resolved), name), meta);

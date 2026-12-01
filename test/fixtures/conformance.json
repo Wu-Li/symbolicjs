@@ -123,10 +123,11 @@
     "feature": "higher-degree complex polynomial",
     "equation": "x^5 - 1 =:= 0",
     "target": "x",
-    "expectedKind": "finite",
+    "expectedKind": "partial",
     "domain": "complex",
     "tolerance": 1e-9,
     "assertions": {
+      "reason": "numeric-search-incomplete",
       "roots": [
         {"re": -0.8090169943749475, "im": -0.5877852522924731},
         {"re": -0.8090169943749475, "im": 0.5877852522924731},
@@ -135,7 +136,7 @@
         1
       ],
       "multiplicities": [1, 1, 1, 1, 1],
-      "completeness": "complete"
+      "completeness": "partial"
     },
     "provenance": {"kind": "independent", "source": "fifth roots of unity"}
   },

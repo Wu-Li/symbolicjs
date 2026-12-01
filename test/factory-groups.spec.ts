@@ -9,6 +9,11 @@ import * as polynomial from '../src/entries/polynomial.js';
 import * as trigonometric from '../src/entries/trigonometric.js';
 import * as compound from '../src/entries/compound-trigonometric.js';
 import * as numeric from '../src/entries/numeric.js';
+import * as algebra from '../src/entries/algebra.js';
+import * as calculus from '../src/entries/calculus.js';
+import * as systems from '../src/entries/systems.js';
+import * as analysis from '../src/entries/analysis.js';
+import * as inequalities from '../src/entries/inequalities.js';
 import type {SymbolicDependencies} from '../src/index.js';
 
 const {all, importDependencies, importsymbolicjs, symbolicjsFactories} = everything;
@@ -39,9 +44,14 @@ describe('install groups', () => {
       (factory as unknown as {fn: string}).fn))].sort());
     expect(names(all)).toEqual([...new Set([
       ...names(solve.solverBaseDependencies),
-      ...SOLVERS.flatMap(([, collection]) => names(collection))
+      ...SOLVERS.flatMap(([, collection]) => names(collection)),
+      ...names(algebra.algebraDependencies),
+      ...names(calculus.calculusDependencies),
+      ...names(inequalities.inequalitiesDependencies),
+      ...names(analysis.analysisDependencies),
+      ...names(systems.systemsDependencies)
     ])].sort());
-    expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'symbolic']);
+    expect(names(core.coreDependencies)).toEqual(['EqualityNode', 'equationSymbols', 'parseEquation', 'refine', 'symbolic']);
     expect(names(solve.solverBaseDependencies)).not.toContain('polynomialSolve');
     expect(names(compound.compoundTrigonometricSolveDependencies)).toEqual(expect.arrayContaining([
       'polynomialSolve', 'trigonometricSolve', 'compoundTrigonometricSolve'
@@ -49,11 +59,64 @@ describe('install groups', () => {
   });
 
   it('re-exports every subpath entry from the main entry', () => {
-    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric]) {
+    for (const entry of [core, solve, isolation, polynomial, trigonometric, compound, numeric, algebra, calculus, inequalities, analysis, systems]) {
       for (const [name, value] of Object.entries(entry)) {
         expect((everything as Record<string, unknown>)[name], name).toBe(value);
       }
     }
+  });
+
+  it('installs the algebra group alone, without solvers', () => {
+    const math = fresh();
+    importDependencies(math, algebra.algebraDependencies);
+    for (const name of ['expand', 'factor', 'cancel', 'together', 'apart', 'symbolic', 'determinant', 'inverse', 'rref', 'rank', 'nullspace']) expect(has(math, name), name).toBe(true);
+    expect(has(math, 'solveEquation')).toBe(false);
+    expect(has(math, 'polynomialSolve')).toBe(false);
+    expect(has(math, 'solveSystem')).toBe(false);
+    expect(names(algebra.algebraDependencies)).toEqual(['apart', 'cancel', 'determinant', 'expand', 'factor', 'inverse', 'nullspace', 'rank', 'rref', 'symbolic', 'together', 'EqualityNode'].sort());
+  });
+
+  it('installs the calculus group alone, without solvers or algebra operations', () => {
+    const math = fresh();
+    importDependencies(math, calculus.calculusDependencies);
+    for (const name of ['differentiate', 'implicitDerivative', 'gradient', 'hessian', 'jacobian', 'divergence', 'curl', 'laplacian', 'symbolic']) expect(has(math, name), name).toBe(true);
+    for (const name of ['solveEquation', 'expand', 'factor', 'cancel']) expect(has(math, name), name).toBe(false);
+    expect(has(math, 'derivative')).toBe(true); // MathJS's own derivative is untouched
+    const own = math as never as {derivative(e: string, v: string): {toString(): string}};
+    expect(own.derivative('x^2', 'x').toString()).toBe('2 * x');
+    expect(names(calculus.calculusDependencies)).toEqual(['curl', 'differentiate', 'divergence', 'gradient', 'hessian', 'implicitDerivative', 'jacobian', 'laplacian', 'symbolic', 'EqualityNode'].sort());
+  });
+
+  it('installs the inequalities group with the algebra install and exposes the endpoint map', () => {
+    const math = fresh();
+    importDependencies(math, inequalities.inequalitiesDependencies);
+    expect(has(math, 'realSetEndpoints')).toBe(true);
+    expect(has(math, 'expand')).toBe(true);
+    for (const name of ['solveEquation', 'differentiate']) expect(has(math, name), name).toBe(false);
+    const map = (math as never as {realSetEndpoints: Record<string, unknown>}).realSetEndpoints;
+    expect(Object.keys(map).sort()).toEqual(['algebraic', 'constant']);
+    expect(Object.isFrozen(map)).toBe(true);
+    expect(Object.getPrototypeOf(map)).toBe(null);
+    expect(names(inequalities.inequalitiesDependencies)).toEqual(expect.arrayContaining(['realSetEndpoints', 'domainOf', 'solveInequality', 'expand', 'symbolic']));
+    expect(has(math, 'domainOf')).toBe(true);
+    expect(has(math, 'solveInequality')).toBe(true);
+  });
+
+  it('installs critical points without the solver dispatcher or numeric strategy', () => {
+    const math = fresh();
+    importDependencies(math, analysis.analysisDependencies);
+    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'series', 'limit', 'differentiate', 'solveInequality', 'trigonometricSolve']) expect(has(math, name), name).toBe(true);
+    for (const name of ['solveEquation', 'numericSolve']) expect(has(math, name), name).toBe(false);
+    const calculusOnly = fresh();
+    importDependencies(calculusOnly, calculus.calculusDependencies);
+    for (const name of ['criticalPoints', 'monotonicity', 'convexity', 'series', 'limit']) expect(has(calculusOnly, name), name).toBe(false);
+  });
+
+  it('installs systems with the exact algebra and solver base', () => {
+    const math = fresh();
+    importDependencies(math, systems.systemsDependencies);
+    for (const name of ['solveSystem', 'solveRecurrence', 'solveEquation', 'inverse']) expect(has(math, name), name).toBe(true);
+    for (const name of ['polynomialSolve', 'criticalPoints', 'differentiate']) expect(has(math, name), name).toBe(false);
   });
 
   it('installs the core group alone', () => {
@@ -148,6 +211,24 @@ describe('install groups', () => {
       .toThrow(/solveEquation was installed without importDependencies/);
     expect(() => importDependencies(math, {notAFactory: 1 as never}))
       .toThrow(TypeError);
+  });
+
+  it('skips symbolicjs functions installed by a plain math.import', () => {
+    const math = fresh();
+    math.import({...solve.solverBaseDependencies, ...polynomial.polynomialSolveDependencies} as never);
+    // Re-installing groups that overlap the plain import is harmless.
+    expect(() => importDependencies(math, core.coreDependencies, solve.solverBaseDependencies)).not.toThrow();
+    expect(importDependencies(math, core.coreDependencies).solveEquation('x^2 =:= 4', 'x').kind).toBe('finite');
+  });
+
+  it('refuses to shadow or silently keep a foreign function of the same name', () => {
+    const math = fresh();
+    math.import({parseEquation: () => 'foreign'} as never);
+    expect(() => importDependencies(math, core.coreDependencies))
+      .toThrow(/already defines a different "parseEquation"/);
+    // MathJS's own functions are foreign too.
+    const named = {createDerivative: Object.assign(() => () => 0, {fn: 'derivative', dependencies: []})};
+    expect(() => importDependencies(fresh(), named as never)).toThrow(/different "derivative"/);
   });
 
   it('keeps instances independent', () => {

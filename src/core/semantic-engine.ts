@@ -26,6 +26,8 @@ import type {
   SymbolicProperty
 } from './predicate.js';
 import {SymbolicRegistry} from './registry.js';
+import {PROPERTY_SIGNS, signOf} from './sign.js';
+import type {SignHost} from './sign.js';
 
 interface Evaluation {
   readonly succeeded: boolean;
@@ -35,10 +37,50 @@ interface Evaluation {
 interface NumericScalar {
   readonly re: number;
   readonly im: number;
+  /** Exact signs of the real and imaginary parts, read from the representation. */
+  readonly reSign: -1 | 0 | 1;
+  readonly imSign: -1 | 0 | 1;
   readonly integer: boolean;
+  /** Exact parity of an integer value, when the representation provides it. */
+  readonly parity: 'even' | 'odd' | null;
   readonly rational: boolean;
   readonly finite: boolean;
 }
+
+function numberSign(value: number): -1 | 0 | 1 {
+  return value > 0 ? 1 : value < 0 ? -1 : 0;
+}
+
+function numberParity(value: number): 'even' | 'odd' | null {
+  return Number.isInteger(value) ? (Math.abs(value % 2) === 1 ? 'odd' : 'even') : null;
+}
+
+/**
+ * Standard mathematical constants. When the name resolves to the standard value,
+ * the constant has only these justified facts, never facts read from a rounded
+ * lookup value. Scope bindings shadow them.
+ */
+const NAMED_CONSTANTS: Readonly<Record<string, number>> = Object.freeze({
+  pi: Math.PI,
+  PI: Math.PI,
+  tau: 2 * Math.PI,
+  e: Math.E,
+  E: Math.E,
+  phi: (1 + Math.sqrt(5)) / 2,
+  SQRT2: Math.SQRT2,
+  SQRT1_2: Math.SQRT1_2,
+  LN2: Math.LN2,
+  LN10: Math.LN10,
+  LOG2E: Math.LOG2E,
+  LOG10E: Math.LOG10E
+});
+
+/** Facts every standard positive real constant justifiably has. */
+const POSITIVE_CONSTANT_FACTS: Readonly<Record<string, boolean>> = Object.freeze({
+  defined: true, finite: true, scalar: true, commutative: true,
+  nonzero: true, positive: true, nonnegative: true,
+  zero: false, negative: false, nonpositive: false
+});
 
 function propertyPredicate(
   factory: PredicateFactory,
@@ -111,7 +153,15 @@ export class PredicateEngine {
       return exact;
     }
 
-    const evaluation = this.#evaluate(predicate.expression, context);
+    // Only a literal or a caller-bound value is judged by value, in its own
+    // representation. A compound closed expression is never evaluated to prove
+    // a property: rounding (underflow, cancellation) is not evidence. Standard
+    // named constants have only their justified facts.
+    const named = this.#namedConstant(predicate, context);
+    if (named) {
+      return named;
+    }
+    const evaluation = this.#leafValue(predicate.expression, context);
     if (evaluation.succeeded) {
       const evaluated = this.#fromValue(
         predicate,
@@ -127,39 +177,46 @@ export class PredicateEngine {
     return structural ?? createJudgment('unknown', [predicate]);
   }
 
-  #evaluate(expression: MathNode, context: OperationContext): Evaluation {
+  /** The value of a literal or of a symbol bound by the scope or namespace. */
+  #leafValue(expression: MathNode, context: OperationContext): Evaluation {
     if (isConstantNode(expression)) {
       return Object.freeze({succeeded: true, value: expression.value});
     }
     if (isSymbolNode(expression)) {
       if (Object.prototype.hasOwnProperty.call(context.scope, expression.name)) {
-        return Object.freeze({
-          succeeded: true,
-          value: context.scope[expression.name]
-        });
+        return Object.freeze({succeeded: true, value: context.scope[expression.name]});
       }
       if (this.#math.has(expression.name)) {
-        return Object.freeze({
-          succeeded: true,
-          value: this.#math.lookup(expression.name)
-        });
+        return Object.freeze({succeeded: true, value: this.#math.lookup(expression.name)});
       }
     }
-    const unresolved = discoverFreeSymbols(
-      expression,
-      (name) => this.#math.has(name)
-    ).some((name) => !Object.prototype.hasOwnProperty.call(context.scope, name));
-    if (unresolved) {
-      return Object.freeze({succeeded: false});
+    return Object.freeze({succeeded: false});
+  }
+
+  /** Justified facts of a standard named constant that the scope does not shadow. */
+  #namedConstant(predicate: SymbolicPredicate, context: OperationContext): Judgment | null {
+    const expression = predicate.expression;
+    if (!isSymbolNode(expression) ||
+      Object.prototype.hasOwnProperty.call(context.scope, expression.name) ||
+      !Object.prototype.hasOwnProperty.call(NAMED_CONSTANTS, expression.name) ||
+      !this.#math.has(expression.name)) {
+      return null;
     }
-    try {
-      return Object.freeze({
-        succeeded: true,
-        value: expression.compile().evaluate(context.scope)
-      });
-    } catch {
-      return Object.freeze({succeeded: false});
+    const value = this.#math.lookup(expression.name) as {toNumber?: () => number} | number;
+    const numeric = typeof value === 'number' ? value : value?.toNumber?.();
+    if (numeric !== NAMED_CONSTANTS[expression.name]) {
+      return null; // not the standard constant: judge it as a caller value
     }
+    const evidence: readonly SymbolicEvidence[] = [{source: 'structure', detail: `named-constant:${expression.name}`}];
+    if (predicate.kind === 'domain') {
+      return predicate.domain === 'real' || predicate.domain === 'complex'
+        ? createJudgment('proven', [], evidence)
+        : createJudgment('unknown', [predicate], evidence);
+    }
+    const fact = POSITIVE_CONSTANT_FACTS[predicate.property];
+    return fact === undefined
+      ? createJudgment('unknown', [predicate], evidence)
+      : createJudgment(fact ? 'proven' : 'disproven', [], evidence);
   }
 
   #guard(name: string, value: unknown): boolean {
@@ -188,19 +245,24 @@ export class PredicateEngine {
       return {
         re: value,
         im: 0,
-        integer: Number.isSafeInteger(value),
-        rational: Number.isSafeInteger(value) || isConstantNode(expression),
+        reSign: numberSign(value),
+        imSign: 0,
+        integer: Number.isInteger(value),
+        parity: numberParity(value),
+        rational: Number.isFinite(value) && (Number.isInteger(value) || isConstantNode(expression)),
         finite: Number.isFinite(value)
       };
     }
     if (typeof value === 'bigint') {
-      const converted = Number(value);
       return {
-        re: converted,
+        re: Number(value),
         im: 0,
+        reSign: value > 0n ? 1 : value < 0n ? -1 : 0,
+        imSign: 0,
         integer: true,
+        parity: value % 2n === 0n ? 'even' : 'odd',
         rational: true,
-        finite: Number.isFinite(converted)
+        finite: true
       };
     }
     if (this.#guard('isComplex', value)) {
@@ -208,43 +270,60 @@ export class PredicateEngine {
       return {
         re: complex.re,
         im: complex.im,
-        integer: complex.im === 0 && Number.isSafeInteger(complex.re),
-        rational: complex.im === 0 && Number.isSafeInteger(complex.re),
+        reSign: numberSign(complex.re),
+        imSign: numberSign(complex.im),
+        integer: complex.im === 0 && Number.isInteger(complex.re),
+        parity: complex.im === 0 ? numberParity(complex.re) : null,
+        rational: complex.im === 0 && Number.isInteger(complex.re),
         finite: Number.isFinite(complex.re) && Number.isFinite(complex.im)
       };
     }
     if (this.#guard('isFraction', value)) {
+      // Read the sign, numerator and denominator directly: converting a tiny
+      // fraction to a number can underflow to zero.
       const candidate = value as {
-        readonly d?: number;
-        readonly n?: number;
-        toNumber?: () => number;
+        readonly s?: number | bigint;
+        readonly n?: number | bigint;
+        readonly d?: number | bigint;
         valueOf?: () => number;
       };
-      const converted = typeof candidate.toNumber === 'function'
-        ? candidate.toNumber()
-        : Number(candidate.valueOf?.());
-      const denominator = candidate.d ?? 1;
+      const numerator = BigInt(candidate.n ?? 0);
+      const denominator = BigInt(candidate.d ?? 1);
+      const sign = numerator === 0n ? 0 : BigInt(candidate.s ?? 1) < 0n ? -1 : 1;
+      const integer = denominator === 1n;
       return {
-        re: converted,
+        re: Number(candidate.valueOf?.()),
         im: 0,
-        integer: denominator === 1,
+        reSign: sign,
+        imSign: 0,
+        integer,
+        parity: integer ? (numerator % 2n === 0n ? 'even' : 'odd') : null,
         rational: true,
-        finite: Number.isFinite(converted)
+        finite: true
       };
     }
     if (this.#guard('isBigNumber', value)) {
+      // Use the BigNumber's own predicates: toNumber can underflow or overflow.
       const candidate = value as {
-        isInteger?: () => boolean;
-        toNumber?: () => number;
+        isInteger(): boolean;
+        isFinite(): boolean;
+        isZero(): boolean;
+        isNegative(): boolean;
+        isNaN(): boolean;
+        mod(divisor: number): {isZero(): boolean};
+        toNumber(): number;
       };
-      const converted = candidate.toNumber?.() ?? Number.NaN;
-      const integer = candidate.isInteger?.() ?? Number.isSafeInteger(converted);
+      const finite = candidate.isFinite();
+      const integer = finite && candidate.isInteger();
       return {
-        re: converted,
+        re: candidate.toNumber(),
         im: 0,
+        reSign: candidate.isNaN() ? 0 : candidate.isZero() ? 0 : candidate.isNegative() ? -1 : 1,
+        imSign: 0,
         integer,
-        rational: integer || isConstantNode(expression),
-        finite: Number.isFinite(converted)
+        parity: integer ? (candidate.mod(2).isZero() ? 'even' : 'odd') : null,
+        rational: finite && (integer || isConstantNode(expression)),
+        finite
       };
     }
     return null;
@@ -311,13 +390,13 @@ export class PredicateEngine {
           truth = 'proven';
           break;
         case 'real':
-          truth = numeric.im === 0 ? 'proven' : 'disproven';
+          truth = numeric.imSign === 0 ? 'proven' : 'disproven';
           break;
         case 'integer':
-          truth = numeric.im === 0 && numeric.integer ? 'proven' : 'disproven';
+          truth = numeric.imSign === 0 && numeric.integer ? 'proven' : 'disproven';
           break;
         case 'rational':
-          if (numeric.im !== 0) {
+          if (numeric.imSign !== 0) {
             truth = 'disproven';
           } else if (numeric.rational) {
             truth = 'proven';
@@ -346,42 +425,42 @@ export class PredicateEngine {
         break;
       case 'zero':
         truth = numeric && numeric.finite
-          ? numeric.re === 0 && numeric.im === 0 ? 'proven' : 'disproven'
+          ? numeric.reSign === 0 && numeric.imSign === 0 ? 'proven' : 'disproven'
           : null;
         break;
       case 'nonzero':
         truth = numeric && numeric.finite
-          ? numeric.re !== 0 || numeric.im !== 0 ? 'proven' : 'disproven'
+          ? numeric.reSign !== 0 || numeric.imSign !== 0 ? 'proven' : 'disproven'
           : null;
         break;
       case 'positive':
         truth = numeric && numeric.finite
-          ? numeric.im === 0 && numeric.re > 0 ? 'proven' : 'disproven'
+          ? numeric.imSign === 0 && numeric.reSign > 0 ? 'proven' : 'disproven'
           : null;
         break;
       case 'nonnegative':
         truth = numeric && numeric.finite
-          ? numeric.im === 0 && numeric.re >= 0 ? 'proven' : 'disproven'
+          ? numeric.imSign === 0 && numeric.reSign >= 0 ? 'proven' : 'disproven'
           : null;
         break;
       case 'negative':
         truth = numeric && numeric.finite
-          ? numeric.im === 0 && numeric.re < 0 ? 'proven' : 'disproven'
+          ? numeric.imSign === 0 && numeric.reSign < 0 ? 'proven' : 'disproven'
           : null;
         break;
       case 'nonpositive':
         truth = numeric && numeric.finite
-          ? numeric.im === 0 && numeric.re <= 0 ? 'proven' : 'disproven'
+          ? numeric.imSign === 0 && numeric.reSign <= 0 ? 'proven' : 'disproven'
           : null;
         break;
       case 'even':
         truth = numeric && numeric.finite
-          ? numeric.integer && numeric.re % 2 === 0 ? 'proven' : 'disproven'
+          ? numeric.integer && numeric.parity === 'even' ? 'proven' : 'disproven'
           : null;
         break;
       case 'odd':
         truth = numeric && numeric.finite
-          ? numeric.integer && Math.abs(numeric.re % 2) === 1 ? 'proven' : 'disproven'
+          ? numeric.integer && numeric.parity === 'odd' ? 'proven' : 'disproven'
           : null;
         break;
     }
@@ -469,18 +548,85 @@ export class PredicateEngine {
       return this.ask(this.#withExpression(predicate, expression.content), context);
     }
 
+    // Static type evidence: an array or object literal is not a scalar number.
+    if (expression.type === 'ArrayNode' || expression.type === 'ObjectNode') {
+      const nonScalar = predicate.kind === 'domain' ||
+        predicate.property === 'scalar' ||
+        ['zero', 'nonzero', 'positive', 'negative', 'nonnegative', 'nonpositive', 'even', 'odd']
+          .includes(predicate.property);
+      if (nonScalar) {
+        return createJudgment('disproven', [], [{source: 'structure', detail: 'non-scalar-literal'}]);
+      }
+    }
+
     const defined = this.#definedFromStructure(predicate, context);
     if (defined) {
       return defined;
     }
 
-    if (isOperatorNode(expression)) {
-      return this.#operatorJudgment(predicate, expression, context);
+    // A real-domain operation ranges its genuinely free symbols over the reals;
+    // names the namespace or scope resolve are judged by value instead.
+    if (
+      predicate.kind === 'domain' &&
+      isSymbolNode(expression) &&
+      context.domain === 'real' &&
+      (predicate.domain === 'real' || predicate.domain === 'complex') &&
+      !this.#isResolved(expression.name, context)
+    ) {
+      return createJudgment('proven', [], [{source: 'structure', detail: 'real-domain-symbol'}]);
     }
-    if (isFunctionNode(expression) && isSymbolNode(expression.fn)) {
-      return this.#functionJudgment(predicate, expression, context);
+
+    // Compositional sign inference decides a sign property outright only when
+    // its requirements are proven; otherwise the finer rules below are kept.
+    let signJudgment: Judgment | null = null;
+    const admitted = predicate.kind === 'property' ? PROPERTY_SIGNS[predicate.property] : undefined;
+    if (admitted !== undefined) {
+      const inference = signOf(expression, context, this.#signHost);
+      if (inference) {
+        const inside = (inference.set & ~admitted) === 0;
+        const disjoint = (inference.set & admitted) === 0;
+        if (inside || disjoint) {
+          const requirements = inference.requirements.length === 0
+            ? createJudgment('proven')
+            : this.#requirements(inference.requirements, context, 'sign-requirements');
+          if (requirements.truth === 'proven') {
+            return createJudgment(inside ? 'proven' : 'disproven', [], [
+              {source: 'structure', detail: 'sign-inference'}
+            ]);
+          }
+          if (inside && requirements.truth === 'unknown') {
+            signJudgment = requirements;
+          }
+        }
+      }
     }
-    return null;
+
+    const rule = isOperatorNode(expression)
+      ? this.#operatorJudgment(predicate, expression, context)
+      : isFunctionNode(expression) && isSymbolNode(expression.fn)
+        ? this.#functionJudgment(predicate, expression, context)
+        : null;
+    if (rule && rule.truth !== 'unknown') {
+      return rule;
+    }
+    if (signJudgment && (rule === null || rule.requirements.length === 0)) {
+      return signJudgment;
+    }
+    return rule;
+  }
+
+  #isResolved(name: string, context: OperationContext): boolean {
+    return Object.prototype.hasOwnProperty.call(context.scope, name) || this.#math.has(name);
+  }
+
+  get #signHost(): SignHost {
+    return {
+      ask: (predicate, context) => this.ask(predicate, context),
+      predicates: this.#predicates,
+      operatorSemantic: (fn) => this.#registry.getOperator(fn)?.semantic ?? 'opaque',
+      signFacet: (name) => this.#registry.getFunction(name)?.sign,
+      isResolved: (name, context) => this.#isResolved(name, context)
+    };
   }
 
   #operatorJudgment(
@@ -642,6 +788,9 @@ export class PredicateEngine {
       );
     }
 
+    // In the real domain, signs of calls come from the registry sign facets
+    // (compositional inference, above). These rules carry explicit realness or
+    // radicand requirements, so they also hold in other domains.
     if (predicate.property === 'positive' && semantics === 'exponential') {
       return this.#requirements(
         [this.#predicates.real(argument)],

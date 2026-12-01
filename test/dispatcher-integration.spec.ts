@@ -32,7 +32,7 @@ describe('end-to-end dispatcher precedence', () => {
       'compound-trigonometric',
       'rational-polynomial'
     ]],
-    ['x^5 - x =:= 0', {}, [
+    ['x^5 - x - 1 =:= 0', {}, [
       'single-occurrence-isolation',
       'trigonometric',
       'compound-trigonometric',

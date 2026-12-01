@@ -1,3 +1,6 @@
+import {withHelp} from './help/documentation.js';
+import {EqualityNodeDoc} from './help/catalog.js';
+import {brand} from './core/brand.js';
 import {factory} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {EQUALITY_NODE_NAME, EQUALITY_OPERATOR} from './constants.js';
@@ -32,7 +35,7 @@ function assertNode(node: MathNode, name: string): void {
   }
 }
 
-export const createEqualityNode = factory(
+export const createEqualityNode = /* @__PURE__ */ withHelp(factory(
   EQUALITY_NODE_NAME,
   ['Node', 'equal'],
   ({Node, equal}: EqualityNodeDependencies): EqualityNodeConstructor => {
@@ -127,10 +130,10 @@ export const createEqualityNode = factory(
       }
     }
 
-    return EqualityNodeImpl;
+    return brand(EqualityNodeImpl, EQUALITY_NODE_NAME);
   },
   {isClass: true, isNode: true}
-);
+), EqualityNodeDoc);
 
 export function isEqualityNode(node: unknown): node is EqualityNode {
   return Boolean(

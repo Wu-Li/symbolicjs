@@ -1,7 +1,9 @@
+import {withHelp} from './help/documentation.js';
+import {solveEquationDoc} from './help/catalog.js';
 import {defaultSolverStrategies, dispatch} from './solve/strategies.js';
 import type {DefaultStrategyDependencies, SolverStrategy} from './solve/strategies.js';
-import {allConditions, presentConditions} from './solve/conditions.js';
-import type {ConditionKernel} from './solve/conditions.js';
+import {canonicalOptions, presentResult} from './solve/conditions.js';
+import type {BoundaryKernel} from './solve/conditions.js';
 import {customFactory} from './custom-factory.js';
 import {SolverContext} from './budget.js';
 import {unsupportedResult, validateSolveOptions} from './solve-types.js';
@@ -19,7 +21,7 @@ import type {EqualityNode} from './types.js';
 interface SolveDependencies extends DefaultStrategyDependencies {
   /** Registered solver strategies; defaults to the built-in strategies. */
   strategies?: readonly SolverStrategy[];
-  symbolicKernel?: ConditionKernel;
+  symbolicKernel?: BoundaryKernel;
   equationSymbols(equation: EqualityNode): readonly string[];
   parseEquation(source: string): EqualityNode;
 }
@@ -190,7 +192,7 @@ export function solveEquation(
   // Strategies keep every condition; the dispatched result is presented once.
   const dispatched = dispatch(
     strategies,
-    {equation, target, options: allConditions(options)},
+    {equation, target, options: canonicalOptions(options)},
     domain,
     {
       trace: (rule, outcome) => trace({stage: 'dispatch', rule, outcome}),
@@ -205,11 +207,11 @@ export function solveEquation(
     }
   );
   return finish(dependencies.symbolicKernel
-    ? presentConditions(dispatched, options?.conditions, dependencies.symbolicKernel)
+    ? presentResult(dispatched, equation, options, dependencies.symbolicKernel)
     : dispatched);
 }
 
-export const createSolveEquation = customFactory(
+export const createSolveEquation = /* @__PURE__ */ withHelp(customFactory(
   'solveEquation',
   [
     'equationSymbols',
@@ -231,4 +233,4 @@ export const createSolveEquation = customFactory(
       options?: SolveOptions
     ) => solveEquation(dependencies, equation, target, options);
   }
-);
+), solveEquationDoc);

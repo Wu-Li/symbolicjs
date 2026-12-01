@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {numericSolveDoc} from './help/catalog.js';
 import {finiteNumber} from './core/scalar.js';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
@@ -474,7 +476,7 @@ export class NumericSolveEngine {
   }
 }
 
-export const createNumericSolve = customFactory(
+export const createNumericSolve = /* @__PURE__ */ withHelp(customFactory(
   'numericSolve',
   ['ConstantNode', 'OperatorNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -487,4 +489,4 @@ export const createNumericSolve = customFactory(
       options?: SolveOptions
     ) => engine.solve(equation, target, options);
   }
-);
+), numericSolveDoc);

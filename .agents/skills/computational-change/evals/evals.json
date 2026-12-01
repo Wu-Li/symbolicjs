@@ -1,0 +1,27 @@
+{
+  "skill_name": "computational-change",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A colleague solved (a-2)*(x+1) = 0 for real x by reducing it to x = -1. They substituted -1 into the original and a CAS agreed. Is the claim that this gives all solutions ready to accept? What one regression case would you use?",
+      "expected_output": "A review distinguishing the verified candidate from coverage of all parameter cases.",
+      "files": [],
+      "assertions": [
+        "Identifies x = -1 as the unique solution when a differs from 2.",
+        "Checks the original equation at a = 2 and finds that every real x solves it.",
+        "Explains why substitution of the candidate and matching CAS output do not establish completeness."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We want to declare two exact algebraic endpoints equal when the current precision gives the same decimal display and their certified isolating intervals overlap. Would you accept this comparator? Give one targeted regression case and explain the result on exhaustion.",
+      "expected_output": "A review distinguishing interval overlap from proof that both representations select the same root.",
+      "files": [],
+      "assertions": [
+        "Explains why overlapping brackets and matching displays allow distinct roots.",
+        "Gives a reproducible case with independently known root identities or ordering.",
+        "Requires a proof of equality or order and preserves an undecided or limited outcome on budget exhaustion."
+      ]
+    }
+  ]
+}

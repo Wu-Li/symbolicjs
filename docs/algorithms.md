@@ -70,6 +70,19 @@ scale-aware backward residual. Real mode filters the complete complex set to
 verified real roots. Explicit complex mode returns all distinct roots with
 multiplicity when degree accounting and residual checks succeed.
 
+## Differentiation
+
+`differentiate` walks the tree with the registry's derivative facets and operator rules (sum, product, quotient,
+power with a constant exponent or base, general power) and records the **sufficient hypotheses** of every rule used,
+including those of arguments whose own partial is zero, plus the original's definedness. The value is the derivative
+where all hold. The result is tidied by `refine` under those requirements. A user-defined function becomes the ordered
+`Derivative(f(u), [slots])` node (one dependent argument). Higher orders differentiate the untidied value of the
+previous order; a requirement mentioning a later variable is strengthened (closed to strict) and certified by
+differentiating its expression, so it holds on a neighbourhood in that variable. `implicitDerivative` is `-F_x/F_y` by
+the implicit function theorem on `F = 0`. The vector operations are ordered chains per entry on one budget with the
+conditions unioned and projected once. Evidence: hand-derived answers, nested Richardson differences, an instantiated
+chain-rule oracle and mutation checks of the formal rule and the guard.
+
 ## Bounded numeric fallback
 
 General real fallback requires `numericFallback: true` and a finite interval. The
@@ -84,6 +97,59 @@ with a safety margin, and the original equality must pass scaled verification.
 Adaptive sampling alone is not a root-count proof, so generic results remain
 `partial` even when every discovered candidate is proven.
 
+## Evidence for predicate judgments
+
+A predicate judgment may rest only on:
+
+- exact rational arithmetic;
+- the value of a literal or caller-bound scalar, read in its own representation
+  (number, bigint, Fraction, BigNumber, Complex);
+- the justified facts of a standard named constant (for example, `pi` is a
+  positive real; nothing about its integrality);
+- sound structural rules.
+
+A closed compound expression is never evaluated to decide a property, so underflow,
+overflow and cancellation cannot become proofs. Where no rule decides, the
+judgment is unknown and its requirement is returned. Candidate verification still
+samples numerically, as evidence only.
+
+## Sign inference
+
+In the real domain, the predicate engine infers the possible signs of an
+expression (a subset of {negative, zero, positive}) compositionally.
+
+- **Exact rational constants** have their exact sign.
+- **Free symbols** take their sign from the assumptions.
+- **Function calls and names the namespace or scope resolve** are judged by the
+  engine's other rules.
+- **Operators:**
+  - sums follow the sign-addition table;
+  - products multiply signs;
+  - quotients require a nonzero divisor;
+  - integer powers follow parity;
+  - other powers are positive only for a positive base.
+
+A sign property is proven when the inferred set lies inside it, and disproven when
+the two are disjoint, in both cases only when every requirement is proven.
+Otherwise the engine keeps its finer rules. Constant subtrees are decided in exact
+rational arithmetic, so cancellation in floating point cannot flip a sign. A
+property test checks every proven sign against exact evaluation at rational samples
+that satisfy the assumptions.
+
+## Exact radical presentation
+
+Exact numeric radicals are reduced before a candidate is verified:
+
+- **Perfect powers** are extracted by bounded trial division, `root(p/q, n) =
+  (A/q)·root(B, n)` where `p·q^(n−1) = A^n·B`. Each extraction is checked in
+  bigints.
+- **Denominators** are rationalized.
+- **Integer logarithm ratios** are evaluated exactly.
+- **Exact constant subtrees** fold to reduced rationals.
+
+Only nonnegative rational radicands within a size bound are rewritten. Larger
+ones are left as they are.
+
 ## Verification status
 
 - `symbolic` means substitution and simplification proved the equality.
@@ -95,3 +161,109 @@ Adaptive sampling alone is not a root-count proof, so generic results remain
 
 Sampling of remaining symbolic parameters is falsification evidence only. A match
 does not become a general proof; a mismatch rejects the candidate.
+
+
+## Real sets and inequalities
+
+Rational functions are read as exact numerator and denominator polynomials.
+The solver retains each original denominator guard, including restrictions
+that disappear during cancellation. On the defined domain, the sign of
+`N/D` equals the sign of `N·D`. One Sturm partition isolates all roots
+of the distinct factors. The chart decides the Boolean predicate in each
+open cell and at each root. Exact evaluation at rational samples checks
+the resulting set against the original operands.
+
+Monotone isolation certifies the common original domain before applying
+an inverse. It clamps the threshold against the function's range, reverses
+direction for a decreasing inverse, and handles zero multipliers separately
+from positive and negative multipliers. Certified endpoints represent
+supported transcendental cuts such as `log(2)`. An unrepresentable preimage
+yields an unsupported result.
+
+Real analysis intersects the original domain with the regions where the
+derivative and its requirements are established. Certified one-sided signs
+and continuity classify critical points and included boundaries.
+Monotonicity can bridge a certified isolated derivative zero. Curvature
+uses a second-derivative chart and retains gaps where that evidence fails.
+Endpoint closure uses relative continuity on the original domain.
+
+
+## Matrices, systems and recurrences
+
+Matrix elimination first certifies the original rational-function domain
+and clears the row denominators. Bareiss division remains exact over the
+integer polynomial ring. The signed final pivot gives the determinant after
+correction for row scaling. Rank needs a nonzero minor and a zero trailing
+block or dimension bound. RREF verifies a row-equivalence witness, and
+nullspace checks both residuals and independence on the free coordinates.
+
+The affine system solver fixes an internal row and target order before
+pivoting. For nonlinear equations that become affine in one target, triangular
+substitution preserves the coefficient-zero case as a separate branch.
+Exact gcd and factorization establish the univariate rational candidates
+and count other real roots. Sylvester elimination applies to supported
+two-variable systems and verifies both original equations after specialization.
+An infinite or unrepresented fiber leaves the result partial.
+
+Recurrence solutions reconstruct the characteristic polynomial from its factors
+with multiplicities. The forcing term satisfies an exact polynomial identity
+after its exponential factor is removed. Exact checks of the first terms use the
+observed recurrence order and first index. Together with the characteristic
+and forcing certificates, those terms determine the sequence uniquely.
+
+
+## Local series, limits and singularities
+
+The local series kernel tracks ramification and absolute precision through
+sums, products, inversion and substitution. The registry's checked local
+models establish the original real domain and certify the analytic remainder.
+The representation keeps positive logarithmic powers at the requested order
+when needed for the stated bound. Punctured probes increase internal precision
+within their work limit when cancellation removes leading terms.
+
+At finite points limits combine independent side certificates relative to the
+original domain. At infinity the rational leading-degree rule or reciprocal
+chart applies. Unresolved original expressions may use determined extended-real
+arithmetic, continuity, exact growth comparisons or bounded oscillation
+arguments. Oscillatory divergence requires incompatible subsequences of the
+whole expression. A divergent phase needs whole-side continuity to supply
+the repeated phase values used by the proof.
+
+Singularity candidates come from finite endpoints of the original real
+domain. A pole of order k needs matching nonzero coefficients after
+reflecting one Laurent germ into the signed coordinate. A proven blowup
+without that coefficient proof remains an infinite discontinuity. Unknown
+breakpoints, unrepresented domains and unsupported endpoint classifications
+produce partial coverage.
+
+
+## Integration
+
+Antiderivative dispatch starts with linearity, powers and registry tables.
+Substitution uses an exact rational derivative ratio to discover a fresh
+coordinate, then verifies the pulled-back primitive on the original
+expression. Rational integration divides out the polynomial part and
+shares the exact prime-power decomposition with `apart`. Linear factors
+use logarithms or negative powers. Quadratics split off the derivative
+of the factor, complete the square and reduce repeated powers before
+using the decided logarithm or arctangent branch. Tabular parts, cyclic
+parts and supported trigonometric-power reductions follow.
+
+A candidate is checked by differentiation under its original-domain and
+candidate conditions. The exact normal form verifies algebraic identities
+and trusted elementary identities. Deterministic numerical samples can
+reject a candidate when they find a mismatch.
+
+Definite integration certifies the original continuity pieces and the
+candidate’s derivative scope. At each improper end it proves convergence
+with an inward primitive limit, and each convergent piece contributes its
+own endpoint difference. The half-angle strategy uses certified comparison
+with π to count chart jumps exactly. It accumulates the inward endpoint
+values and the jump contributions for every chart between the bounds.
+
+Quadrature uses a nested G7–K15 panel, an absolute-deviation error rescaling
+and an error floor based on binary64 roundoff. It bisects the panel with the
+largest estimated error and keeps the previous panel until both child
+estimates are available. Finite partitions cover the original interval.
+Infinite charts apply their rational change of variable and Jacobian only
+after a convergence proof. The result labels its error estimate heuristic.

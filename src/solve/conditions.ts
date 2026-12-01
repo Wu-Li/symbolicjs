@@ -1,4 +1,7 @@
 import type {MathNode} from 'mathjs';
+import type {AssumptionSet} from '../core/assumptions.js';
+import {predicateToCondition} from '../core/legacy-condition.js';
+import {substituteSymbol} from '../core/substitution.js';
 import {nodeSymbols} from '../analysis.js';
 import {exactRationalValue} from '../core/exact-rational.js';
 import type {
@@ -19,7 +22,7 @@ import type {EqualityNode} from '../types.js';
 export interface ConditionKernel {
   condition(kind: Condition['kind'], expression: MathNode): Condition;
   canonicalKey(node: MathNode): string;
-  normalizeConditions(conditions: readonly Condition[]): {
+  normalizeConditions(conditions: readonly Condition[], assumptions?: AssumptionSet): {
     readonly conditions: readonly Condition[];
     readonly contradictory: boolean;
   };
@@ -290,8 +293,163 @@ export function presentConditions(
 
 /**
  * Options for a solver's internal calls to other solvers: every condition is kept
- * so the outermost public boundary can present the combined result once.
+ * and no caller assumption is applied, so the outermost public boundary applies
+ * the assumptions and presents the combined result exactly once.
  */
-export function allConditions(options: SolveOptions | undefined): SolveOptions {
-  return {...options, conditions: 'all'};
+/**
+ * Internal marker: the caller's assumptions, carried through `canonicalOptions`
+ * so an engine can decline an exact route whose roots `applyAssumptions` would
+ * judge by float sign (E2.2b, remedy A(a)). Never applied as assumptions.
+ */
+export const CALLER_ASSUMPTIONS: unique symbol = Symbol.for('symbolicjs.callerAssumptions');
+
+export function canonicalOptions(options: SolveOptions | undefined): SolveOptions {
+  const {assumptions, ...rest} = options ?? {};
+  const carried = assumptions ?? (options as {[CALLER_ASSUMPTIONS]?: unknown} | undefined)?.[CALLER_ASSUMPTIONS];
+  return {...rest, conditions: 'all', ...(carried === undefined ? {} : {[CALLER_ASSUMPTIONS]: carried})};
+}
+
+/** What applying assumptions needs from the kernel. */
+export interface AssumptionKernel extends ConditionKernel {
+  verify(
+    equation: EqualityNode,
+    target: string,
+    candidate: MathNode,
+    conditions?: readonly Condition[],
+    tolerance?: number,
+    assumptions?: AssumptionSet
+  ): {readonly status: string};
+}
+
+/**
+ * Applies caller assumptions to a canonical result, once, before presentation:
+ * - conditions proven under the assumptions are dropped;
+ * - a solution or family whose conditions (with the target's own assumptions
+ *   instantiated at its value) contradict the assumptions is removed;
+ * - an inconclusive candidate is re-verified under the assumptions;
+ * - excluded cases the assumptions rule out are removed.
+ * A complete finite result left with no solution becomes a contradiction; a
+ * partial result stays partial. A target assumption on a family becomes a
+ * family condition, which may involve its integer parameter.
+ */
+export function applyAssumptions(
+  result: SolveResult,
+  assumptions: AssumptionSet | undefined,
+  kernel: AssumptionKernel,
+  equation: EqualityNode,
+  tolerance: number
+): SolveResult {
+  if (!assumptions || assumptions.size === 0) {
+    return result;
+  }
+  const target = 'target' in result ? result.target : undefined;
+  if (target === undefined) {
+    return result;
+  }
+  // Assumptions about the target restrict candidates; the rest are parameter facts.
+  const targetFacts = assumptions.entries()
+    .filter((entry) => entry.truth === 'proven' && nodeSymbols(entry.predicate.expression).includes(target))
+    .map((entry) => predicateToCondition(entry.predicate))
+    .filter((condition): condition is Condition => condition !== null);
+  const instantiate = (value: MathNode): Condition[] => targetFacts.map((fact) =>
+    kernel.condition(fact.kind, substituteSymbol(fact.expression, target, value)));
+
+  if (result.kind === 'identity' || result.kind === 'contradiction') {
+    const normalized = kernel.normalizeConditions(result.conditions, assumptions);
+    if (result.kind === 'identity' && normalized.contradictory) {
+      return Object.freeze({kind: 'contradiction', target, conditions: Object.freeze([])}) as SolveResult;
+    }
+    return normalized.contradictory || normalized.conditions.length === result.conditions.length
+      ? result
+      : Object.freeze({...result, conditions: normalized.conditions}) as SolveResult;
+  }
+  if (result.kind !== 'finite' && result.kind !== 'partial' && result.kind !== 'parametric') {
+    return result;
+  }
+
+  const solutions: Solution[] = [];
+  for (const solution of 'solutions' in result ? result.solutions : []) {
+    const normalized = kernel.normalizeConditions([...solution.conditions, ...instantiate(solution.value)], assumptions);
+    if (normalized.contradictory) continue;
+    let verification = solution.verification;
+    if (verification.status === 'inconclusive') {
+      const again = kernel.verify(equation, target, solution.value, normalized.conditions, tolerance, assumptions);
+      if (again.status === 'rejected') continue;
+      if (again.status === 'proven') verification = again as Solution['verification'];
+    }
+    solutions.push(Object.freeze({...solution, conditions: normalized.conditions, verification}));
+  }
+  const families: ParametricFamily[] = [];
+  for (const family of result.kind === 'parametric' ? result.families : result.kind === 'partial' ? result.families ?? [] : []) {
+    const normalized = kernel.normalizeConditions([...family.conditions, ...instantiate(family.value)], assumptions);
+    if (!normalized.contradictory) {
+      families.push(Object.freeze({...family, conditions: normalized.conditions}));
+    }
+  }
+  const excluded = (result.kind === 'partial' ? result.excluded ?? [] : []).filter((entry) =>
+    !kernel.normalizeConditions(entry.conditions, assumptions).contradictory);
+
+  const assumedConditions = Object.freeze(assumptions.entries()
+    .filter((entry) => entry.truth === 'proven')
+    .map((entry) => predicateToCondition(entry.predicate))
+    .filter((condition): condition is Condition => condition !== null));
+  if (result.kind === 'finite' && solutions.length === 0 && result.solutions.length > 0) {
+    // Every candidate contradicts the assumptions: under them, there is no solution.
+    return Object.freeze({kind: 'contradiction', target, conditions: assumedConditions}) as SolveResult;
+  }
+  if (result.kind === 'parametric') {
+    return families.length === 0
+      ? Object.freeze({kind: 'contradiction', target, conditions: assumedConditions}) as SolveResult
+      : Object.freeze({...result, families: Object.freeze(families)}) as SolveResult;
+  }
+  if (result.kind === 'finite') {
+    return Object.freeze({...result, solutions: Object.freeze(solutions)}) as SolveResult;
+  }
+  // Partial: reclassify when the assumptions resolved every gap.
+  const resolved = (result.reason === 'verification-inconclusive' || result.reason === 'degenerate-case-excluded') &&
+    excluded.length === 0 &&
+    solutions.every((solution) => solution.verification.status === 'proven') &&
+    families.every((family) => family.verification.status === 'proven') &&
+    solutions.length + families.length > 0;
+  const {remainder: _remainder, reason: _reason, excluded: _excluded, families: _families, solutions: _solutions, ...rest} =
+    result as PartialResult;
+  if (resolved && families.length === 0) {
+    return Object.freeze({...rest, kind: 'finite', solutions: Object.freeze(solutions)}) as SolveResult;
+  }
+  if (resolved && solutions.length === 0) {
+    return Object.freeze({...rest, kind: 'parametric', domain: 'real', families: Object.freeze(families),
+      completeness: 'complete'}) as SolveResult;
+  }
+  const {excluded: _previous, ...partial} = result as PartialResult;
+  return Object.freeze({
+    ...partial,
+    solutions: Object.freeze(solutions),
+    ...(result.families ? {families: Object.freeze(families)} : {}),
+    ...(excluded.length > 0 ? {excluded: Object.freeze(excluded)} : {})
+  }) as SolveResult;
+}
+
+/** The kernel services a public solver boundary needs. */
+export interface BoundaryKernel extends AssumptionKernel {
+  assumptionSet(input: SolveOptions['assumptions']): AssumptionSet | undefined;
+}
+
+/**
+ * Applies the caller's assumptions, then the conditions mode: the single step at
+ * every public solver boundary. Internal calls use `canonicalOptions` instead.
+ */
+export function presentResult(
+  result: SolveResult,
+  equation: EqualityNode,
+  options: SolveOptions | undefined,
+  kernel: BoundaryKernel
+): SolveResult {
+  const assumed = applyAssumptions(
+    result,
+    kernel.assumptionSet(options?.assumptions),
+    kernel,
+    equation,
+    options?.tolerance ?? 1e-12
+  );
+  return presentConditions(assumed, options?.conditions, kernel);
 }

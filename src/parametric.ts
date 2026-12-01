@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {canonicalizeParametricFamiliesDoc, instantiateFamilyDoc, materializeSolutionsDoc, verifyParametricFamilyDoc} from './help/catalog.js';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
@@ -295,17 +297,19 @@ export class ParametricEngine {
   #instantiateConditions(
     family: ParametricFamily,
     assignments: Readonly<Record<string, number>>
-  ): readonly Condition[] {
+  ): readonly Condition[] | null {
     const replacements = new Map<string, MathNode>();
     for (const [name, value] of Object.entries(assignments)) {
       replacements.set(name, new this.#dependencies.ConstantNode(value));
     }
-    return this.#dependencies.symbolicKernel.normalizeConditions(
+    const normalized = this.#dependencies.symbolicKernel.normalizeConditions(
       family.conditions.map((condition) => ({
         kind: condition.kind,
         expression: this.#replaceSymbols(condition.expression, replacements)
       }))
-    ).conditions;
+    );
+    // A member whose instantiated conditions are disproven is not a solution.
+    return normalized.contradictory ? null : normalized.conditions;
   }
 
   #numericValue(node: MathNode, scope: Readonly<Record<string, unknown>>): number | null {
@@ -412,11 +416,15 @@ export class ParametricEngine {
         if (numeric === null || !this.#inside(numeric, interval, tolerance)) {
           continue;
         }
+        const conditions = this.#instantiateConditions(family, assignments);
+        if (conditions === null) {
+          continue;
+        }
         candidates.push({
           numeric,
           solution: Object.freeze({
             value,
-            conditions: this.#instantiateConditions(family, assignments),
+            conditions,
             exact: true,
             verification: family.verification
           })
@@ -467,7 +475,7 @@ export class ParametricEngine {
   }
 }
 
-export const createCanonicalizeParametricFamilies = customFactory(
+export const createCanonicalizeParametricFamilies = /* @__PURE__ */ withHelp(customFactory(
   'canonicalizeParametricFamilies',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -477,9 +485,9 @@ export const createCanonicalizeParametricFamilies = customFactory(
       usedSymbols?: readonly string[]
     ) => engine.canonicalizeFamilies(families, usedSymbols);
   }
-);
+), canonicalizeParametricFamiliesDoc);
 
-export const createInstantiateFamily = customFactory(
+export const createInstantiateFamily = /* @__PURE__ */ withHelp(customFactory(
   'instantiateFamily',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -489,9 +497,9 @@ export const createInstantiateFamily = customFactory(
       assignments: Readonly<Record<string, number>>
     ) => engine.instantiateFamily(family, assignments);
   }
-);
+), instantiateFamilyDoc);
 
-export const createMaterializeSolutions = customFactory(
+export const createMaterializeSolutions = /* @__PURE__ */ withHelp(customFactory(
   'materializeSolutions',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -503,9 +511,9 @@ export const createMaterializeSolutions = customFactory(
       options?: SolveOptions
     ) => engine.materializeSolutions(result, interval, scope, options);
   }
-);
+), materializeSolutionsDoc);
 
-export const createVerifyParametricFamily = customFactory(
+export const createVerifyParametricFamily = /* @__PURE__ */ withHelp(customFactory(
   'verifyParametricFamily',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -517,4 +525,4 @@ export const createVerifyParametricFamily = customFactory(
       integers?: readonly number[]
     ) => engine.verifyFamilySamples(equation, target, family, integers);
   }
-);
+), verifyParametricFamilyDoc);

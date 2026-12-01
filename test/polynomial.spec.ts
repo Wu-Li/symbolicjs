@@ -110,9 +110,14 @@ describe('polynomial boundaries and limits', () => {
   it('enforces polynomial degree, rewrite, and total-work limits', () => {
     const math = createMath();
 
-    expect(math.solveEquation('x*x + x =:= 0', 'x', {
+    // The degree limit gates factors routed to the formulas (E2.2): x^2 - 2 is
+    // irreducible over Q, while x^2 + x = x (x + 1) needs no formula.
+    expect(math.solveEquation('x*x - 2 =:= 0', 'x', {
       limits: {polynomialDegree: 1}
     })).toEqual({kind: 'limit', target: 'x', limit: 'polynomial-degree'});
+    expect(math.solveEquation('x*x + x =:= 0', 'x', {
+      limits: {polynomialDegree: 1}
+    }).kind).toBe('finite');
     expect(math.solveEquation('x + x =:= 2', 'x', {
       limits: {rewriteSteps: 0}
     })).toEqual({kind: 'limit', target: 'x', limit: 'rewrite-steps'});

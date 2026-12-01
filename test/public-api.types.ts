@@ -1,4 +1,5 @@
 import {all, create} from 'mathjs';
+import type {DifferentiateReason, DifferentiateResult, ExtensionEndpoint, RealSetEndpoint} from '../src/index.js';
 import {
   EQUALITY_NODE_NAME,
   EQUALITY_OPERATOR,
@@ -38,6 +39,7 @@ import type {
   EquivalenceCertificate,
   EquivalenceStageRecord,
   PolynomialConstructionCertificate,
+  RootEnclosure,
   VerificationDefinednessPolicy,
   QuarticConstructionCertificate,
   ParametricSolutions,
@@ -107,7 +109,9 @@ declare const parametric: ParametricSolutions;
 declare const cubicCertificate: CubicConstructionCertificate;
 declare const quarticCertificate: QuarticConstructionCertificate;
 declare const polynomialCertificate: PolynomialConstructionCertificate;
+declare const rootEnclosure: RootEnclosure;
 
+void rootEnclosure.lower;
 void EQUALITY_NODE_NAME;
 void EQUALITY_OPERATOR;
 void CIRCULAR_FUNCTIONS.sin;
@@ -180,3 +184,20 @@ void math.symbolic.verifySubstitution(math.parse('x'), math.parse('1'), 'x', mat
   definedness,
   requirements: [symbolicPredicate]
 });
+
+// E3.2: the exhaustive reason switch (a new member is a type error here, as the CHANGELOG warns).
+const reasonLabel = (reason: DifferentiateReason): string => {
+  switch (reason) {
+    case 'no-derivative-rule': case 'unsupported-node': case 'complex-domain':
+    case 'rule-hypothesis-disproven': case 'unrepresentable-requirement': case 'non-open-hypothesis':
+      return reason;
+  }
+};
+const differentiated: DifferentiateResult = {kind: 'unsupported', reason: 'non-open-hypothesis'};
+void reasonLabel;
+void differentiated;
+
+// E4.1b: an extension endpoint is assignable to the open RealSetEndpoint union.
+declare const extension: ExtensionEndpoint;
+const endpoint: RealSetEndpoint = extension;
+void endpoint;

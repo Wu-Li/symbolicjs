@@ -75,10 +75,17 @@ describe('explicit complex polynomial domain', () => {
       domain: 'complex'
     }));
 
-    expect(values(result)).toEqual([{re: 0, im: -1}, {re: 0, im: 1}]);
+    // E2.2: an exact square-free quadratic factor gives exact roots, complete
+    // by exact count.
+    expect(result.solutions.map((solution) => solution.value.toString())).toEqual(['-i', 'i']);
     expect(result.scope).toEqual({domain: 'complex', completeness: 'complete'});
-    expect(result.solutions.every((solution) => !solution.exact)).toBe(true);
-    expectVerified(math, 'x^2 + 1 =:= 0', result);
+    expect(result.solutions.every((solution) =>
+      solution.exact && solution.verification.evidence?.method === 'construction'
+    )).toBe(true);
+    const equation = math.parseEquation('x^2 + 1 =:= 0');
+    for (const solution of result.solutions) {
+      expect(math.symbolicKernel.verify(equation, 'x', solution.value).status).toBe('proven');
+    }
   });
 
   it('returns every cubic and quartic branch', () => {
@@ -86,27 +93,34 @@ describe('explicit complex polynomial domain', () => {
     const cubic = finite(math.solveEquation('x^3 - 1 =:= 0', 'x', {
       domain: 'complex'
     }));
-    const quartic = finite(math.solveEquation('x^4 + 1 =:= 0', 'x', {
+    const quartic = math.solveEquation('x^4 + 1 =:= 0', 'x', {
       domain: 'complex'
-    }));
+    }) as unknown as FiniteSolutions;
 
+    // x^3 - 1 = (x - 1)(x^2 + x + 1): exact and complete (E2.2).
     const cubicValues = values(cubic);
     expectComplexClose(cubicValues[0]!, {re: -0.5, im: -Math.sqrt(3) / 2});
     expectComplexClose(cubicValues[1]!, {re: -0.5, im: Math.sqrt(3) / 2});
     expectComplexClose(cubicValues[2]!, {re: 1, im: 0});
+    expect(cubic.solutions.every((solution) => solution.exact)).toBe(true);
+    // x^4 + 1 is irreducible over Q: numeric, never complete.
+    expect(quartic).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
     expect(quartic.solutions).toHaveLength(4);
     values(quartic).forEach((value) =>
       expect(Math.hypot(value.re, value.im)).toBeCloseTo(1, 10)
     );
-    expectVerified(math, 'x^3 - 1 =:= 0', cubic);
     expectVerified(math, 'x^4 + 1 =:= 0', quartic);
   });
 
   it('returns all higher-degree roots of unity with conserved degree', () => {
     const math = createMath();
-    const result = finite(math.solveEquation('x^12 - 1 =:= 0', 'x', {
+    // x^12 - 1 = (x^2-1)(x^2+1)(x^2+x+1)(x^2-x+1)(x^4-x^2+1): eight exact roots from the
+    // quadratic factors; the irreducible quartic (Φ12) stays numeric, so the result is partial.
+    const result = math.solveEquation('x^12 - 1 =:= 0', 'x', {
       domain: 'complex'
-    }));
+    }) as unknown as FiniteSolutions;
+    expect(result).toMatchObject({kind: 'partial', reason: 'numeric-search-incomplete'});
+    expect(result.solutions.filter((solution) => solution.exact)).toHaveLength(8);
 
     expect(result.solutions).toHaveLength(12);
     expect(result.solutions.reduce(
@@ -116,7 +130,10 @@ describe('explicit complex polynomial domain', () => {
     for (const value of values(result)) {
       expect(Math.hypot(value.re, value.im)).toBeCloseTo(1, 9);
     }
-    expectVerified(math, 'x^12 - 1 =:= 0', result);
+    expectVerified(math, 'x^12 - 1 =:= 0', {
+      ...result,
+      solutions: result.solutions.filter((solution) => !solution.exact)
+    });
   });
 
   it('normalizes conjugate pairs and zero components deterministically', () => {
@@ -125,14 +142,10 @@ describe('explicit complex polynomial domain', () => {
       domain: 'complex',
       limits: {numericIterations: 2_000}
     }));
-    const actual = values(result);
-
-    expect(actual).toHaveLength(2);
-    expect(actual[0]?.re).toBe(0);
-    expect(actual[1]?.re).toBe(0);
-    expect(Object.is(actual[0]?.re, -0)).toBe(false);
-    expectComplexClose(actual[0]!, {re: 0, im: -1}, 7);
-    expectComplexClose(actual[1]!, {re: 0, im: 1}, 7);
+    // E2.2: exact roots of the square-free factor x^2 + 1, each of Yun
+    // multiplicity 2, in (re, im) order.
+    expect(result.solutions.map((solution) => solution.value.toString())).toEqual(['-i', 'i']);
+    expect(result.solutions.every((solution) => solution.exact)).toBe(true);
     expect(result.solutions.map((solution) => solution.multiplicity)).toEqual([2, 2]);
   });
 
@@ -227,11 +240,16 @@ describe('explicit complex polynomial domain', () => {
     });
 
     expect(result.diagnostics?.steps.some((step) =>
-      step.rule === 'complex-polynomial' && step.outcome === 'finite'
+      step.rule === 'complex-polynomial' && step.outcome === 'partial'
     )).toBe(true);
+    // The numeric degree limit gates the numeric factor (degree 4), not the input (B6).
     expect(math.solveEquation('x^5 - 1 =:= 0', 'x', {
       domain: 'complex',
       limits: {numericPolynomialDegree: 4}
+    }).kind).toBe('partial');
+    expect(math.solveEquation('x^5 - 1 =:= 0', 'x', {
+      domain: 'complex',
+      limits: {numericPolynomialDegree: 3}
     })).toEqual({kind: 'limit', target: 'x', limit: 'numeric-polynomial-degree'});
   });
 });

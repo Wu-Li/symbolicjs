@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {symbolicKernelDoc} from './help/catalog.js';
 import {isConstantNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
@@ -8,8 +10,11 @@ import {finiteNumber, finiteScalar} from './core/scalar.js';
 import {substituteSymbol} from './core/substitution.js';
 import type {SymbolicContext} from './core/symbolic-context.js';
 import {customFactory} from './custom-factory.js';
+import type {AssumptionSet} from './core/assumptions.js';
+import {isAssumptionSet, parseAssumptions} from './solve/assumptions.js';
 import {DEFAULT_SOLVE_TOLERANCE} from './solve-types.js';
 import type {
+  SolveOptions,
   Condition,
   ConditionKind,
   VerificationResult
@@ -106,15 +111,36 @@ export class SymbolicKernel {
       .filter((condition): condition is Condition => condition !== null));
   }
 
-  normalizeConditions(conditions: readonly Condition[]): NormalizedConditions {
+  /**
+   * Builds the caller's assumption set from `SolveOptions.assumptions`. Throws a
+   * RangeError when the assumptions contradict each other (as detected by the
+   * assumption set) and a TypeError for an unsupported form.
+   */
+  assumptionSet(input: SolveOptions['assumptions']): AssumptionSet | undefined {
+    if (input === undefined) return undefined;
+    if (isAssumptionSet(input)) return input;
+    const symbolic = this.#symbolic;
+    const predicates = parseAssumptions(input, {
+      parse: (source) => symbolic.nodes.parse(source),
+      predicates: symbolic.predicates,
+      nodes: symbolic.nodes,
+      conditionToPredicate: (condition) => conditionToPredicate(symbolic.predicates, condition)
+    });
+    return symbolic.assumptions(predicates.map((predicate) => ({predicate, truth: 'proven' as const})));
+  }
+
+  normalizeConditions(conditions: readonly Condition[], given?: AssumptionSet): NormalizedConditions {
     const unique = new Map<string, Condition>();
-    let assumptions = this.#symbolic.assumptions();
+    let assumptions = given ?? this.#symbolic.assumptions();
 
     for (const condition of conditions) {
       const expression = this.simplify(condition.expression);
       const normalized = this.condition(condition.kind, expression);
       const predicate = conditionToPredicate(this.#symbolic.predicates, normalized);
-      const judgment = this.#symbolic.ask(predicate, {domain: 'real'});
+      const judgment = this.#symbolic.ask(predicate, {
+        domain: 'real',
+        ...(given ? {assumptions: given} : {})
+      });
       if (judgment.truth === 'proven') {
         continue;
       }
@@ -131,11 +157,41 @@ export class SymbolicKernel {
       unique.set(predicateKey(predicate), normalized);
     }
 
+    let remaining = [...unique.values()].sort((lhs, rhs) =>
+      (lhs.kind + ':' + lhs.expression.toString())
+        .localeCompare(rhs.kind + ':' + rhs.expression.toString())
+    );
+    // Under caller assumptions, judge each condition against the assumptions and
+    // the solution's other conditions, which hold together. Conditions are visited
+    // in sorted order and a dropped one no longer supports the rest, so two
+    // mutually implying conditions are never both dropped and the input order
+    // does not matter. Without assumptions, conditions are judged alone, as before.
+    if (given && remaining.length > 1) {
+      const kept: Condition[] = [];
+      for (let index = 0; index < remaining.length; index += 1) {
+        const condition = remaining[index]!;
+        const others = [...kept, ...remaining.slice(index + 1)]
+          .map((other) => ({predicate: conditionToPredicate(this.#symbolic.predicates, other), truth: 'proven' as const}));
+        let context: AssumptionSet;
+        try {
+          context = given.withAll(others);
+        } catch {
+          return Object.freeze({conditions: Object.freeze([]), contradictory: true});
+        }
+        const truth = this.#symbolic.ask(conditionToPredicate(this.#symbolic.predicates, condition), {
+          domain: 'real',
+          assumptions: context
+        }).truth;
+        if (truth === 'disproven') {
+          return Object.freeze({conditions: Object.freeze([]), contradictory: true});
+        }
+        if (truth !== 'proven') kept.push(condition);
+      }
+      remaining = kept;
+    }
+
     return Object.freeze({
-      conditions: Object.freeze([...unique.values()].sort((lhs, rhs) =>
-        (lhs.kind + ':' + lhs.expression.toString())
-          .localeCompare(rhs.kind + ':' + rhs.expression.toString())
-      )),
+      conditions: Object.freeze(remaining),
       contradictory: false
     });
   }
@@ -191,7 +247,8 @@ export class SymbolicKernel {
     target: string,
     candidate: MathNode,
     conditions: readonly Condition[] = [],
-    tolerance = DEFAULT_SOLVE_TOLERANCE
+    tolerance = DEFAULT_SOLVE_TOLERANCE,
+    assumptions?: AssumptionSet
   ): VerificationResult {
     if (!Number.isFinite(tolerance) || tolerance <= 0) {
       throw new RangeError('Verification tolerance must be positive and finite');
@@ -206,6 +263,7 @@ export class SymbolicKernel {
         mode: 'conditional',
         tolerance,
         definedness: 'legacy-solver',
+        ...(assumptions ? {assumptions} : {}),
         requirements: conditions.map((condition) =>
           conditionToPredicate(this.#symbolic.predicates, condition)
         )
@@ -215,10 +273,10 @@ export class SymbolicKernel {
   }
 }
 
-export const createSymbolicKernel = customFactory(
+export const createSymbolicKernel = /* @__PURE__ */ withHelp(customFactory(
   'symbolicKernel',
   ['simplifyCore', 'symbolic'],
   (rawDependencies) => new SymbolicKernel(
     rawDependencies as unknown as KernelDependencies
   )
-);
+), symbolicKernelDoc);

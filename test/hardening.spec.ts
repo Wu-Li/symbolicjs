@@ -147,15 +147,21 @@ describe('seeded parsing and numeric validation properties', () => {
       (degree) => {
         const source = `x^${degree} - 1 =:= 0`;
         const result = math.solveEquation(source, 'x', {domain: 'complex'});
-        expect(result.kind).toBe('finite');
-        if (result.kind === 'finite') {
+        // E2.2: complete only when every root is exact; a numeric cofactor
+        // leaves the result partial, never complete by a degree count.
+        expect(result.kind === 'finite' || result.kind === 'partial').toBe(true);
+        if (result.kind === 'finite' || result.kind === 'partial') {
+          expect(result.kind === 'finite').toBe(result.solutions.every((solution) => solution.exact));
+          if (result.kind === 'partial') {
+            expect(result.reason).toBe('numeric-search-incomplete');
+          }
           expect(result.solutions.reduce(
             (sum, solution) => sum + (solution.multiplicity ?? 1),
             0
           )).toBe(degree);
           expect(result.solutions.every((solution) =>
-            solution.verification.status === 'proven' &&
-            (solution.verification.evidence?.residual ?? Infinity) < 1e-8
+            solution.verification.status === 'proven' && (solution.exact ||
+              (solution.verification.evidence?.residual ?? Infinity) < 1e-8)
           )).toBe(true);
         }
       }

@@ -1,22 +1,25 @@
+import {withHelp} from './help/documentation.js';
+import {polynomialSolveDoc} from './help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
-import {classifySolutions, presentConditions} from './solve/conditions.js';
+import {classifySolutions, presentResult} from './solve/conditions.js';
 import {DEFAULT_SOLVE_TOLERANCE, unsupportedResult} from './solve-types.js';
 import type {
+  Condition,
   FiniteSolutions,
   PartialResult,
   SolveOptions,
   SolveResult
 } from './solve-types.js';
 import type {EqualityNode} from './types.js';
-import {NumericPolynomialSolver} from './solve/polynomial/numeric.js';
+import {FactorizationPolynomialSolver} from './solve/polynomial/factorization.js';
 import {identity, contradiction} from './solve/polynomial/core.js';
-import type {PolynomialDependencies} from './solve/polynomial/core.js';
+import type {Polynomial, PolynomialDependencies} from './solve/polynomial/core.js';
 
 export {approximateConditionViolated} from './solve/polynomial/core.js';
 
-export class PolynomialEngine extends NumericPolynomialSolver {
+export class PolynomialEngine extends FactorizationPolynomialSolver {
 
 
   solve(
@@ -79,6 +82,47 @@ export class PolynomialEngine extends NumericPolynomialSolver {
       }
       return unsupportedResult(target, 'no-rule');
     }
+    const staged = this.factorizationStage(
+      equation,
+      target,
+      residual,
+      degree,
+      domain.conditions,
+      options,
+      complexDomain
+    );
+    const result = staged.result ?? this.dispatchResidual(
+      equation,
+      target,
+      residual,
+      degree,
+      domain.conditions,
+      options,
+      complexDomain
+    );
+    const outcomes = [...(staged.steps ?? []), ...(staged.skipped ? [staged.skipped] : [])];
+    return outcomes.length > 0 && options?.diagnostics
+      ? Object.freeze({
+        ...result,
+        diagnostics: Object.freeze({steps: Object.freeze([
+          ...(result.diagnostics?.steps ?? []),
+          ...outcomes.map((outcome) => Object.freeze({stage: 'analysis', rule: 'exact-factorization', outcome}))
+        ])})
+      }) as SolveResult
+      : result;
+  }
+
+
+  /** The pre-E2.2 dispatch on the whole residual by degree and domain. */
+  protected dispatchResidual(
+    equation: EqualityNode,
+    target: string,
+    residual: Polynomial,
+    degree: number,
+    domainConditions: readonly Condition[],
+    options: SolveOptions | undefined,
+    complexDomain: boolean
+  ): SolveResult {
     const coefficientsAreNumeric = [...residual.values()].every((coefficient) =>
       this.numericValue(coefficient) !== null
     );
@@ -92,7 +136,7 @@ export class PolynomialEngine extends NumericPolynomialSolver {
         target,
         residual,
         degree,
-        domain.conditions,
+        domainConditions,
         options
       );
     }
@@ -110,7 +154,7 @@ export class PolynomialEngine extends NumericPolynomialSolver {
         target,
         residual,
         degree,
-        domain.conditions,
+        domainConditions,
         options
       );
     }
@@ -124,14 +168,14 @@ export class PolynomialEngine extends NumericPolynomialSolver {
           equation,
           target,
           residual,
-          domain.conditions
+          domainConditions
         );
       }
       return this.quadraticSolutions(
         equation,
         target,
         residual,
-        domain.conditions,
+        domainConditions,
         options
       );
     }
@@ -143,7 +187,7 @@ export class PolynomialEngine extends NumericPolynomialSolver {
         equation,
         target,
         residual,
-        domain.conditions,
+        domainConditions,
         options
       );
     }
@@ -155,7 +199,7 @@ export class PolynomialEngine extends NumericPolynomialSolver {
         equation,
         target,
         residual,
-        domain.conditions,
+        domainConditions,
         options
       );
     }
@@ -165,19 +209,19 @@ export class PolynomialEngine extends NumericPolynomialSolver {
     const coefficientValue = this.numericValue(coefficient);
     if (coefficientValue === 0) {
       return this.numericValue(constant) === 0
-        ? identity(target, domain.conditions)
-        : contradiction(target, domain.conditions);
+        ? identity(target, domainConditions)
+        : contradiction(target, domainConditions);
     }
     const candidate = this.operator('/', 'divide', [
       this.negateNode(constant),
       coefficient
     ]);
     const conditions = coefficientValue === null
-      ? [...domain.conditions, this.dependencies.symbolicKernel.condition(
+      ? [...domainConditions, this.dependencies.symbolicKernel.condition(
         'nonzero',
         coefficient
       )]
-      : domain.conditions;
+      : domainConditions;
     const solution = this.solution(
       equation,
       target,
@@ -186,7 +230,7 @@ export class PolynomialEngine extends NumericPolynomialSolver {
       options?.tolerance ?? DEFAULT_SOLVE_TOLERANCE
     );
     if (!solution) {
-      return contradiction(target, domain.conditions);
+      return contradiction(target, domainConditions);
     }
     return classifySolutions({
       target,
@@ -195,7 +239,6 @@ export class PolynomialEngine extends NumericPolynomialSolver {
       excluded: this.leadingExclusion(coefficient)
     });
   }
-
 
   debugPolynomial(node: MathNode, target: string): string | null {
     this.context = new SolverContext(target);
@@ -207,7 +250,7 @@ export class PolynomialEngine extends NumericPolynomialSolver {
   }
 }
 
-export const createPolynomialSolve = customFactory(
+export const createPolynomialSolve = /* @__PURE__ */ withHelp(customFactory(
   'polynomialSolve',
   [
     'ConstantNode',
@@ -228,10 +271,11 @@ export const createPolynomialSolve = customFactory(
       target: string,
       options?: SolveOptions,
       maximumDegree?: number
-    ) => presentConditions(
+    ) => presentResult(
       engine.solve(equation, target, options, maximumDegree),
-      options?.conditions,
+      equation,
+      options,
       (rawDependencies as unknown as PolynomialDependencies).symbolicKernel
     );
   }
-);
+), polynomialSolveDoc);

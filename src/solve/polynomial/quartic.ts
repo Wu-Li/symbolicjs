@@ -13,7 +13,7 @@ import type {
 } from '../../solve-types.js';
 import type {EqualityNode} from '../../types.js';
 import {CubicPolynomialSolver} from './cubic.js';
-import {contradiction} from './core.js';
+import {contradiction, numericIncomplete} from './core.js';
 import type {Polynomial, QuarticCandidateSpecification} from './core.js';
 
 export abstract class QuarticPolynomialSolver extends CubicPolynomialSolver {
@@ -588,20 +588,21 @@ export abstract class QuarticPolynomialSolver extends CubicPolynomialSolver {
       solutionValues = deduplicated;
     }
     const solutions = Object.freeze(solutionValues);
+    if (!exact) {
+      // Tolerance-based branch choices and merges: never complete (E2.2).
+      return numericIncomplete(target, equation, solutions, 'real');
+    }
     if (solutions.length === 0) {
       return contradiction(target, domainConditions);
     }
-    if (exact) {
-      const excluded = this.leadingExclusion(a);
-      return Object.freeze({
-        kind: 'partial',
-        target,
-        solutions,
-        remainder: equation,
-        reason: 'verification-inconclusive',
-        ...(excluded.length > 0 ? {excluded: Object.freeze(excluded)} : {})
-      });
-    }
-    return Object.freeze({kind: 'finite', target, solutions});
+    const excluded = this.leadingExclusion(a);
+    return Object.freeze({
+      kind: 'partial',
+      target,
+      solutions,
+      remainder: equation,
+      reason: 'verification-inconclusive',
+      ...(excluded.length > 0 ? {excluded: Object.freeze(excluded)} : {})
+    });
   }
 }

@@ -74,7 +74,16 @@ export {
   coreDependencies,
   equationSymbolsDependencies,
   parseEquationDependencies,
+  refineDependencies,
   symbolicDependencies
 } from '../dependencies/core.js';
+export {createRefine, REFINE_RULES} from '../core/refine.js';
+export type {RefineOptions, RefineResult, RefineUnsupportedReason} from '../core/refine.js';
+export type {ExpressionLimitKind, ExpressionResult, ExpressionStep} from '../core/expression-result.js';
 export type {SymbolicDependencies} from '../dependencies/core.js';
 export {importDependencies} from '../import-dependencies.js';
+export {RealSet, RealSetComparisonError} from '../sets/real-set.js';
+export type {
+  ExactRational, ExtensionEndpoint, OpenInterval, RealSetEndpoint, RealSetEndpointJSON, RealSetInput, RealSetJSON, RealSetOptions,
+  RealSetPiece, RealSetPieceInput, WorkCounter
+} from '../sets/real-set.js';

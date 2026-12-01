@@ -71,7 +71,7 @@ describe('solver budgets', () => {
   });
 
   it.each<[
-    Exclude<LimitKind, 'input-nodes' | 'polynomial-degree' | 'numeric-polynomial-degree'>,
+    Exclude<LimitKind, 'input-nodes' | 'polynomial-degree' | 'numeric-polynomial-degree' | 'polynomial-work'>,
     keyof SolverLimits
   ]>([
     ['rewrite-steps', 'rewriteSteps'],

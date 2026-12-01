@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {compoundTrigonometricSolveDoc} from './help/catalog.js';
 import {createCompoundTrigRewriteRules} from './core/rule-packs.js';
 import {strategy} from './core/rewrite.js';
 import type {RewriteStrategy} from './core/rewrite.js';
@@ -14,7 +16,7 @@ import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
 import type {SymbolicKernel} from './kernel.js';
-import {allConditions, presentConditions} from './solve/conditions.js';
+import {canonicalOptions, presentResult} from './solve/conditions.js';
 import {limitResult, parametricResult, unsupportedResult} from './solve-types.js';
 import type {
   Condition,
@@ -291,7 +293,9 @@ export class CompoundTrigonometricEngine {
         target
       ])]
     );
-    if (canonical.length === 0) {
+    // E2.2: an incomplete auxiliary is never evidence of an empty set, so an
+    // empty canonical family over it stays partial.
+    if (canonical.length === 0 && !partial) {
       return Object.freeze({kind: 'contradiction', target, conditions: Object.freeze([])});
     }
     if (partial) {
@@ -301,11 +305,15 @@ export class CompoundTrigonometricEngine {
         solutions: Object.freeze([]),
         families: canonical,
         remainder: equation,
-        // The auxiliary polynomial's own gap: an excluded coefficient case alone,
-        // or an unproven root.
-        reason: auxiliary?.reason === 'degenerate-case-excluded' && !this.#unproven(canonical)
-          ? 'degenerate-case-excluded'
-          : 'verification-inconclusive',
+        // The auxiliary polynomial's own gap, the stronger of it and the lift's
+        // own: a coverage reason passes through unchanged (E2.2, never promotable);
+        // an excluded coefficient case alone stays; otherwise an unproven root.
+        reason: auxiliary && auxiliary.reason !== 'degenerate-case-excluded' &&
+            auxiliary.reason !== 'verification-inconclusive'
+          ? auxiliary.reason
+          : auxiliary?.reason === 'degenerate-case-excluded' && !this.#unproven(canonical)
+            ? 'degenerate-case-excluded'
+            : 'verification-inconclusive',
         ...(excluded.length > 0 ? {excluded: Object.freeze([...excluded])} : {})
       }) as PartialResult;
     }
@@ -339,7 +347,7 @@ export class CompoundTrigonometricEngine {
       return null;
     }
     // Inner calls keep every condition; the outer boundary presents once.
-    const auxiliary = this.#dependencies.polynomialSolve(reduced, temporaryName, allConditions(options), 3);
+    const auxiliary = this.#dependencies.polynomialSolve(reduced, temporaryName, canonicalOptions(options), 3);
     if (auxiliary.kind === 'limit') {
       return Object.freeze({...auxiliary, target});
     }
@@ -353,7 +361,7 @@ export class CompoundTrigonometricEngine {
       const direct = this.#dependencies.trigonometricSolve(
         new this.#dependencies.EqualityNode(atom, solution.value),
         target,
-        allConditions(options)
+        canonicalOptions(options)
       );
       if (direct.kind === 'limit') {
         return direct;
@@ -367,7 +375,7 @@ export class CompoundTrigonometricEngine {
     if (unsupportedLift) {
       return null;
     }
-    if (lifted.length === 0) {
+    if (lifted.length === 0 && auxiliary.kind !== 'partial') {
       return Object.freeze({kind: 'contradiction', target, conditions: Object.freeze([])});
     }
     return this.#mergeFamilies(
@@ -454,7 +462,7 @@ export class CompoundTrigonometricEngine {
       this.#function('sin', this.#add(sineArgument, phase)),
       this.#divide(c, radius)
     );
-    const direct = this.#dependencies.trigonometricSolve(transformed, target, allConditions(options));
+    const direct = this.#dependencies.trigonometricSolve(transformed, target, canonicalOptions(options));
     if (direct.kind !== 'parametric') {
       return direct.kind === 'unsupported' ? null : direct;
     }
@@ -526,7 +534,7 @@ export class CompoundTrigonometricEngine {
   }
 }
 
-export const createCompoundTrigonometricSolve = customFactory(
+export const createCompoundTrigonometricSolve = /* @__PURE__ */ withHelp(customFactory(
   'compoundTrigonometricSolve',
   [
     'ConstantNode',
@@ -547,10 +555,11 @@ export const createCompoundTrigonometricSolve = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => presentConditions(
+    ) => presentResult(
       engine.solve(equation, target, options),
-      options?.conditions,
+      equation,
+      options,
       (rawDependencies as unknown as {symbolicKernel: SymbolicKernel}).symbolicKernel
     );
   }
-);
+), compoundTrigonometricSolveDoc);

@@ -5,7 +5,8 @@ import {nodeSymbols} from '../../analysis.js';
 import {SolverContext} from '../../budget.js';
 import type {SymbolicKernel} from '../../kernel.js';
 import {printSafe} from '../../core/presentation.js';
-import {limitResult} from '../../solve-types.js';
+import {normalizeRadicals} from '../../core/radicals.js';
+import {createSearchScope, limitResult} from '../../solve-types.js';
 import {excludedZeroCase} from '../conditions.js';
 import type {
   ExcludedCase,
@@ -14,6 +15,7 @@ import type {
   IdentityResult,
   LimitKind,
   LimitResult,
+  PartialResult,
   QuarticConstructionCertificate,
   Solution
 } from '../../solve-types.js';
@@ -84,6 +86,29 @@ export function identity(target: string, conditions: readonly Condition[]): Iden
     kind: 'identity',
     target,
     conditions: Object.freeze([...conditions])
+  });
+}
+
+/**
+ * A numeric root search's result. A numeric search gives no coverage argument
+ * (E2.2: tolerance-based roots, filters and merges prove neither that every root
+ * was found nor that none exists), so it is never complete: always `partial`
+ * with reason `numeric-search-incomplete`, possibly with no solutions, and never
+ * `contradiction`.
+ */
+export function numericIncomplete(
+  target: string,
+  equation: EqualityNode,
+  solutions: readonly Solution[],
+  domain: 'real' | 'complex'
+): PartialResult {
+  return Object.freeze({
+    kind: 'partial',
+    target,
+    solutions: Object.freeze([...solutions]),
+    remainder: equation,
+    reason: 'numeric-search-incomplete',
+    scope: createSearchScope(domain, 'partial')
   });
 }
 
@@ -336,6 +361,10 @@ export abstract class PolynomialSolverCore {
     tolerance: number,
     exact = true
   ): Solution | null {
+    // Exact radicals are presented before verification and deduplication.
+    if (exact) {
+      candidate = normalizeRadicals(candidate, this.dependencies.symbolicKernel.symbolic.nodes);
+    }
     const rawConditions = [
       ...conditions.map((condition) => this.dependencies.symbolicKernel.condition(
         condition.kind,
@@ -385,7 +414,10 @@ export abstract class PolynomialSolverCore {
       value = this.constant(0);
     }
     // Solution values must print as source text that re-parses to the same value.
-    value = printSafe(value, this.dependencies.symbolicKernel.symbolic.nodes);
+    value = printSafe(
+      exact ? normalizeRadicals(value, this.dependencies.symbolicKernel.symbolic.nodes) : value,
+      this.dependencies.symbolicKernel.symbolic.nodes
+    );
     return verification.status === 'rejected' ? null : Object.freeze({
       value,
       conditions: normalized.conditions,

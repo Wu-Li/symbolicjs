@@ -1,3 +1,4 @@
+import {validateAssumptionsShape} from './solve/assumptions.js';
 import type {MathNode} from 'mathjs';
 
 export type ConditionKind =
@@ -25,6 +26,7 @@ export type ConditionsMode = 'generic' | 'all';
 
 /** A parameter case the result does not cover, such as m = 0 for F = m*a. */
 export interface ExcludedCase {
+  readonly specialization?: MathNode;
   readonly conditions: readonly Condition[];
 }
 
@@ -91,9 +93,23 @@ export interface QuarticConstructionCertificate {
   readonly resolventRoot?: MathNode;
 }
 
+/**
+ * A construction applied to one exact square-free factor of the residual
+ * (E2.2): `factor` is the primitive integer factor the inner construction
+ * solved, emitted losslessly, and `multiplicity` is its Yun index, the
+ * multiplicity in the input of each of its roots.
+ */
+export interface FactorizationCertificate {
+  readonly kind: 'factorization';
+  readonly factor: MathNode;
+  readonly multiplicity: number;
+  readonly inner: CubicConstructionCertificate | QuarticConstructionCertificate;
+}
+
 export type PolynomialConstructionCertificate =
   | CubicConstructionCertificate
-  | QuarticConstructionCertificate;
+  | QuarticConstructionCertificate
+  | FactorizationCertificate;
 
 export type ScalarDomain = 'real' | 'complex';
 
@@ -138,6 +154,22 @@ interface DiagnosableResult {
   readonly scope?: SearchScope;
 }
 
+/**
+ * A certified enclosure of the exact root that a numeric solution approximates
+ * (E2.7b): exactly one real root of `factor` lies in [lower, upper], the
+ * endpoints are not roots, and the solution's `value` lies in the interval, so
+ * |value − root| ≤ upper − lower. The value stays an approximation.
+ */
+export interface RootEnclosure {
+  readonly kind: 'isolating-interval';
+  /** The exact primitive square-free factor of the equation's polynomial. */
+  readonly factor: MathNode;
+  /** The factor's Yun index: the multiplicity of its roots in the equation. */
+  readonly multiplicity: number;
+  readonly lower: MathNode;
+  readonly upper: MathNode;
+}
+
 export interface Solution {
   readonly value: MathNode;
   readonly conditions: readonly Condition[];
@@ -145,6 +177,7 @@ export interface Solution {
   readonly verification: VerificationResult;
   readonly multiplicity?: number;
   readonly certificate?: PolynomialConstructionCertificate;
+  readonly enclosure?: RootEnclosure;
 }
 
 export interface IntegerParameter {
@@ -241,7 +274,8 @@ export type LimitKind =
   | 'brackets'
   | 'parametric-families'
   | 'symbolic-expression-nodes'
-  | 'total-work';
+  | 'total-work'
+  | 'polynomial-work';
 
 export interface LimitResult extends DiagnosableResult {
   readonly kind: 'limit';
@@ -273,6 +307,20 @@ export interface SolverLimits {
   readonly parametricFamilies: number;
   readonly symbolicExpressionNodes: number;
   readonly totalWork: number;
+  /**
+   * Exact polynomial work (square-free decomposition, rational-root search and
+   * their checks) per polynomial solve, in limb-weighted coefficient operations.
+   * Charged only here, not to `totalWork`. Also pays for the optional irreducible split of
+   * high-degree cofactors, which may use at most half of what remains and is never charged
+   * when it fails.
+   */
+  readonly polynomialWork: number;
+  /** Good primes tried per cofactor when splitting into irreducible factors (an optional refinement). */
+  readonly factorPrimes: number;
+  /** Candidate factor subsets tested per polynomial solve by the optional irreducible split. */
+  readonly factorCombinations: number;
+  /** Hensel lifting steps per polynomial solve by the optional irreducible split. */
+  readonly henselSteps: number;
 }
 
 export interface SolveOptions {
@@ -284,7 +332,19 @@ export interface SolveOptions {
   readonly diagnostics?: boolean;
   /** How solution conditions are reported; defaults to `generic`. */
   readonly conditions?: ConditionsMode;
+  /**
+   * Facts the caller asserts about the symbols, such as `'m > 0'` or
+   * `'0 < x < 1'`. An `AssumptionSet` is also accepted (experimental).
+   */
+  readonly assumptions?: readonly SolveAssumption[] | import('./core/assumptions.js').AssumptionSet;
 }
+
+/**
+ * One caller assumption: a MathJS relation as a string or node (`m > 0`,
+ * `x >= 1`, `a != 0`, `x < y`, `a == b`, chained `0 < x < 1`, joined with `and`),
+ * or a solver condition.
+ */
+export type SolveAssumption = string | MathNode | Condition;
 
 export const DEFAULT_SOLVER_LIMITS: SolverLimits = Object.freeze({
   inputNodes: 1000,
@@ -300,7 +360,11 @@ export const DEFAULT_SOLVER_LIMITS: SolverLimits = Object.freeze({
   brackets: 256,
   parametricFamilies: 64,
   symbolicExpressionNodes: 100000,
-  totalWork: 100000
+  totalWork: 100000,
+  polynomialWork: 5_000_000,
+  factorPrimes: 8,
+  factorCombinations: 4096,
+  henselSteps: 10_000
 });
 
 export const DEFAULT_SOLVE_TOLERANCE = 1e-12;
@@ -349,6 +413,9 @@ export function validateSolveOptions(options?: SolveOptions): void {
   }
   optionalBoolean(options.numericFallback, 'numericFallback');
   optionalBoolean(options.diagnostics, 'diagnostics');
+  if (options.assumptions !== undefined) {
+    validateAssumptionsShape(options.assumptions);
+  }
   if (options.conditions !== undefined && options.conditions !== 'generic' && options.conditions !== 'all') {
     throw new TypeError('Solve option "conditions" must be "generic" or "all"');
   }

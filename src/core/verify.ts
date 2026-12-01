@@ -149,7 +149,8 @@ export class VerificationEngine {
     // not change their status and its polynomial expansion is the costliest stage.
     if (symbols.length > 0) {
       let equivalent = this.#equivalence.equivalent(lhs, rhs, context);
-      if (equivalent.truth !== 'proven' && context.domain === 'real' && requirements.length > 0) {
+      if (equivalent.truth !== 'proven' && context.domain === 'real' &&
+        (requirements.length > 0 || context.assumptions.size > 0)) {
         // The candidate is only claimed where its requirements hold, so they may be
         // assumed when proving it, for example sqrt(x^2) = x where x >= 0. The
         // real-algebraic profile applies such sign-dependent radical rewrites.
@@ -264,6 +265,13 @@ export class VerificationEngine {
     context: OperationContext,
     scope: Readonly<Record<string, unknown>>
   ): boolean {
+    // A sample outside the caller's assumptions is no evidence either way. The
+    // assumptions are evaluated at the sample directly: asking the engine would
+    // answer from the assumption set itself, whatever the sample.
+    for (const entry of context.assumptions.entries()) {
+      const holds = sampleSatisfies(entry.predicate, () => context.math.evaluate(entry.predicate.expression, scope));
+      if (holds !== (entry.truth === 'proven')) return false;
+    }
     if (requirements.length === 0) return true;
     const sampleContext = this.#context({
       domain: context.domain,
@@ -272,8 +280,46 @@ export class VerificationEngine {
       limits: context.limits,
       scope
     });
+    // Sampling is numeric evidence, never proof: a requirement the engine cannot
+    // prove at the sample is checked by evaluating it there.
     return requirements.every((requirement) =>
-      this.#semantics.ask(requirement, sampleContext).truth === 'proven'
+      this.#semantics.ask(requirement, sampleContext).truth === 'proven' ||
+      sampleSatisfies(requirement, () => context.math.evaluate(requirement.expression, scope))
     );
+  }
+}
+
+/** Whether a requirement holds for one numeric sample value (evidence only). */
+export function sampleSatisfies(requirement: SymbolicPredicate, evaluate: () => unknown): boolean {
+  let value: unknown;
+  try {
+    value = evaluate();
+  } catch {
+    return false;
+  }
+  if (typeof value === 'boolean') {
+    return requirement.kind === 'property' &&
+      ['defined', 'finite', 'scalar', 'commutative'].includes(requirement.property);
+  }
+  const complex = value as {re?: unknown; im?: unknown} | null;
+  const [re, im] = typeof value === 'number'
+    ? [value, 0]
+    : complex && typeof complex.re === 'number' && typeof complex.im === 'number'
+      ? [complex.re, complex.im]
+      : [Number.NaN, Number.NaN];
+  if (!Number.isFinite(re) || !Number.isFinite(im)) return false;
+  if (requirement.kind === 'domain') {
+    return requirement.domain === 'complex' || (requirement.domain === 'real' && im === 0) ||
+      (requirement.domain === 'integer' && im === 0 && Number.isInteger(re));
+  }
+  switch (requirement.property) {
+    case 'defined': case 'finite': case 'scalar': case 'commutative': return true;
+    case 'zero': return re === 0 && im === 0;
+    case 'nonzero': return re !== 0 || im !== 0;
+    case 'positive': return im === 0 && re > 0;
+    case 'nonnegative': return im === 0 && re >= 0;
+    case 'negative': return im === 0 && re < 0;
+    case 'nonpositive': return im === 0 && re <= 0;
+    default: return false;
   }
 }

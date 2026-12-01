@@ -1,10 +1,14 @@
+import {installHelp} from './help/install.js';
+import type {HelpDocument} from './help/documentation.js';
 import type {MathJsInstance} from 'mathjs';
+import {isSymbolicjsValue} from './core/brand.js';
 import type {SymbolicDependencies} from './dependencies/core.js';
 import type {symbolicjsInstance} from './types.js';
 
 interface Factory {
   readonly fn: string;
   readonly dependencies: readonly string[];
+  readonly meta?: {readonly symbolicHelp?: HelpDocument};
 }
 
 /** Names of solvers that `solveEquation` discovers through optional dependencies. */
@@ -53,6 +57,17 @@ export function importDependencies(
     }
   }
   const namespace = math as unknown as Record<string, unknown>;
+  // A name already on the instance is skipped only when symbolicjs created it
+  // (through importDependencies or a plain math.import); a foreign function of
+  // the same name is never shadowed or silently kept.
+  for (const factory of requested.values()) {
+    if (Object.hasOwn(namespace, factory.fn) && !isSymbolicjsValue(namespace[factory.fn])) {
+      throw new TypeError(
+        `Cannot install symbolicjs "${factory.fn}": the MathJS instance already ` +
+        `defines a different "${factory.fn}"`
+      );
+    }
+  }
   const added = [...requested.values()].filter((factory) => !Object.hasOwn(namespace, factory.fn));
   const known = installed.get(math) ?? new Map<string, Factory>();
   const addedNames = new Set(added.map((factory) => factory.fn));
@@ -89,5 +104,6 @@ export function importDependencies(
   }
   for (const factory of added) known.set(factory.fn, factory);
   installed.set(math, known);
+  installHelp(math, [...requested.values()].flatMap(({meta}) => meta?.symbolicHelp ? [meta.symbolicHelp] : []));
   return math as symbolicjsInstance;
 }

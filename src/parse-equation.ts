@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {parseEquationDoc} from './help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {EQUALITY_OPERATOR} from './constants.js';
 import {customFactory} from './custom-factory.js';
@@ -120,7 +122,7 @@ export function splitEquation(expression: string): SplitEquation {
   return {lhs, rhs};
 }
 
-export const createParseEquation = customFactory(
+export const createParseEquation = /* @__PURE__ */ withHelp(customFactory(
   'parseEquation',
   ['EqualityNode', 'parse'],
   (dependencies) => {
@@ -135,4 +137,4 @@ export const createParseEquation = customFactory(
     }
     );
   }
-);
+), parseEquationDoc);

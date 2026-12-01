@@ -102,14 +102,28 @@ describe('numeric quartic solving', () => {
     ['x^4 - x =:= 0', [0, 1]],
     ['x^4 + x^2 - 2 =:= 0', [-1, 1]],
     ['x^4 - 2*x^3 - 7*x^2 + 8*x + 12 =:= 0', [-2, -1, 2, 3]]
-  ] as const)('finds every distinct real root of %s', (source, expected) => {
+  ] as const)('finds every distinct real root of %s exactly when it factors over Q (E2.2)', (source, expected) => {
     const result = createMath().solveEquation(source, 'x');
 
     expectRoots(finiteValues(result), expected);
     expect((result as FiniteSolutions).solutions.every((solution) =>
-      solution.verification.status === 'proven' &&
-      solution.certificate?.kind === 'quartic'
+      solution.verification.status === 'proven' && solution.exact
     )).toBe(true);
+  });
+
+  it('solves an irreducible biquadratic exactly with a wrapped certificate (E2.2b)', () => {
+    // x^4 - 4x^2 + 2 is irreducible over Q (Eisenstein at 2), roots ±sqrt(2 ± sqrt(2)).
+    const result = createMath().solveEquation('x^4 - 4*x^2 + 2 =:= 0', 'x');
+    const expected = [-Math.sqrt(2 + Math.SQRT2), -Math.sqrt(2 - Math.SQRT2), Math.sqrt(2 - Math.SQRT2), Math.sqrt(2 + Math.SQRT2)];
+
+    expect(result).toMatchObject({kind: 'finite'});
+    const solutions = (result as unknown as FiniteSolutions).solutions;
+    expectRoots(solutions.map((solution) => Number(solution.value.compile().evaluate())).sort((a, b) => a - b), expected);
+    expect(solutions.every((solution) => {
+      const certificate = solution.certificate;
+      return certificate?.kind === 'factorization' && certificate.inner.kind === 'quartic' &&
+        certificate.multiplicity === 1 && certificate.factor.toString() === 'x ^ 4 - 4 * x ^ 2 + 2';
+    })).toBe(true);
   });
 
   it('classifies quartics with no real roots as contradictions', () => {
@@ -140,7 +154,7 @@ describe('numeric quartic solving', () => {
   }, 15_000);
 
   it('records the Ferrari numeric dispatch', () => {
-    const result = createMath().solveEquation('x^4 - x =:= 0', 'x', {
+    const result = createMath().solveEquation('x^4 - x - 1 =:= 0', 'x', {
       diagnostics: true
     });
 
@@ -190,7 +204,7 @@ describe('fully symbolic Ferrari construction', () => {
   it('covers the biquadratic and nonzero-linear depressed branches', () => {
     expect(result.kind).toBe('partial');
     expect(result.solutions).toHaveLength(33);
-    expect(new Set(result.solutions.map((solution) => solution.certificate?.branch)))
+    expect(new Set(result.solutions.map((solution) => (solution.certificate as {branch?: string} | undefined)?.branch)))
       .toEqual(new Set(['biquadratic', 'ferrari']));
     expect(result.solutions.every((solution) =>
       solution.exact &&
@@ -219,7 +233,7 @@ describe('fully symbolic Ferrari construction', () => {
     )?.certificate;
 
     expect(Object.isFrozen(certificate)).toBe(true);
-    expect(Object.isFrozen(certificate?.coefficients)).toBe(true);
+    expect(Object.isFrozen((certificate as {coefficients?: unknown} | undefined)?.coefficients)).toBe(true);
   });
 });
 
@@ -263,7 +277,7 @@ describe('quartic degeneration, properties, and budgets', () => {
     [{totalWork: 0}, 'total-work']
   ] as const)('enforces %s', (limits, limit) => {
     const source = limit === 'polynomial-degree'
-      ? 'x^4 - x =:= 0'
+      ? 'x^4 - x - 1 =:= 0' // irreducible over Q: reaches the quartic owner
       : 'a*x^4 + b*x^3 + c*x^2 + d*x + e =:= 0';
 
     expect(createMath().solveEquation(source, 'x', {limits}))

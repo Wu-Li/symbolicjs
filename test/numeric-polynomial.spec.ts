@@ -73,8 +73,8 @@ function expectRoots(
   });
 }
 
-function finiteValues(result: SolveResult): number[] {
-  expect(result.kind).toBe('finite');
+function finiteValues(result: SolveResult, kind: 'finite' | 'partial' = 'finite'): number[] {
+  expect(result.kind).toBe(kind);
   return (result as FiniteSolutions).solutions.map((solution) =>
     Number(solution.value.compile().evaluate())
   ).sort((left, right) => left - right);
@@ -170,12 +170,23 @@ describe('independent simultaneous numeric root engine', () => {
 });
 
 describe('high-degree public polynomial integration', () => {
-  it('solves degree five by the numeric polynomial engine', () => {
+  it('solves degree five exactly when it factors over Q (E2.2)', () => {
     const math = importsymbolicjs(create(all!));
-    const result = math.solveEquation('x^5 - x =:= 0', 'x', {diagnostics: true});
+    // x^5 - x = x (x - 1)(x + 1)(x^2 + 1): exact rational roots, and the real
+    // quadratic factor has an exactly negative discriminant.
+    const result = math.solveEquation('x^5 - x =:= 0', 'x');
 
     expectRoots(finiteValues(result), [-1, 0, 1]);
-    expect((result as FiniteSolutions).solutions.every((solution) =>
+    expect((result as FiniteSolutions).solutions.every((solution) => solution.exact)).toBe(true);
+  });
+
+  it('solves an irreducible degree five by the numeric polynomial engine, never as complete', () => {
+    const math = importsymbolicjs(create(all!));
+    const result = math.solveEquation('x^5 - x - 1 =:= 0', 'x', {diagnostics: true});
+
+    expectRoots(finiteValues(result, 'partial'), [1.1673039782614187]);
+    expect(result).toMatchObject({reason: 'numeric-search-incomplete'});
+    expect((result as unknown as FiniteSolutions).solutions.every((solution) =>
       solution.verification.evidence?.method === 'residual'
     )).toBe(true);
     expect(result.diagnostics?.steps.some((step) => step.rule === 'numeric-polynomial'))
@@ -189,16 +200,18 @@ describe('high-degree public polynomial integration', () => {
     const math = importsymbolicjs(create(all!));
     const result = math.solveEquation(source, 'x', {limits: expandedLimits});
 
-    expectRoots(finiteValues(result), [-2, 1]);
+    // Exact rational roots; the cyclotomic cofactor (no real roots) is numeric.
+    expectRoots(finiteValues(result, 'partial'), [-2, 1]);
+    expect(result).toMatchObject({reason: 'numeric-search-incomplete'});
   });
 
-  it('returns contradiction when every numeric root is non-real', () => {
+  it('never reports an empty set from a numeric search (E2.2)', () => {
     const result = importsymbolicjs(create(all!)).solveEquation(
       'x^6 + x^2 + 1 =:= 0',
       'x'
     );
 
-    expect(result.kind).toBe('contradiction');
+    expect(result).toMatchObject({kind: 'partial', solutions: [], reason: 'numeric-search-incomplete'});
   });
 
   it('preserves repeated-root multiplicity in public results', () => {
@@ -209,7 +222,7 @@ describe('high-degree public polynomial integration', () => {
     ) as FiniteSolutions;
 
     expectRoots(finiteValues(result), [-2, 1, 3], 5);
-    expect(result.solutions.map((solution) => solution.multiplicity)).toEqual([2, 3, 1]);
+    expect(result.solutions.map((solution) => solution.multiplicity ?? 1)).toEqual([2, 3, 1]);
   });
 
   it('generates and verifies bounded real-root polynomials', () => {
@@ -239,7 +252,7 @@ describe('numeric polynomial limits', () => {
     [{totalWork: 0}, 'total-work']
   ] as const)('returns a typed %s limit', (limits, limit) => {
     const result = importsymbolicjs(create(all!)).solveEquation(
-      'x^5 - x =:= 0',
+      'x^5 - x - 1 =:= 0', // irreducible over Q: reaches the numeric engine
       'x',
       {limits}
     );

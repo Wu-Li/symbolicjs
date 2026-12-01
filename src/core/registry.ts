@@ -1,3 +1,13 @@
+import {DEFAULT_ANTIDERIVATIVE_FACETS} from './antiderivative-facets.js';
+import type {AntiderivativeFacet} from './antiderivative-facets.js';
+import {DEFAULT_DERIVATIVE_FACETS, DERIVATIVE_ONLY_FUNCTIONS} from './derivative-facets.js';
+import type {DerivativeFacet} from './derivative-facets.js';
+import {DEFAULT_DOMAIN_FACETS, DOMAIN_ARITY} from './domain-facets.js';
+import type {DomainFacet} from './domain-facets.js';
+import {BEHAVIOUR_ONLY_FUNCTIONS, DEFAULT_FUNCTION_FACETS, DEFAULT_SERIES_MODELS} from './function-facets.js';
+import type {Continuity, MonotonicityFacet, RangeFacetValue, SeriesModel} from './function-facets.js';
+import {DEFAULT_SIGN_FACETS, SIGN_ONLY_FUNCTIONS} from './sign-facets.js';
+import type {SignFacet} from './sign.js';
 export type SymbolicOperatorProperty =
   | 'always'
   | 'scalar'
@@ -49,6 +59,21 @@ export interface FunctionSemantics {
   readonly maximumArguments: number;
   readonly semantic?: FunctionSemantic;
   readonly circular?: CircularSemantics;
+  /** Experimental: the possible real signs of a call (see `src/core/sign.ts`). */
+  readonly sign?: SignFacet;
+  /** Experimental: strict monotonicity on the real domain of definition. */
+  readonly monotonicity?: MonotonicityFacet;
+  /** Experimental: the real interval of values, over the domain of definition. */
+  readonly range?: RangeFacetValue;
+  /** Experimental: continuity on the domain of definition. */
+  readonly continuity?: Continuity;
+  /** Experimental: the partial derivatives of a call (see `src/core/derivative-facets.ts`). */
+  readonly derivative?: DerivativeFacet;
+  /** Experimental: where a call is defined over the reals (see `src/core/domain-facets.ts`). */
+  readonly domain?: DomainFacet;
+  /** Experimental: certificate model for local series. */
+  readonly series?: SeriesModel;
+  readonly antiderivative?: AntiderivativeFacet;
 }
 
 /** Built-in circular-function facts, installed in every default registry. */
@@ -153,12 +178,50 @@ function freezeFunction(value: FunctionSemantics): FunctionSemantics {
     throw new RangeError(`Function ${value.name} argument range is reversed`);
   }
   const circular = freezeCircular(value.circular);
+  if (value.sign !== undefined && typeof value.sign !== 'function') {
+    throw new TypeError(`Function ${value.name} sign facet must be a function`);
+  }
+  const monotonicity = value.monotonicity;
+  if (monotonicity !== undefined && typeof monotonicity !== 'function' &&
+    !['increasing', 'decreasing', 'none'].includes(monotonicity)) {
+    throw new TypeError(`Function ${value.name} monotonicity facet is invalid`);
+  }
+  const range = value.range;
+  if (range !== undefined && typeof range !== 'function' && (
+    typeof range.infimum !== 'string' || typeof range.supremum !== 'string' ||
+    typeof range.infimumAttained !== 'boolean' || typeof range.supremumAttained !== 'boolean'
+  )) {
+    throw new TypeError(`Function ${value.name} range facet is invalid`);
+  }
+  if (value.continuity !== undefined && !['on-domain', 'piecewise', 'unknown'].includes(value.continuity)) {
+    throw new TypeError(`Function ${value.name} continuity facet is invalid`);
+  }
+  if (value.derivative !== undefined && typeof value.derivative !== 'function') {
+    throw new TypeError(`Function ${value.name} derivative facet must be a function`);
+  }
+  if (value.domain !== undefined && typeof value.domain !== 'function') {
+    throw new TypeError(`Function ${value.name} domain facet must be a function`);
+  }
+  if (value.antiderivative !== undefined && typeof value.antiderivative !== 'function') {
+    throw new TypeError(`Function ${value.name} antiderivative facet must be a function`);
+  }
+  if (value.series !== undefined && !Object.hasOwn(DEFAULT_SERIES_MODELS, value.series)) {
+    throw new TypeError(`Function ${value.name} series facet is invalid`);
+  }
   return Object.freeze({
     name: name(value.name, 'Function name'),
     minimumArguments,
     maximumArguments,
     semantic: functionSemantic(value.semantic),
-    ...(circular ? {circular} : {})
+    ...(circular ? {circular} : {}),
+    ...(value.sign ? {sign: value.sign} : {}),
+    ...(monotonicity === undefined ? {} : {monotonicity}),
+    ...(range === undefined ? {} : {range: typeof range === 'function' ? range : Object.freeze({...range})}),
+    ...(value.continuity === undefined ? {} : {continuity: value.continuity}),
+    ...(value.derivative === undefined ? {} : {derivative: value.derivative}),
+    ...(value.domain === undefined ? {} : {domain: value.domain}),
+    ...(value.series === undefined ? {} : {series: value.series}),
+    ...(value.antiderivative === undefined ? {} : {antiderivative: value.antiderivative})
   });
 }
 
@@ -298,6 +361,35 @@ const DEFAULT_FUNCTIONS: readonly FunctionSemantics[] = Object.freeze([
   })
 ]);
 
+/** The default functions with their sign facets, plus sign-only functions. */
+const withFacets = (entry: FunctionSemantics): FunctionSemantics => Object.freeze({
+  ...entry,
+  ...(DEFAULT_ANTIDERIVATIVE_FACETS[entry.name] ? {antiderivative: DEFAULT_ANTIDERIVATIVE_FACETS[entry.name]!} : {}),
+  ...(DEFAULT_SIGN_FACETS[entry.name] ? {sign: DEFAULT_SIGN_FACETS[entry.name]!} : {}),
+  ...(DEFAULT_FUNCTION_FACETS[entry.name] ?? {}),
+  ...(DEFAULT_DERIVATIVE_FACETS[entry.name] ? {derivative: DEFAULT_DERIVATIVE_FACETS[entry.name]!} : {}),
+  ...(DEFAULT_DOMAIN_FACETS[entry.name] ? {domain: DEFAULT_DOMAIN_FACETS[entry.name]!} : {}),
+  ...(Object.hasOwn(DEFAULT_SERIES_MODELS, entry.name) ? {series: DEFAULT_SERIES_MODELS[entry.name as SeriesModel]} : {})
+});
+
+const KNOWN_FUNCTION_NAMES = new Set<string>([
+  ...DEFAULT_FUNCTIONS.map((f) => f.name),
+  ...[...SIGN_ONLY_FUNCTIONS, ...BEHAVIOUR_ONLY_FUNCTIONS, ...DERIVATIVE_ONLY_FUNCTIONS].map((f) => f.name)
+]);
+/** Functions only the domain table knows (`coth`, `csch`, `sech`, `log2`, ...), registered opaque so the facet has a home. */
+const DOMAIN_ONLY_FUNCTIONS = Object.keys(DEFAULT_DOMAIN_FACETS).filter((n) => !KNOWN_FUNCTION_NAMES.has(n))
+  .map((n) => Object.freeze({name: n, maximumArguments: DOMAIN_ARITY[n] ?? 1}));
+
+const DEFAULT_FUNCTIONS_WITH_FACETS: readonly FunctionSemantics[] = Object.freeze([
+  ...DEFAULT_FUNCTIONS.map(withFacets),
+  ...[...SIGN_ONLY_FUNCTIONS, ...BEHAVIOUR_ONLY_FUNCTIONS, ...DERIVATIVE_ONLY_FUNCTIONS, ...DOMAIN_ONLY_FUNCTIONS].map((entry) => withFacets({
+    name: entry.name,
+    minimumArguments: 1,
+    maximumArguments: entry.maximumArguments,
+    semantic: 'opaque'
+  }))
+]);
+
 export function createDefaultSymbolicRegistry(): SymbolicRegistry {
-  return new SymbolicRegistry(DEFAULT_OPERATORS, DEFAULT_FUNCTIONS);
+  return new SymbolicRegistry(DEFAULT_OPERATORS, DEFAULT_FUNCTIONS_WITH_FACETS);
 }

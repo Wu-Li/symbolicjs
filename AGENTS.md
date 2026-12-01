@@ -1,5 +1,23 @@
 # Repository agent instructions
 
+## Planning and computational changes
+
+Every planning agent must read the [computational principles](docs/computational-principles.md) before drafting a new plan, including a plan in chat or a host planning tool. Revisit them on material amendments. Cite the applicable numbered principle for each design decision and give an acceptance check that could expose a violation. For work with no computational impact, explain why. Record any developer-authorized exception and its scope.
+
+Use [Planning Maintenance](.agents/skills/planning-maintenance/SKILL.md) for implementation plans and roadmap changes. Use [Computational Change](.agents/skills/computational-change/SKILL.md) when a change affects an answer, its conditions, its availability or the work to produce it. Open the linked procedure directly if the host requires explicit skill lookup.
+
+For a new symbolic rule or algorithm, state the mathematical claim, the inputs on which it holds, and what the caller receives when a required fact is undecided. When drawing on another CAS, check its assumptions and verify the claim against the original symbolicjs input. Use the [CAS design examples](.agents/skills/computational-change/references/cas-design.md) to select evidence for the operation.
+
+When refining a math skill, try a realistic design question in a fresh session and grade the mathematical decision. The computational-change skill includes [two repeatable review exercises](.agents/skills/computational-change/evals/evals.json). For examples of how to organize or assess a skill, see [K-Dense’s SymPy skill](https://github.com/K-Dense-AI/scientific-agent-skills/blob/main/skills/sympy/SKILL.md) and the [Agent Skills evaluation guide](https://agentskills.io/skill-creation/evaluating-skills).
+
+## Architect review
+
+The caller dispatches the named project `architect` without waiting for a user prompt. Follow [Architect Review](.agents/skills/architect-review/SKILL.md).
+
+- Submit **every new implementation plan**, including chat and host plans, and **each material amendment before implementation**. Submit proposed roadmap entries **before insertion**. One independent review can cover both when the reviewer sees both.
+- After **three failed corrective attempts on the same problem**, stop and refer before a fourth. Refer sooner when stuck without a defensible next diagnostic. Count distinct remedies across code, builds, tooling, tests, harnesses, expected results and handoffs. Include the skill's three diagnostic answers for a failing check.
+- The Architect advises within existing task authorization. The caller verifies the verdict, addresses required changes and records the reviewed revision and disposition. A pending review blocks the dependent action.
+
 ## Map change impact before editing
 
 For every implementation, refactor, workflow, packaging, or public-documentation change:

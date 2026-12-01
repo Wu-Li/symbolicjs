@@ -1,6 +1,7 @@
 import {isFunctionNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {nodeSymbols} from '../../analysis.js';
+import {inverseExp, inverseLog, inverseSqrt} from '../../core/isolation-inverses.js';
 import {exactRationalValue} from '../../core/exact-rational.js';
 import {pattern} from '../../core/pattern.js';
 import type {Pattern} from '../../core/pattern.js';
@@ -250,14 +251,14 @@ export function createIsolationRules(
       description: 'sqrt(f) = o  =>  f = o ^ 2  (o >= 0)',
       pattern: state(pattern.function('sqrt', [dependent('f')])),
       replace: (context) => next(context, capture(context, 'f'),
-        op(context, '^', 'pow', [capture(context, 'o'), context.nodes.constant(2)])),
+        inverseSqrt(context.nodes, capture(context, 'o'))),
       requirements: ((context) => [predicates.nonnegative(capture(context, 'o'))])
     }),
     rewriteRule({
       id: 'isolate.exp',
       description: 'exp(f) = o  =>  f = log(o)  (o > 0)',
       pattern: state(pattern.function('exp', [dependent('f')])),
-      replace: (context) => next(context, capture(context, 'f'), context.nodes.call('log', [capture(context, 'o')])),
+      replace: (context) => next(context, capture(context, 'f'), inverseExp(context.nodes, capture(context, 'o'))),
       requirements: ((context) => [predicates.positive(capture(context, 'o'))])
     }),
     rewriteRule({
@@ -265,7 +266,7 @@ export function createIsolationRules(
       description: 'log(f) = o  =>  f = e ^ o',
       pattern: state(pattern.function('log', [dependent('f')])),
       replace: (context) => next(context, capture(context, 'f'),
-        op(context, '^', 'pow', [context.nodes.symbol('e'), capture(context, 'o')])),
+        inverseLog(context.nodes, capture(context, 'o'), context.nodes.symbol('e'))),
       requirements: ((context) => logBase(context, context.nodes.symbol('e')))
     }),
     rewriteRule({

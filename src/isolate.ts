@@ -1,8 +1,11 @@
+import {withHelp} from './help/documentation.js';
+import {isolateEquationDoc} from './help/catalog.js';
 import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {predicateToCondition} from './core/legacy-condition.js';
 import {printSafe} from './core/presentation.js';
+import {normalizeRadicals} from './core/radicals.js';
 import type {SymbolicPredicate} from './core/predicate.js';
 import type {RewriteRule, RewriteSearchState, RewriteStep} from './core/rewrite.js';
 import {
@@ -13,7 +16,7 @@ import {
   isolationState
 } from './solve/isolation/rules.js';
 import {customFactory} from './custom-factory.js';
-import {classifySolutions, excludedZeroCase, presentConditions} from './solve/conditions.js';
+import {classifySolutions, excludedZeroCase, presentResult} from './solve/conditions.js';
 import type {SymbolicKernel} from './kernel.js';
 import {
   DEFAULT_SOLVE_TOLERANCE,
@@ -126,7 +129,9 @@ export class IsolationEngine {
     if (isNumericZero(candidate)) {
       candidate = new this.#dependencies.ConstantNode(0);
     }
-    candidate = printSafe(candidate, kernel.symbolic.nodes);
+    // Exact radicals are presented before verification and deduplication, so the
+    // verified value is the reported one and sqrt(12) and 2*sqrt(3) merge.
+    candidate = printSafe(normalizeRadicals(candidate, kernel.symbolic.nodes), kernel.symbolic.nodes);
     const normalized = kernel.normalizeConditions([
       ...this.#conditions(state.requirements),
       ...kernel.conditionsForDefinedness(kernel.substitute(equation.lhs, target, candidate)),
@@ -265,7 +270,7 @@ export class IsolationEngine {
   }
 }
 
-export const createIsolateEquation = customFactory(
+export const createIsolateEquation = /* @__PURE__ */ withHelp(customFactory(
   'isolateEquation',
   [
     'ConstantNode',
@@ -282,10 +287,11 @@ export const createIsolateEquation = customFactory(
       equation: EqualityNode,
       target: string,
       options?: SolveOptions
-    ) => presentConditions(
+    ) => presentResult(
       engine.solve(equation, target, options),
-      options?.conditions,
+      equation,
+      options,
       (rawDependencies as unknown as IsolationDependencies).symbolicKernel
     );
   }
-);
+), isolateEquationDoc);
