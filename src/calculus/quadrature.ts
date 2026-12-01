@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {quadratureDoc} from '../help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {MatrixLimit} from '../algebra/exact-field.js';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
@@ -165,5 +167,5 @@ export function quadratureWith(host: IntegrationHost) {
   };
 }
 
-export const createQuadrature = customFactory('quadrature', ['symbolic'],
-  (deps) => quadratureWith((deps as {symbolic: IntegrationHost}).symbolic));
+export const createQuadrature = /* @__PURE__ */ withHelp(customFactory('quadrature', ['symbolic'],
+  (deps) => quadratureWith((deps as {symbolic: IntegrationHost}).symbolic)), quadratureDoc);

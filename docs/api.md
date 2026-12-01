@@ -82,6 +82,26 @@ foreign function of the same name, such as one a future MathJS version adds, mak
 The package declares `"sideEffects": false`, so a bundler also drops unused
 exports of the main entry.
 
+## Function help
+
+Use MathJS help to look up an installed SymbolicJS operation by name or function
+reference. The result is a native MathJS `Help` object. Call `toString()` to render
+the page and evaluate its examples, or `toJSON()` to read the syntax and example
+strings. See the [function reference](function-reference.md) for the full catalog
+and JavaScript-only exports.
+
+```js
+math.help('solveEquation').toString()
+math.help(math.parseEquation).toJSON()
+math.evaluate('help("solveEquation")').toString()
+```
+
+Both `importsymbolicjs` and `importDependencies` register help on the supplied
+instance when it provides MathJS `Help` and `help`. If you install with
+`math.import(collection)` or `create({...all, ...collection})`, call
+`importDependencies(math, collection)` afterward to register its help. Built-in
+help such as `math.help('sin')` remains available.
+
 ## Equations
 
 `math.parseEquation(source)` parses exactly one top-level `=:=`. Each side is

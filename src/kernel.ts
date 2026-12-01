@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {symbolicKernelDoc} from './help/catalog.js';
 import {isConstantNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
@@ -271,10 +273,10 @@ export class SymbolicKernel {
   }
 }
 
-export const createSymbolicKernel = customFactory(
+export const createSymbolicKernel = /* @__PURE__ */ withHelp(customFactory(
   'symbolicKernel',
   ['simplifyCore', 'symbolic'],
   (rawDependencies) => new SymbolicKernel(
     rawDependencies as unknown as KernelDependencies
   )
-);
+), symbolicKernelDoc);

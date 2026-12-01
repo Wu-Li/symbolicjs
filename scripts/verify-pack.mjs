@@ -31,6 +31,7 @@ try {
     'dist/index.d.ts',
     'docs/algorithms.md',
     'docs/api.md',
+    'docs/function-reference.md',
     'docs/architecture-migration/README.md',
     'docs/architecture-migration/baseline-metrics.json',
     'docs/architecture-migration/chapter-1.md',
@@ -86,6 +87,12 @@ try {
     const specifier = packageJson.name + entry.slice(1);
     return `export * as entry${index} from ${JSON.stringify(specifier)};`;
   });
+  entryProbes.push(
+    `import {all, create, type Help} from 'mathjs';`,
+    `import {importsymbolicjs} from 'symbolicjs';`,
+    `const math = importsymbolicjs(create(all!));`,
+    `export const help: Help = math.help('parseEquation');`
+  );
   writeFileSync(join(consumer, 'entries.mts'), entryProbes.join('\n'));
   execFileSync(process.execPath, [
     join(root, 'node_modules/typescript/bin/tsc'), '--noEmit', '--strict', '--skipLibCheck', 'false',
@@ -99,6 +106,11 @@ try {
     pathToFileURL(join(consumer, 'node_modules/symbolicjs/dist/index.js')).href
   );
   const math = importsymbolicjs(create(all));
+  const help = math.help('parseEquation').toJSON();
+  assert.equal(help.name, 'parseEquation');
+  assert.deepEqual(math.help(math.parseEquation).toJSON(), help);
+  assert.deepEqual(math.evaluate('help("parseEquation")').toJSON(), help);
+  assert.match(math.help('parseEquation').toString(), /x \+ 1 =:= 3/);
   const equation = math.parseEquation('x + 1 =:= 3');
 
   assert.equal(equation.type, 'EqualityNode');

@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {refineDoc} from '../help/catalog.js';
 import {isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {conditionToPredicate, predicateToCondition} from './legacy-condition.js';
@@ -368,7 +370,7 @@ function refineWithin(expression: MathNode, options: RefineOptions, host: Refine
 
 
 /** `math.refine(expression, options?)`: simplification under assumptions. */
-export const createRefine = customFactory(
+export const createRefine = /* @__PURE__ */ withHelp(customFactory(
   'refine',
   ['symbolic'],
   (dependencies) => {
@@ -381,4 +383,4 @@ export const createRefine = customFactory(
       return refineExpression(node, options, symbolic);
     };
   }
-);
+), refineDoc);

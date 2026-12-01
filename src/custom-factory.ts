@@ -10,4 +10,4 @@ type CustomFactory = (
 
 /** MathJS `factory`, branding what each symbolicjs factory creates. */
 export const customFactory: CustomFactory = (name, dependencies, create, meta) =>
-  (factory as unknown as CustomFactory)(name, dependencies, (resolved) => brand(create(resolved)), meta);
+  (factory as unknown as CustomFactory)(name, dependencies, (resolved) => brand(create(resolved), name), meta);

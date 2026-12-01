@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {domainOfDoc} from '../help/catalog.js';
 // E4.2: `domainOf(expression, variable, options?)`: the exact set of real x at which the expression has a defined real finite value
 // (the mathematical value under MathJS principal branches). The walk is an allowlist that this module owns; per-function meaning is the
 // registry `domain` facet; target obligations become one sign chart (one work counter). See docs/roadmap/epic-4-real-sets-and-inequalities.md.
@@ -296,7 +298,7 @@ export const domainOfWith = (host: DomainOfHost) =>
   (expression: MathNode | string, variable: string, options: DomainOfOptions = {}): SetResult => run(expression, variable, options, host);
 
 /** `math.domainOf(expression, variable, options?)`. */
-export const createDomainOf = customFactory('domainOf', ['symbolic'], (dependencies) =>
-  domainOfWith((dependencies as {symbolic: DomainOfHost}).symbolic));
+export const createDomainOf = /* @__PURE__ */ withHelp(customFactory('domainOf', ['symbolic'], (dependencies) =>
+  domainOfWith((dependencies as {symbolic: DomainOfHost}).symbolic)), domainOfDoc);
 
 export {Decline as DomainDecline, validate as validateDomainOptions, walk as collectDomainObligations};

@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {gradientDoc, hessianDoc, jacobianDoc, divergenceDoc, curlDoc, laplacianDoc} from '../help/catalog.js';
 // E3.3: gradient, hessian, jacobian, divergence, curl and laplacian (symbolicjs/calculus).
 // See docs/roadmap/epic-3-differentiation.md (E3.3). Every entry is its own ordered derivative chain on one shared
 // step budget; the result's conditions are the union of every entry's, projected once. The failure reported is the
@@ -219,9 +221,9 @@ const make = (name: 'gradient' | 'hessian' | 'jacobian' | 'divergence' | 'curl' 
     return operations[name];
   });
 
-export const createGradient = make('gradient');
-export const createHessian = make('hessian');
-export const createJacobian = make('jacobian');
-export const createDivergence = make('divergence');
-export const createCurl = make('curl');
-export const createLaplacian = make('laplacian');
+export const createGradient = /* @__PURE__ */ withHelp(make('gradient'), gradientDoc);
+export const createHessian = /* @__PURE__ */ withHelp(make('hessian'), hessianDoc);
+export const createJacobian = /* @__PURE__ */ withHelp(make('jacobian'), jacobianDoc);
+export const createDivergence = /* @__PURE__ */ withHelp(make('divergence'), divergenceDoc);
+export const createCurl = /* @__PURE__ */ withHelp(make('curl'), curlDoc);
+export const createLaplacian = /* @__PURE__ */ withHelp(make('laplacian'), laplacianDoc);

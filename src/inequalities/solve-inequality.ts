@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {solveInequalityDoc} from '../help/catalog.js';
 import {isOperatorNode, isParenthesisNode, isRelationalNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {customFactory} from '../custom-factory.js';
@@ -262,7 +264,7 @@ export function solveInequalityWith(host: DomainOfHost) {
   };
 }
 
-export const createSolveInequality = customFactory('solveInequality', ['symbolic'], (dependencies) => {
+export const createSolveInequality = /* @__PURE__ */ withHelp(customFactory('solveInequality', ['symbolic'], (dependencies) => {
   const solve = solveInequalityWith((dependencies as {symbolic: DomainOfHost}).symbolic);
   return (input: MathNode | string, target: string, options?: InequalityOptions): InequalityResult => solve(input, target, options);
-});
+}), solveInequalityDoc);

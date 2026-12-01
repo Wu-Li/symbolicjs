@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {criticalPointsDoc} from '../help/catalog.js';
 import {isFunctionNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
@@ -184,6 +186,6 @@ function run(input: MathNode | string, target: string, options: AnalysisOptions,
   }
 }
 
-export const createCriticalPoints = customFactory('criticalPoints', ['symbolic', 'EqualityNode', 'trigonometricSolve'], (dependencies) =>
+export const createCriticalPoints = /* @__PURE__ */ withHelp(customFactory('criticalPoints', ['symbolic', 'EqualityNode', 'trigonometricSolve'], (dependencies) =>
   (input: MathNode | string, target: string, options: AnalysisOptions = {}): CriticalPointsResult =>
-    run(input, target, options, dependencies as unknown as Dependencies));
+    run(input, target, options, dependencies as unknown as Dependencies)), criticalPointsDoc);

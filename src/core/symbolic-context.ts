@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {symbolicDoc} from '../help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {AlgebraEngine} from '../algebra/engine.js';
 import {customFactory} from '../custom-factory.js';
@@ -399,10 +401,10 @@ export const SYMBOLIC_MATHJS_DEPENDENCIES = Object.freeze([
   'reviver'
 ]);
 
-export const createSymbolicContext = customFactory(
+export const createSymbolicContext = /* @__PURE__ */ withHelp(customFactory(
   'symbolic',
   [...SYMBOLIC_MATHJS_DEPENDENCIES],
   (rawDependencies) => new SymbolicContext(
     new MathAdapter(rawDependencies as unknown as MathAdapterDependencies)
   )
-);
+), symbolicDoc);

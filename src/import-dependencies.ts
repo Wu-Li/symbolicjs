@@ -1,3 +1,5 @@
+import {installHelp} from './help/install.js';
+import type {HelpDocument} from './help/documentation.js';
 import type {MathJsInstance} from 'mathjs';
 import {isSymbolicjsValue} from './core/brand.js';
 import type {SymbolicDependencies} from './dependencies/core.js';
@@ -6,6 +8,7 @@ import type {symbolicjsInstance} from './types.js';
 interface Factory {
   readonly fn: string;
   readonly dependencies: readonly string[];
+  readonly meta?: {readonly symbolicHelp?: HelpDocument};
 }
 
 /** Names of solvers that `solveEquation` discovers through optional dependencies. */
@@ -101,5 +104,6 @@ export function importDependencies(
   }
   for (const factory of added) known.set(factory.fn, factory);
   installed.set(math, known);
+  installHelp(math, [...requested.values()].flatMap(({meta}) => meta?.symbolicHelp ? [meta.symbolicHelp] : []));
   return math as symbolicjsInstance;
 }

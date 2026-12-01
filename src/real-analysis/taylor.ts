@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {seriesDoc} from '../help/catalog.js';
 import {isConstantNode, isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit} from '../algebra/exact-field.js';
@@ -577,8 +579,8 @@ export function seriesWith(host: DomainOfHost) {
   };
 }
 
-export const createSeries = customFactory('series', ['symbolic'], (deps) => {
+export const createSeries = /* @__PURE__ */ withHelp(customFactory('series', ['symbolic'], (deps) => {
   const series = seriesWith((deps as {symbolic: DomainOfHost}).symbolic);
   return (input: MathNode | string, variable: string, point: SeriesPoint, order: number, options?: SeriesOptions) =>
     series(input, variable, point, order, options);
-});
+}), seriesDoc);

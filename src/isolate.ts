@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {isolateEquationDoc} from './help/catalog.js';
 import {isSymbolNode} from 'mathjs';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
@@ -268,7 +270,7 @@ export class IsolationEngine {
   }
 }
 
-export const createIsolateEquation = customFactory(
+export const createIsolateEquation = /* @__PURE__ */ withHelp(customFactory(
   'isolateEquation',
   [
     'ConstantNode',
@@ -292,4 +294,4 @@ export const createIsolateEquation = customFactory(
       (rawDependencies as unknown as IsolationDependencies).symbolicKernel
     );
   }
-);
+), isolateEquationDoc);

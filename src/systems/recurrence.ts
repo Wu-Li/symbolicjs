@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {solveRecurrenceDoc} from '../help/catalog.js';
 import {isArrayNode, isFunctionNode, isNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit} from '../algebra/exact-field.js';
@@ -398,6 +400,6 @@ function run(
   }
 }
 
-export const createSolveRecurrence = customFactory('solveRecurrence', ['symbolic', 'parseEquation', 'ArrayNode'], (dependencies) =>
+export const createSolveRecurrence = /* @__PURE__ */ withHelp(customFactory('solveRecurrence', ['symbolic', 'parseEquation', 'ArrayNode'], (dependencies) =>
   (recurrence: EqualityNode | string, sequence: string, index: string, options: RecurrenceOptions = {}): RecurrenceResult =>
-    run(recurrence, sequence, index, options, dependencies as unknown as SystemDependencies));
+    run(recurrence, sequence, index, options, dependencies as unknown as SystemDependencies)), solveRecurrenceDoc);

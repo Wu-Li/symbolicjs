@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {expandDoc, factorDoc, cancelDoc, togetherDoc, apartDoc} from '../help/catalog.js';
 import {partialFractionTerms} from './partial-fractions.js';
 // E2.5: public expand, factor, cancel, together and apart over exact rationals.
 // See docs/roadmap/epic-2-polynomial-algebra.md (E2.5).
@@ -557,8 +559,8 @@ const make = (operation: Operation) => customFactory(operation, ['symbolic'], (d
     run(operation, expression, options, host);
 });
 
-export const createExpand = make('expand');
-export const createFactor = make('factor');
-export const createCancel = make('cancel');
-export const createTogether = make('together');
-export const createApart = make('apart');
+export const createExpand = /* @__PURE__ */ withHelp(make('expand'), expandDoc);
+export const createFactor = /* @__PURE__ */ withHelp(make('factor'), factorDoc);
+export const createCancel = /* @__PURE__ */ withHelp(make('cancel'), cancelDoc);
+export const createTogether = /* @__PURE__ */ withHelp(make('together'), togetherDoc);
+export const createApart = /* @__PURE__ */ withHelp(make('apart'), apartDoc);

@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {polynomialSolveDoc} from './help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {SolverContext} from './budget.js';
 import {customFactory} from './custom-factory.js';
@@ -248,7 +250,7 @@ export class PolynomialEngine extends FactorizationPolynomialSolver {
   }
 }
 
-export const createPolynomialSolve = customFactory(
+export const createPolynomialSolve = /* @__PURE__ */ withHelp(customFactory(
   'polynomialSolve',
   [
     'ConstantNode',
@@ -276,4 +278,4 @@ export const createPolynomialSolve = customFactory(
       (rawDependencies as unknown as PolynomialDependencies).symbolicKernel
     );
   }
-);
+), polynomialSolveDoc);

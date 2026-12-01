@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {differentiateDoc} from '../help/catalog.js';
 // E3.1b: the public first-order `differentiate` (symbolicjs/calculus).
 // See docs/roadmap/epic-3-differentiation.md (E3.1b). The value is the derivative at every real point where the
 // expression is defined and every returned condition holds. A formal `Derivative(f(u), [slot])` node is a
@@ -325,8 +327,8 @@ function run(expression: MathNode | string, variablesInput: unknown, options: Di
 }
 
 /** `math.differentiate(expression, variable | [variable, ...], options?)`. */
-export const createDifferentiate = customFactory('differentiate', ['symbolic'], (dependencies) => {
+export const createDifferentiate = /* @__PURE__ */ withHelp(customFactory('differentiate', ['symbolic'], (dependencies) => {
   const host = (dependencies as {symbolic: DifferentiateHost}).symbolic;
   return (expression: MathNode | string, variables: string | readonly string[], options: DifferentiateOptions = {}): DifferentiateResult =>
     run(expression, variables, options, host);
-});
+}), differentiateDoc);

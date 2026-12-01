@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {determinantDoc, inverseDoc, rrefDoc, rankDoc, nullspaceDoc} from '../help/catalog.js';
 import {isArrayNode, isMatrix, isNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {ArrayNode, BigNumber, Fraction, MathJsInstance, MathNode, Matrix as MathJsMatrix} from 'mathjs';
 import {customFactory} from '../custom-factory.js';
@@ -293,8 +295,8 @@ function make<T extends MatrixResult | RrefResult | RankResult>(operation: Opera
     (input: MatrixInput, options: MatrixOptions = {}): T => runMatrixOperation(operation, input, options, dependencies as unknown as MatrixDependencies) as T);
 }
 
-export const createDeterminant = make<MatrixResult>('determinant');
-export const createInverse = make<MatrixResult>('inverse');
-export const createRref = make<RrefResult>('rref');
-export const createRank = make<RankResult>('rank');
-export const createNullspace = make<MatrixResult>('nullspace');
+export const createDeterminant = /* @__PURE__ */ withHelp(make<MatrixResult>('determinant'), determinantDoc);
+export const createInverse = /* @__PURE__ */ withHelp(make<MatrixResult>('inverse'), inverseDoc);
+export const createRref = /* @__PURE__ */ withHelp(make<RrefResult>('rref'), rrefDoc);
+export const createRank = /* @__PURE__ */ withHelp(make<RankResult>('rank'), rankDoc);
+export const createNullspace = /* @__PURE__ */ withHelp(make<MatrixResult>('nullspace'), nullspaceDoc);

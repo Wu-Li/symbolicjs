@@ -27,7 +27,10 @@ const allSolvers = Object.values(SOLVER_MODULES).flat();
 const except = (...keep) => Object.entries(SOLVER_MODULES)
   .filter(([name]) => !keep.includes(name)).flatMap(([, modules]) => modules);
 
-/** Each case: realistic consumer code, modules it must not contain, and a byte budget. */
+const QUADRATURE_HELP = 'Estimates a real definite integral using adaptive Gauss';
+const POLYNOMIAL_HELP = 'Exact factorization preserves multiplicities';
+
+/** Each case: realistic consumer code, excluded modules and help pages, and a byte budget. */
 const CASES = [
   {
     name: 'main entry, parse only',
@@ -37,9 +40,13 @@ const CASES = [
       const equation = math.parseEquation('x + 1 =:= 3').compile();
       if (equation.evaluate({x: 2}) !== true || equation.evaluate({x: 1}) !== false) {
         throw new Error('Parse-only bundle evaluated the equation incorrectly');
+      }
+      if (math.help('parseEquation').toJSON().name !== 'parseEquation') {
+        throw new Error('Parse-only bundle omitted equation help');
       }`,
     excludes: ['core/symbolic-context.js', 'algebra/engine.js', ...BASE_MODULES, ...allSolvers],
-    budget: 5_000,
+    excludedHelp: [QUADRATURE_HELP, POLYNOMIAL_HELP],
+    budget: 6_200,
     execute: true
   },
   {
@@ -66,7 +73,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, inequalitiesDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
-    budget: 244_000
+    budget: 252_000
   },
   {
     name: 'analysis',
@@ -82,7 +89,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, systemsDependencies);`,
     excludes: [...allSolvers, ...CALCULUS_MODULES, ...ANALYSIS_MODULES, 'inequalities/solve-inequality.js'],
-    budget: 250_000
+    budget: 260_000
   },
   {
     name: 'algebra',
@@ -90,7 +97,8 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, algebraDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
-    budget: 188_000
+    excludedHelp: [QUADRATURE_HELP, POLYNOMIAL_HELP],
+    budget: 192_000
   },
   {
     name: 'calculus',
@@ -98,7 +106,8 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, calculusDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...ANALYSIS_MODULES],
-    budget: 160_000
+    excludedHelp: [POLYNOMIAL_HELP],
+    budget: 165_000
   },
   {
     name: 'solver base',
@@ -109,9 +118,9 @@ const CASES = [
   },
   ...[
     ['isolation', 'isolateEquationDependencies', [], 193_000],
-    ['polynomial', 'polynomialSolveDependencies', [], 241_000],
+    ['polynomial', 'polynomialSolveDependencies', [], 248_000],
     ['trigonometric', 'trigonometricSolveDependencies', [], 190_000],
-    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 262_000],
+    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 269_000],
     ['numeric', 'numericSolveDependencies', [], 186_000]
   ].map(([name, collection, keep, budget]) => ({
     name: `base + ${name}`,
@@ -151,7 +160,11 @@ for (const testCase of CASES) {
     metafile: true,
     logLevel: 'silent'
   });
-  const output = result.outputFiles[0].contents;
+  const artifact = result.outputFiles[0];
+  for (const helpText of testCase.excludedHelp ?? []) {
+    assert.ok(!artifact.text.includes(helpText), `${testCase.name} bundle includes unrelated help: ${helpText}`);
+  }
+  const output = artifact.contents;
   // Only modules that contribute code; the metafile also lists modules that were
   // parsed and then tree-shaken away entirely.
   const [bundle] = Object.values(result.metafile.outputs);

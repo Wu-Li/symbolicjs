@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {canonicalizeParametricFamiliesDoc, instantiateFamilyDoc, materializeSolutionsDoc, verifyParametricFamilyDoc} from './help/catalog.js';
 import type {MathJsInstance, MathNode} from 'mathjs';
 import {nodeSymbols} from './analysis.js';
 import {SolverContext} from './budget.js';
@@ -473,7 +475,7 @@ export class ParametricEngine {
   }
 }
 
-export const createCanonicalizeParametricFamilies = customFactory(
+export const createCanonicalizeParametricFamilies = /* @__PURE__ */ withHelp(customFactory(
   'canonicalizeParametricFamilies',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -483,9 +485,9 @@ export const createCanonicalizeParametricFamilies = customFactory(
       usedSymbols?: readonly string[]
     ) => engine.canonicalizeFamilies(families, usedSymbols);
   }
-);
+), canonicalizeParametricFamiliesDoc);
 
-export const createInstantiateFamily = customFactory(
+export const createInstantiateFamily = /* @__PURE__ */ withHelp(customFactory(
   'instantiateFamily',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -495,9 +497,9 @@ export const createInstantiateFamily = customFactory(
       assignments: Readonly<Record<string, number>>
     ) => engine.instantiateFamily(family, assignments);
   }
-);
+), instantiateFamilyDoc);
 
-export const createMaterializeSolutions = customFactory(
+export const createMaterializeSolutions = /* @__PURE__ */ withHelp(customFactory(
   'materializeSolutions',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -509,9 +511,9 @@ export const createMaterializeSolutions = customFactory(
       options?: SolveOptions
     ) => engine.materializeSolutions(result, interval, scope, options);
   }
-);
+), materializeSolutionsDoc);
 
-export const createVerifyParametricFamily = customFactory(
+export const createVerifyParametricFamily = /* @__PURE__ */ withHelp(customFactory(
   'verifyParametricFamily',
   ['ConstantNode', 'SymbolNode', 'symbolicKernel'],
   (rawDependencies) => {
@@ -523,4 +525,4 @@ export const createVerifyParametricFamily = customFactory(
       integers?: readonly number[]
     ) => engine.verifyFamilySamples(equation, target, family, integers);
   }
-);
+), verifyParametricFamilyDoc);

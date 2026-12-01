@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {integrateDoc} from '../help/catalog.js';
 import {isConstantNode, isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit} from '../algebra/exact-field.js';
@@ -462,5 +464,5 @@ export function integrateWith(host: IntegrationHost) {
   };
 }
 
-export const createIntegrate = customFactory('integrate', ['symbolic'],
-  (deps) => integrateWith((deps as {symbolic: IntegrationHost}).symbolic));
+export const createIntegrate = /* @__PURE__ */ withHelp(customFactory('integrate', ['symbolic'],
+  (deps) => integrateWith((deps as {symbolic: IntegrationHost}).symbolic)), integrateDoc);

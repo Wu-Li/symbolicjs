@@ -33,6 +33,7 @@ export interface EqualityNodeJSON {
 }
 
 export interface symbolicjsInstance extends MathJsInstance {
+  help(search: string | Function): import('mathjs').Help;
   EqualityNode: EqualityNodeConstructor;
   parseEquation(expression: string): EqualityNode;
   /** Simplifies under assumptions (real domain); see `docs/api.md`, *refine*. */

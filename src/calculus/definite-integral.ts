@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {definiteIntegralDoc} from '../help/catalog.js';
 import {isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {MatrixLimit} from '../algebra/exact-field.js';
@@ -270,5 +272,5 @@ export function definiteIntegralWith(host: IntegrationHost) {
   };
 }
 
-export const createDefiniteIntegral = customFactory('definiteIntegral', ['symbolic'],
-  (deps) => definiteIntegralWith((deps as {symbolic: IntegrationHost}).symbolic));
+export const createDefiniteIntegral = /* @__PURE__ */ withHelp(customFactory('definiteIntegral', ['symbolic'],
+  (deps) => definiteIntegralWith((deps as {symbolic: IntegrationHost}).symbolic)), definiteIntegralDoc);

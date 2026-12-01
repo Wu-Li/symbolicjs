@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {solveSystemDoc} from '../help/catalog.js';
 import {isArrayNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit, polyKey} from '../algebra/exact-field.js';
@@ -260,7 +262,7 @@ function run(
   }
 }
 
-export const createSolveSystem = customFactory('solveSystem', ['symbolic', 'parseEquation', 'ArrayNode'], (dependencies) =>
+export const createSolveSystem = /* @__PURE__ */ withHelp(customFactory('solveSystem', ['symbolic', 'parseEquation', 'ArrayNode'], (dependencies) =>
   (equations: readonly (EqualityNode | string)[], targets: readonly string[], options: SystemOptions = {}): SystemResult => {
     const {branches = 64, candidates = 64, ...matrix} = options.limits ?? {};
     if (![branches, candidates].every((value) => Number.isSafeInteger(value) && value >= 0)) {
@@ -277,4 +279,4 @@ export const createSolveSystem = customFactory('solveSystem', ['symbolic', 'pars
     const resultant = solveResultant(equations, targets, remaining, deps, search);
     if (resultant && (resultant.kind === 'finite' || resultant.kind === 'contradiction' || resultant.kind === 'limit')) return resultant;
     return triangular ?? resultant ?? linear;
-  });
+  }), solveSystemDoc);

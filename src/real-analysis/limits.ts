@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {limitDoc} from '../help/catalog.js';
 import {isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {ExactField, MatrixDecline, MatrixLimit} from '../algebra/exact-field.js';
@@ -524,4 +526,4 @@ export function limitWith(host: DomainOfHost) {
   };
 }
 
-export const createLimit = customFactory('limit', ['symbolic'], (deps) => limitWith((deps as {symbolic: DomainOfHost}).symbolic));
+export const createLimit = /* @__PURE__ */ withHelp(customFactory('limit', ['symbolic'], (deps) => limitWith((deps as {symbolic: DomainOfHost}).symbolic)), limitDoc);

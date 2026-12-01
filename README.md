@@ -119,7 +119,7 @@ Assignments and function assignments are rejected inside equation sides.
 compilation, equality evaluation, string output, LaTeX output, HTML output, and
 its own JSON codec.
 
-See the [API guide](docs/api.md), [upgrading to 0.7](docs/upgrading-to-0.7.md), [conformance report](docs/conformance.md),
+See the [API guide](docs/api.md), [function reference](docs/function-reference.md), [upgrading to 0.7](docs/upgrading-to-0.7.md), [conformance report](docs/conformance.md),
 [algorithm guide](docs/algorithms.md),
 [performance and limits guide](docs/performance.md),
 [testing guide](docs/testing.md), and [security guidance](docs/security.md) for

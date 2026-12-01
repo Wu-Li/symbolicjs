@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {equationSymbolsDoc} from './help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {discoverFreeSymbols} from './core/free-symbols.js';
 import {customFactory} from './custom-factory.js';
@@ -37,7 +39,7 @@ function configuredEquationSymbols(
   ].sort());
 }
 
-export const createEquationSymbols = customFactory(
+export const createEquationSymbols = /* @__PURE__ */ withHelp(customFactory(
   'equationSymbols',
   ['mathWithTransform'],
   (dependencies) => {
@@ -47,4 +49,4 @@ export const createEquationSymbols = customFactory(
       mathNamespace
     );
   }
-);
+), equationSymbolsDoc);

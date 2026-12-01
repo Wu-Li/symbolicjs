@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {singularitiesDoc} from '../help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {MatrixLimit} from '../algebra/exact-field.js';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
@@ -171,5 +173,5 @@ export function singularitiesWith(host: DomainOfHost) {
   };
 }
 
-export const createSingularities = customFactory('singularities', ['symbolic'],
-  (deps) => singularitiesWith((deps as {symbolic: DomainOfHost}).symbolic));
+export const createSingularities = /* @__PURE__ */ withHelp(customFactory('singularities', ['symbolic'],
+  (deps) => singularitiesWith((deps as {symbolic: DomainOfHost}).symbolic)), singularitiesDoc);

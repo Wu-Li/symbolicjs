@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {compoundTrigonometricSolveDoc} from './help/catalog.js';
 import {createCompoundTrigRewriteRules} from './core/rule-packs.js';
 import {strategy} from './core/rewrite.js';
 import type {RewriteStrategy} from './core/rewrite.js';
@@ -532,7 +534,7 @@ export class CompoundTrigonometricEngine {
   }
 }
 
-export const createCompoundTrigonometricSolve = customFactory(
+export const createCompoundTrigonometricSolve = /* @__PURE__ */ withHelp(customFactory(
   'compoundTrigonometricSolve',
   [
     'ConstantNode',
@@ -560,4 +562,4 @@ export const createCompoundTrigonometricSolve = customFactory(
       (rawDependencies as unknown as {symbolicKernel: SymbolicKernel}).symbolicKernel
     );
   }
-);
+), compoundTrigonometricSolveDoc);

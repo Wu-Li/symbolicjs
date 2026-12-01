@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {monotonicityDoc, convexityDoc} from '../help/catalog.js';
 import type {MathNode} from 'mathjs';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {customFactory} from '../custom-factory.js';
@@ -137,9 +139,9 @@ function run(
   }
 }
 
-export const createMonotonicity = customFactory('monotonicity', ['symbolic'], (dependencies) =>
+export const createMonotonicity = /* @__PURE__ */ withHelp(customFactory('monotonicity', ['symbolic'], (dependencies) =>
   (input: MathNode | string, target: string, options: AnalysisOptions = {}): MonotonicityResult =>
-    run(input, target, options, (dependencies as {symbolic: AnalysisHost}).symbolic, 'monotonicity'));
-export const createConvexity = customFactory('convexity', ['symbolic'], (dependencies) =>
+    run(input, target, options, (dependencies as {symbolic: AnalysisHost}).symbolic, 'monotonicity')), monotonicityDoc);
+export const createConvexity = /* @__PURE__ */ withHelp(customFactory('convexity', ['symbolic'], (dependencies) =>
   (input: MathNode | string, target: string, options: AnalysisOptions = {}): ConvexityResult =>
-    run(input, target, options, (dependencies as {symbolic: AnalysisHost}).symbolic, 'convexity'));
+    run(input, target, options, (dependencies as {symbolic: AnalysisHost}).symbolic, 'convexity')), convexityDoc);

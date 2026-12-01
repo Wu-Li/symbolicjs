@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {trigonometricSolveDoc} from './help/catalog.js';
 import {
   isConstantNode,
   isFunctionNode,
@@ -699,7 +701,7 @@ export class TrigonometricEngine {
   }
 }
 
-export const createTrigonometricSolve = customFactory(
+export const createTrigonometricSolve = /* @__PURE__ */ withHelp(customFactory(
   'trigonometricSolve',
   [
     'ConstantNode',
@@ -725,4 +727,4 @@ export const createTrigonometricSolve = customFactory(
       (rawDependencies as unknown as {symbolicKernel: SymbolicKernel}).symbolicKernel
     );
   }
-);
+), trigonometricSolveDoc);

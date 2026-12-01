@@ -1,3 +1,5 @@
+import {withHelp} from './help/documentation.js';
+import {solveEquationDoc} from './help/catalog.js';
 import {defaultSolverStrategies, dispatch} from './solve/strategies.js';
 import type {DefaultStrategyDependencies, SolverStrategy} from './solve/strategies.js';
 import {canonicalOptions, presentResult} from './solve/conditions.js';
@@ -209,7 +211,7 @@ export function solveEquation(
     : dispatched);
 }
 
-export const createSolveEquation = customFactory(
+export const createSolveEquation = /* @__PURE__ */ withHelp(customFactory(
   'solveEquation',
   [
     'equationSymbols',
@@ -231,4 +233,4 @@ export const createSolveEquation = customFactory(
       options?: SolveOptions
     ) => solveEquation(dependencies, equation, target, options);
   }
-);
+), solveEquationDoc);

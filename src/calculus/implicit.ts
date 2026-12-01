@@ -1,3 +1,5 @@
+import {withHelp} from '../help/documentation.js';
+import {implicitDerivativeDoc} from '../help/catalog.js';
 // E3.2: `implicitDerivative(equation, dependent, independent, options?)` (symbolicjs/calculus).
 // See docs/roadmap/epic-3-differentiation.md (E3.2). With F = lhs - rhs, the value is -F_x / F_y at points with
 // F = 0, F continuously differentiable near the point and F_y != 0 (implicit function theorem). Every condition
@@ -82,8 +84,8 @@ function run(equation: unknown, dependent: unknown, independent: unknown, option
 }
 
 /** `math.implicitDerivative(equation, dependent, independent, options?)`. */
-export const createImplicitDerivative = customFactory('implicitDerivative', ['symbolic'], (dependencies) => {
+export const createImplicitDerivative = /* @__PURE__ */ withHelp(customFactory('implicitDerivative', ['symbolic'], (dependencies) => {
   const host = (dependencies as {symbolic: DifferentiateHost}).symbolic;
   return (equation: unknown, dependent: string, independent: string, options: DifferentiateOptions = {}): DifferentiateResult =>
     run(equation, dependent, independent, options, host);
-});
+}), implicitDerivativeDoc);
