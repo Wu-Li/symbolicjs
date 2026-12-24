@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.14.2 - 2026-12-24
+
 - Sums and products of many terms are built and canonicalized once instead of
   prefix by prefix, so large expansions such as `(x+1)^64` take about 1.5
   seconds instead of twenty. The walk adds 4.0 KB to every bundle that installs
