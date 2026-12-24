@@ -112,6 +112,15 @@ explicitly, with the reason. Re-baselines so far:
   `base + polynomial` to 218.9 KB, `base + compound-trigonometric` to 238.7 KB and
   `all` to 254.4 KB. Budgets moved to 221 KB, 241 KB and 257 KB (measurement plus
   about 1%, the same small margin as E2.2b); other groups are unchanged.
+- Building and canonicalizing a long sum or product once grew every bundle that
+  installs `core` by 4.0 KB (`core` 142.2 → 146.2 KB, `all` 539.6 → 543.6 KB).
+  Seven budgets grew by 4 KB, keeping their previous headroom rather than the
+  "about 12%" above. Measured before → after, and budget old → new:
+  `inequalities` 251.0 → 255.0 KB (252 → 256), `systems` 258.6 → 262.6 (260 → 264),
+  `algebra` 191.3 → 195.3 (192 → 196), `calculus` 164.0 → 168.0 (165 → 169),
+  `base + polynomial` 246.8 → 250.9 (248 → 252),
+  `base + compound-trigonometric` 267.5 → 271.6 (269 → 273),
+  `all` 539.6 → 543.6 (540 → 544).
 
 ## When the suites run
 

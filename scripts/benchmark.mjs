@@ -71,4 +71,12 @@ measure('bounded-numeric-search', 10, 5_000, () => {
   assert.equal(result.solutions.length, 3);
 });
 
+// A long sum is built and normalized once (Wu-Li/spoke#1258). Term by term,
+// (x+1)^64 took about 20 s.
+for (const [power, maximumMilliseconds] of [[16, 2_000], [32, 2_000], [64, 5_000]]) {
+  measure(`expand-power-${power}`, 1, maximumMilliseconds, () => {
+    assert.equal(math.expand(`(x+1)^${power}`).kind, 'expression');
+  });
+}
+
 console.log(JSON.stringify({benchmarks: measurements}));

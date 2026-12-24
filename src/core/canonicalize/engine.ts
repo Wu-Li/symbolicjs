@@ -69,6 +69,23 @@ const FOLDABLE_FUNCTION_SEMANTICS = new Set([
   'square-root'
 ]);
 
+type ChainFunction = 'add' | 'multiply';
+
+/** The level of a chain below the current one: the operands of its tree. */
+interface ChainLevel {
+  list: MathNode[];
+  /** Nothing is left for a next level to do to these operands. */
+  settled: boolean;
+  /** Exact constants in the list: two or more are folded again at each level. */
+  constants: number;
+  /** Set when a level was refused: the tree is then only extended, as written. */
+  closed: MathNode | null;
+  /** Requirements of the operands no rewriting level has recorded yet. */
+  readonly pending: SymbolicPredicate[];
+  readonly committed: Map<string, SymbolicPredicate>;
+  readonly rules: Set<CanonicalizationRule>;
+}
+
 function freezeRequirements(
   requirements: Iterable<SymbolicPredicate>
 ): readonly SymbolicPredicate[] {
@@ -265,6 +282,9 @@ export class CanonicalizationEngine {
         return this.#normalizeEquality(node, context, options, state);
       }
       if (isOperatorNode(node)) {
+        if (this.#isChain(node, context, options)) {
+          return this.#normalizeChain(node, context, options, state);
+        }
         return this.#normalizeOperator(node, context, options, state);
       }
       if (isFunctionNode(node)) {
@@ -399,6 +419,292 @@ export class CanonicalizationEngine {
       context,
       state
     );
+  }
+
+  /** An `add` or `multiply` whose left spine holds three operands or more. */
+  #isChain(
+    node: AnyOperatorNode,
+    context: OperationContext,
+    options: NormalizedCanonicalizationOptions
+  ): boolean {
+    const fn = node.fn;
+    const left = node.args[0];
+    return options.profile !== 'structural' &&
+      (fn === 'add' || fn === 'multiply') &&
+      node.args.length === 2 &&
+      left !== undefined && isOperatorNode(left) && left.fn === fn &&
+      left.args.length === 2 &&
+      // An assumption about a partial sum or product answers for that level
+      // only, which the walk below never builds.
+      !context.assumptions.entries().some((entry) =>
+        this.#isComposed(entry.predicate.expression)
+      );
+  }
+
+  #isComposed(node: MathNode): boolean {
+    if (isParenthesisNode(node)) {
+      return this.#isComposed(node.content);
+    }
+    return isOperatorNode(node) &&
+      (node.fn === 'add' || node.fn === 'multiply' || node.fn === 'unaryMinus');
+  }
+
+  /**
+   * Normalizes a chain as visiting it level by level does, building each
+   * operand list once in place of every partial tree. Right operands and
+   * parenthesized groups stay operands, so nothing is regrouped.
+   */
+  #normalizeChain(
+    root: AnyOperatorNode,
+    context: OperationContext,
+    options: NormalizedCanonicalizationOptions,
+    state: MutableCanonicalizationState
+  ): MathNode {
+    const fn = root.fn as ChainFunction;
+    const spine: AnyOperatorNode[] = [root];
+    let below = root.args[0]!;
+    // Recorded by rewriting levels, and kept when a limit stops a higher one.
+    const committed = new Map<string, SymbolicPredicate>();
+    try {
+      while (isOperatorNode(below) && below.fn === fn && below.args.length === 2) {
+        state.visited += 1;
+        if (state.visited > options.maximumNodes) {
+          state.limit = Object.freeze({
+            kind: 'limit',
+            limit: 'canonicalNodes',
+            used: state.visited,
+            maximum: options.maximumNodes
+          });
+          return root;
+        }
+        if (state.active.has(below as object)) {
+          throw new TypeError('Cyclic MathJS node encountered during canonicalization');
+        }
+        state.active.add(below as object);
+        spine.push(below);
+        below = below.args[0]!;
+      }
+
+      const first = this.#visit(below, context, options, state);
+      const level: ChainLevel = {
+        list: this.#flatten(fn, [first]),
+        settled: false,
+        constants: 0,
+        closed: null,
+        pending: [],
+        committed,
+        rules: new Set()
+      };
+      let scalar = this.#permission([this.#predicates.scalar(first)], context);
+      level.pending.push(...scalar.requirements);
+
+      for (let index = spine.length - 1; index >= 0; index -= 1) {
+        const value = this.#visit(spine[index]!.args[1]!, context, options, state);
+        if (state.limit) {
+          return root;
+        }
+        if (level.closed === null) {
+          const next = this.#permission([this.#predicates.scalar(value)], context);
+          scalar = {
+            allowed: scalar.allowed && next.allowed,
+            requirements: next.requirements
+          };
+          level.pending.push(...next.requirements);
+          if (scalar.allowed) {
+            this.#chainLevel(fn, level, value, context, options);
+          } else {
+            // The lowest level is as written: its left operand is not rebuilt.
+            level.closed = index === spine.length - 1
+              ? first
+              : this.#chainTree(fn, level.list);
+          }
+        }
+        if (level.closed !== null) {
+          level.closed = this.#nodes.operator(
+            fn === 'add' ? '+' : '*', fn, [level.closed, value]
+          );
+        }
+        // The root leaves in #visit.
+        if (index > 0) {
+          state.active.delete(spine[index]! as object);
+        }
+      }
+
+      const result = level.closed ?? this.#chainTree(fn, level.list);
+      return this.#applyChain(root, result, level, context, state);
+    } finally {
+      for (const [key, requirement] of committed) {
+        state.requirements.set(key, requirement);
+      }
+      for (const node of spine.slice(1)) {
+        state.active.delete(node as object);
+      }
+    }
+  }
+
+  #chainTree(fn: ChainFunction, list: readonly MathNode[]): MathNode {
+    return this.#buildAssociative(
+      fn === 'add' ? '+' : '*', fn, list, fn === 'add' ? 0 : 1
+    );
+  }
+
+  /** One step per rule used, and one for the rebuild: never more than level by level. */
+  #applyChain(
+    root: MathNode,
+    result: MathNode,
+    level: ChainLevel,
+    context: OperationContext,
+    state: MutableCanonicalizationState
+  ): MathNode {
+    const before = this.#structure.key(root, {parentheses: 'preserve'}, context);
+    if (before === this.#structure.key(result, {parentheses: 'preserve'}, context)) {
+      return root;
+    }
+    const requirements = freezeRequirements(level.committed.values());
+    const rules: CanonicalizationRule[] = [...level.rules, 'rebuild-operator'];
+    for (const rule of rules) {
+      const limit = context.consume('canonicalSteps');
+      if (limit) {
+        state.limit = limit;
+        return root;
+      }
+      const step = Object.freeze({
+        rule,
+        before: this.#structure.fingerprint(root, {parentheses: 'preserve'}, context),
+        after: this.#structure.fingerprint(result, {parentheses: 'preserve'}, context),
+        requirements
+      });
+      state.trace.push(step);
+      context.trace({stage: 'canonicalize', rule, outcome: step.after});
+    }
+    return result;
+  }
+
+  /**
+   * What `#normalizeAddition` or `#normalizeMultiplication` does to the level
+   * below joined with one more operand, where every operand is a scalar.
+   */
+  #chainLevel(
+    fn: ChainFunction,
+    level: ChainLevel,
+    value: MathNode,
+    context: OperationContext,
+    options: NormalizedCanonicalizationOptions
+  ): void {
+    const isZero = (node: MathNode): boolean =>
+      this.#semantics.ask(this.#predicates.zero(node), context).truth === 'proven';
+    const commit = (rule: CanonicalizationRule): void => {
+      level.rules.add(rule);
+      for (const requirement of level.pending) {
+        level.committed.set(predicateKey(requirement), requirement);
+      }
+      level.pending.length = 0;
+    };
+    const compare = (left: MathNode, right: MathNode): number =>
+      this.#structure.compare(left, right, {parentheses: 'transparent'}, context);
+    const flattening = fn === 'add' ? 'flatten-addition' : 'flatten-multiplication';
+    const sorting = fn === 'add' ? 'sort-addition' : 'sort-multiplication';
+
+    // Fast path: a settled list takes one operand that changes nothing else.
+    if (
+      level.settled && level.constants < 2 && !isConstantNode(value) &&
+      !(isOperatorNode(value) && (value.fn === fn || value.fn === 'unaryMinus')) &&
+      !isZero(value) && (fn === 'add' || !this.#constantEquals(value, 1))
+    ) {
+      let low = 0;
+      let high = level.list.length;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (compare(level.list[middle]!, value) <= 0) {
+          low = middle + 1;
+        } else {
+          high = middle;
+        }
+      }
+      const atEnd = low === level.list.length;
+      level.list.splice(low, 0, value);
+      if (!atEnd) {
+        commit(sorting);
+      }
+      return;
+    }
+
+    level.settled = false;
+    const joined = [...level.list, value];
+    let terms = this.#flatten(fn, joined);
+    if (
+      terms.length !== joined.length ||
+      terms.some((term, index) => term !== joined[index])
+    ) {
+      commit(flattening);
+    }
+    const kept = fn === 'add'
+      ? terms.filter((term) => !isZero(term))
+      : terms.filter((term) => !this.#constantEquals(term, 1));
+    if (kept.length !== terms.length) {
+      terms = kept;
+      commit(fn === 'add' ? 'remove-additive-zero' : 'remove-multiplicative-one');
+    }
+
+    const finish = (list: MathNode[]): void => {
+      level.list = list.length > 0 ? list : [this.#chainTree(fn, list)];
+      level.constants = level.list.filter((term) =>
+        isConstantNode(term) && this.#isExactValue(term.value)
+      ).length;
+      level.settled = level.list.length >= 2 && level.list.every((term) =>
+        !(isOperatorNode(term) && term.fn === fn) &&
+        !isZero(term) &&
+        (fn === 'add' || !(
+          this.#constantEquals(term, 1) ||
+          (isOperatorNode(term) && term.fn === 'unaryMinus')
+        ))
+      );
+    };
+
+    if (terms.length <= 1) {
+      finish(terms);
+      return;
+    }
+    if (fn === 'multiply') {
+      const signed = this.#extractNegatedFactors(terms);
+      if (signed) {
+        terms = signed;
+        commit('fold-multiplicative-constants');
+      }
+    }
+    const folded = this.#foldConstants(fn, terms);
+    if (folded) {
+      terms = folded;
+      commit(fn === 'add' ? 'fold-additive-constants' : 'fold-multiplicative-constants');
+    }
+    if (fn === 'multiply') {
+      const zero = terms.find(isZero);
+      if (zero) {
+        const others = terms.filter((factor) => factor !== zero);
+        const defined = this.#definedPermission(others, context);
+        if (defined.allowed) {
+          commit('apply-zero-annihilator');
+          for (const requirement of defined.requirements) {
+            level.committed.set(predicateKey(requirement), requirement);
+          }
+          finish([this.#nodes.constant(0)]);
+          return;
+        }
+      }
+    }
+    const sorted = [...terms].sort(compare);
+    if (sorted.some((term, index) => term !== terms[index])) {
+      terms = sorted;
+      commit(sorting);
+    }
+    if (
+      fn === 'multiply' && terms.length === 2 &&
+      this.#constantEquals(terms[0]!, -1) && options.profile === 'presentation'
+    ) {
+      terms = [this.#nodes.operator('-', 'unaryMinus', [terms[1]!])];
+      commit('fold-unary-minus');
+    }
+    finish(terms);
   }
 
   #normalizeNegation(
