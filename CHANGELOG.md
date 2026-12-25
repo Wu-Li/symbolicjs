@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-25
+
 - `differentiate`, `domainOf`, `solveInequality` and the implicit and vector
   calculus operations accept the algebra limits in `limits`.
 - On a `predictable` instance an odd root of a negative number is real in every
