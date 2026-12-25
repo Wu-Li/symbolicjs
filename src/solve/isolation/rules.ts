@@ -51,7 +51,10 @@ export function isolationParts(node: MathNode): {expression: MathNode; other: Ma
 function numericValue(node: MathNode): number | null {
   if (nodeSymbols(node).length > 0) return null;
   const exact = exactRationalValue(node);
-  if (exact !== null) return Number(exact.numerator) / Number(exact.denominator);
+  // A part beyond binary64 would read a tiny number as zero: evaluate the node instead.
+  if (exact !== null && Number.isFinite(Number(exact.numerator)) && Number.isFinite(Number(exact.denominator))) {
+    return Number(exact.numerator) / Number(exact.denominator);
+  }
   try {
     const value: unknown = node.compile().evaluate();
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -142,7 +145,8 @@ export function createIsolationRules(
     }
     if (Number.isNaN(value)) return true;
     const raised = Math.abs(value) ** Number(exponent);
-    return Number.isFinite(raised) && (raised !== 0 || value === 0);
+    // A subnormal has lost its digits, and its reciprocal can overflow.
+    return Number.isFinite(raised) && (value === 0 || raised >= 2 ** -1022);
   };
   const rootIndex = (context: RewriteBuildContext) => {
     const value = exactRationalValue(capture(context, 'n'));

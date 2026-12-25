@@ -175,3 +175,5 @@ Second pass of the code review: revise, one change (an exponent the views round,
 - `maximumNodes`, `maximumDepth`, `maximumMonomials` and `maximumRebuildNodes` must be positive. The public `..._LIMIT_DEFAULTS` hold no algebra key.
 - Where `identicallyZero` meets a limit, an `unsupported` becomes an expression with a condition that can never hold.
 - Built: ticket `dc04d28b` gives, with those keys, `differentiate` 105, 50 and 39 ms and `domainOf` 207 (first call, cold), 157 and 131 ms, `limit`. The `systems` budget grew to 268,000 (267,077 bytes) and `calculus` to 170,000 (169,566).
+- The `domainOf` line of 200 ms is met warm (157 and 131 ms) and missed on the first call (207 ms).
+- E3 code review: a rational whose numerator or denominator leaves binary64 is no longer folded, and the odd-root rules need a normal double. The fold is shared, so a default instance's `x^(1/101) =:= 1.2345` also answers `finite` now: a named exception to R8.

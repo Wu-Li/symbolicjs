@@ -45,6 +45,18 @@ describe('equations with a real odd root', () => {
     expect(value / (sign * Math.abs(Number(o)) ** (125 / 63))).toBeCloseTo(1, 9);
   });
 
+  it.each([['nthRoot(x, 101) =:= 1.2345', 1.2345 ** 101], ['nthRoot(x, 101) =:= 0.0123', 0.0123 ** 101],
+    ['x^(2/101) =:= 1.52399025', 1.2345 ** 101]])('keeps the root of %s', (equation, root) => {
+    const result = math.solveEquation(equation, 'x');
+    expect(result.kind).toBe('finite');
+    const values = result.solutions.map((entry: any) => at(entry.value));
+    for (const value of values) expect(Math.abs(value) / root).toBeCloseTo(1, 9);
+  });
+
+  it.each(['nthRoot(x, 101) =:= 0.00063', 'x^(-1/101) =:= 0.0008'])('leaves %s unsupported', (equation) => {
+    expect(math.solveEquation(equation, 'x').kind).toBe('unsupported');
+  });
+
   it('does not reject a root whose cube overflows', () => {
     for (const config of [{}, {predictable: true}]) {
       expect(instance(config).solveEquation('nthRoot(x, 3) =:= -1e110', 'x').kind).not.toBe('contradiction');
