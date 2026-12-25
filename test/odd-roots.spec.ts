@@ -38,6 +38,19 @@ describe('equations with a real odd root', () => {
     expect(result.solutions.map((entry: any) => at(entry.value)).sort((a: number, b: number) => a - b)).toEqual(expected);
   });
 
+  it.each([['300', 1], ['-300', -1], ['0.001', 1]])('solves x^0.504 =:= %s without leaving binary64', (o, sign) => {
+    const result = math.solveEquation(`x^0.504 =:= ${o}`, 'x');
+    expect(result.kind).toBe('finite');
+    const [value] = result.solutions.map((entry: any) => at(entry.value));
+    expect(value / (sign * Math.abs(Number(o)) ** (125 / 63))).toBeCloseTo(1, 9);
+  });
+
+  it('does not reject a root whose cube overflows', () => {
+    for (const config of [{}, {predictable: true}]) {
+      expect(instance(config).solveEquation('nthRoot(x, 3) =:= -1e110', 'x').kind).not.toBe('contradiction');
+    }
+  });
+
   it('evaluates a power of a negative number', () => {
     const [solution] = math.solveEquation('y =:= (-8)^(2/3)', 'y').solutions;
     expect(at(solution.value)).toBeCloseTo(4, 12);
@@ -137,6 +150,12 @@ describe('operations over a real odd root', () => {
     for (const x of [-8, 8]) expect(at(even.value, {x})).toBeCloseTo(2, 12);
   });
 
+  it('does not compose two roots into an exponent pow cannot read', () => {
+    const result = math.refine('(x^(1/3001))^(1/5003)');
+    expect(result.value === undefined || result.conditions.length > 0 ||
+      Number.isFinite(at(result.value, {x: -8}))).toBe(true);
+  });
+
   it.each(['singularities', 'criticalPoints'] as const)('%s of x^(1/3) puts no sign on x', (operation) => {
     const result = math[operation]('x^(1/3)', 'x');
     expect(JSON.stringify(result.conditions ?? [])).not.toMatch(/"(positive|nonnegative)"/);
@@ -158,6 +177,10 @@ describe('inputs without a real odd root', () => {
   it.each(['default', 'predictable'])('are unchanged on a %s instance', {timeout: 240_000}, (name) => {
     const actual = evenPowerResults(instance(name === 'default' ? {} : {predictable: true}));
     expect(actual).toEqual(fixture[name]);
+  });
+
+  it('solves x^sqrt(4) on a default instance as before', () => {
+    expect(instance({}).solveEquation('x^sqrt(4) =:= 9', 'x').kind).toBe('finite');
   });
 
   it('a default instance keeps refusing a negative base', () => {

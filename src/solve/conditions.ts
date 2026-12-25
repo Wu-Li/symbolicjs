@@ -97,7 +97,8 @@ export function excludedZeroCase(kernel: ConditionKernel, expression: MathNode):
 export function isGenericCondition(
   condition: Condition,
   kernel: ConditionKernel,
-  parameters: readonly string[] = []
+  parameters: readonly string[] = [],
+  algebraLimits?: object
 ): boolean {
   if (condition.kind !== 'zero' && condition.kind !== 'nonzero') {
     return false;
@@ -111,7 +112,8 @@ export function isGenericCondition(
     rational = kernel.symbolic.algebra.rational(condition.expression, {
       generators: symbols,
       domain: 'real',
-      mode: 'conditional'
+      mode: 'conditional',
+      ...(algebraLimits ? {algebraLimits} : {})
     });
   } catch {
     return false;

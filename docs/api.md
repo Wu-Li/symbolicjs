@@ -687,6 +687,16 @@ for comparisons, 5,000,000 for construction and revival). A comparison the budge
 `EndpointBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
 stay undecided. `complement`, `isEmpty`, `toString` and `toJSON` never compare endpoints.
 
+### Algebra limits for derivatives and domains
+
+`limits` of `differentiate`, the implicit and vector calculus operations,
+`domainOf` and `solveInequality` also take the algebra limits
+(`maximumMonomials`, `maximumRebuildNodes` and the others). They bound the
+views built for a condition or an obligation. A condition that was not decided
+within them is listed under `conditions`; an obligation gives `limit`.
+`domainOf` reads a polynomial in its variable alone, so with parameters
+`maximumMonomials` does not bound it: give `maximumRebuildNodes` too.
+
 ### Real odd roots
 
 On an instance whose `pow` returns the real root of a negative number, such as

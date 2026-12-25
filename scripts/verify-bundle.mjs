@@ -89,7 +89,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, systemsDependencies);`,
     excludes: [...allSolvers, ...CALCULUS_MODULES, ...ANALYSIS_MODULES, 'inequalities/solve-inequality.js'],
-    budget: 267_000
+    budget: 268_000
   },
   {
     name: 'algebra',
@@ -107,7 +107,7 @@ const CASES = [
       export default (math) => importDependencies(math, calculusDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...ANALYSIS_MODULES],
     excludedHelp: [POLYNOMIAL_HELP],
-    budget: 169_000
+    budget: 170_000
   },
   {
     name: 'solver base',

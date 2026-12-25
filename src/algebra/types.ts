@@ -46,6 +46,23 @@ export interface AlgebraLimits {
   readonly maximumRebuildNodes: number;
 }
 
+const ALGEBRA_LIMIT_MINIMA: Readonly<Record<keyof AlgebraLimits, 0 | 1>> = {
+  maximumNodes: 1, maximumDepth: 1, maximumDegree: 0, maximumMonomials: 1, maximumConvolutions: 0, maximumRebuildNodes: 1
+};
+
+export const isAlgebraLimitKey = (name: string): boolean => Object.hasOwn(ALGEBRA_LIMIT_MINIMA, name);
+
+/** The algebra limits among an operation's `limits`, checked; `undefined` when it names none. */
+export function algebraLimitsOf(limits: object | undefined): Partial<AlgebraLimits> | undefined {
+  const given = Object.entries(limits ?? {}).filter(([name]) => isAlgebraLimitKey(name));
+  for (const [name, value] of given) {
+    if (!Number.isSafeInteger(value) || (value as number) < ALGEBRA_LIMIT_MINIMA[name as keyof AlgebraLimits]) {
+      throw new RangeError(`Limit "${name}" must be a ${ALGEBRA_LIMIT_MINIMA[name as keyof AlgebraLimits] ? 'positive' : 'nonnegative'} safe integer`);
+    }
+  }
+  return given.length > 0 ? Object.fromEntries(given) as Partial<AlgebraLimits> : undefined;
+}
+
 export interface AlgebraOptions extends OperationContextOptions {
   readonly algebraLimits?: Partial<AlgebraLimits>;
 }

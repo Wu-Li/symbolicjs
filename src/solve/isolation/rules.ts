@@ -132,6 +132,18 @@ export function createIsolationRules(
   /** The instance takes the real cube root of a negative number. */
   const realOddRoots = (context: RewriteBuildContext) => exponentKind(op(context, '/', 'divide',
     [context.nodes.constant(1), context.nodes.constant(3)]), context.nodes).kind === 'odd-root';
+  /** A closed right side whose power leaves binary64 would be rejected as no solution. */
+  const representable = (context: RewriteBuildContext, exponent: bigint) => {
+    let value: number;
+    try {
+      value = Number(capture(context, 'o').compile().evaluate());
+    } catch {
+      return true; // symbolic
+    }
+    if (Number.isNaN(value)) return true;
+    const raised = Math.abs(value) ** Number(exponent);
+    return Number.isFinite(raised) && (raised !== 0 || value === 0);
+  };
   const rootIndex = (context: RewriteBuildContext) => {
     const value = exactRationalValue(capture(context, 'n'));
     return value !== null && value.denominator === 1n && value.numerator > 0n ? value.numerator : null;
@@ -226,16 +238,22 @@ export function createIsolationRules(
     }),
     rewriteRule({
       // t -> t^q is one to one on the reals for an odd q, so this is an equivalence.
+      // For |p| > 1 the root stays on the left: o^q would overflow for a large q.
       id: 'isolate.odd-root-power',
-      description: 'f ^ (p/q) = o  =>  f ^ p = o ^ q  (q odd)',
+      description: 'f ^ (1/q) = o  =>  f = o ^ q;  f ^ (p/q) = o  =>  nthRoot(f, q) ^ p = o  (q odd)',
       pattern: state(pattern.operator('^', [dependent('f'), free('n')])),
-      condition: (context) => oddRoot(context) !== null,
+      condition: (context) => {
+        const root = oddRoot(context);
+        return root !== null && (root.p !== 1n && root.p !== -1n || representable(context, root.q));
+      },
       replace: (context) => {
         const {p, q} = oddRoot(context)!;
+        if (p !== 1n && p !== -1n) {
+          const inner = context.nodes.call('nthRoot', [capture(context, 'f'), context.nodes.constant(Number(q))]);
+          return next(context, power(context, inner, p), capture(context, 'o'));
+        }
         const value = power(context, capture(context, 'o'), q);
-        if (p === 1n) return next(context, capture(context, 'f'), value);
-        if (p === -1n) return next(context, capture(context, 'f'), op(context, '/', 'divide', [one(context), value]));
-        return next(context, power(context, capture(context, 'f'), p), value);
+        return next(context, capture(context, 'f'), p === 1n ? value : op(context, '/', 'divide', [one(context), value]));
       },
       requirements: ((context) => oddRoot(context)!.p < 0n ? [predicates.nonzero(capture(context, 'o'))] : [])
     }),
@@ -243,7 +261,10 @@ export function createIsolationRules(
       id: 'isolate.nth-root',
       description: 'nthRoot(f, n) = o  =>  f = o ^ n  (o >= 0 for even n)',
       pattern: state(pattern.function('nthRoot', [dependent('f'), free('n')])),
-      condition: (context) => rootIndex(context) !== null,
+      condition: (context) => {
+        const index = rootIndex(context);
+        return index !== null && representable(context, index);
+      },
       replace: (context) => next(context, capture(context, 'f'), power(context, capture(context, 'o'), rootIndex(context)!)),
       requirements: ((context) => rootIndex(context)! % 2n === 0n ? [predicates.nonnegative(capture(context, 'o'))] : [])
     }),
@@ -251,6 +272,7 @@ export function createIsolationRules(
       id: 'isolate.cube-root',
       description: 'cbrt(f) = o  =>  f = o ^ 3',
       pattern: state(pattern.function('cbrt', [dependent('f')])),
+      condition: (context) => representable(context, 3n),
       replace: (context) => next(context, capture(context, 'f'), power(context, capture(context, 'o'), 3n))
     }),
     rewriteRule({

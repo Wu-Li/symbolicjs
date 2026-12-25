@@ -131,7 +131,30 @@ These override the text and the table above.
 
 ## E3: algebra limits for `differentiate` and the inequality domain
 
-Measured first. Built only if `differentiate("1/(x+y+z+a+b+c)^100", "x")`, or the same quotient in `solveInequality` or `domainOf`, takes more than 200 ms.
+### Measured (ticket `86317c88`, `predictable` instance, `q = 1/(x+y+z+a+b+c)^100`, three runs)
+
+| Call | `351126a` | `6a2e4fb` |
+| --- | --- | --- |
+| `differentiate(q, "x")` | 17.2 to 19.7 s | 17.0 to 20.0 s |
+| `domainOf(q, "x")` | over 120 s | over 120 s |
+| `solveInequality(q > 0, "x")` | 4 ms, `unsupported` | 4 ms, `unsupported` |
+
+Above 200 ms, so E3 is built. E2 changed neither.
+
+### Cause (read)
+
+The time is in algebra views that take no limits and only serve conditions or obligations: `isGenericCondition` (`solve/conditions.ts`) and `identicallyZero` (`calculus/differentiate.ts`) call `algebra.rational` on `(x+...)^100`, and `reduce` (`inequalities/domain.ts`) calls `algebra.polynomial` on each obligation.
+
+### Change
+
+- `limits` of `differentiate`, the operations that share `createContext` (implicit and vector calculus), `domainOf` and `solveInequality` also accept the keys of `AlgebraLimits`, checked as nonnegative safe integers. The other keys and their checks are as they are.
+- The given keys, and only those, go as `algebraLimits` to every algebra view those operations build for a condition or an obligation: `identicallyZero`, `isGenericCondition` (`projectResult`, `domain.ts`, `solve-inequality.ts`, `monotone.ts`) and `reduce`.
+- A view that meets a limit decides nothing: `identicallyZero` and `isGenericCondition` answer false, so the condition is listed under `conditions` and not under `assumed`, which claims less; `reduce` gives `{kind: 'limit'}` as it does today for a view limit. No value changes.
+- Without the keys every call does what it does today. No default changes (R8). The other callers of `isGenericCondition` (refine, the solver) are not touched.
+
+### Acceptance
+
+`test/algebra-limit-keys.spec.ts`: with `{maximumMonomials: 33}`, `differentiate(q, "x")` gives the expression it gives without (compared for the exponent 3, where both are quick) and the condition under `conditions`; `domainOf(q, "x")` is `limit`; `gradient` accepts the key; `solveInequality` accepts it; a negative or fractional value and an unknown key are `RangeError`. Timing by ticket: `differentiate` and `domainOf` of `q` with that key under 200 ms; if a view outside this list still runs long, it is added here.
 
 ## Delivery
 
@@ -144,3 +167,11 @@ Each part is its own commit, each through the full `npm run check` gate. The rel
 Code review of c73077b (same reviewer): revise. A throw on a Fraction instance, and false refusals from BigNumber rounding and from constants outside the exact bound. Fixed: the atom check is caught, BigNumber constants other than safe integers skip the screen, constant subexpressions must be exact as a whole, and a bound on coefficient size skips it above 4,000 bits. Recommendation taken: the walk is linear.
 The review's fixes add 0.7 KB. `analysis` (427,998) and `all` (547,079) no longer fit comfortably, so those two budgets become 429,000 and 548,000.
 Second pass of the code review: revise, one change (an exponent the views round, `7+1e-20`). Adopted as written: only a literal integer exponent is judged. The reviewer asked for no third pass if the full gate passes.
+
+### Amendments from the E3 review (2026-12-25, library Architect: revise; all adopted)
+
+- `domainOf` has one generator, so `maximumMonomials` alone does not bound it when the other symbols are parameters. Its acceptance and timing use `{maximumMonomials: 33, maximumRebuildNodes: 200}`, measured; `docs/api.md` says so.
+- Only `domainOf` and `solveInequality` accept the keys among the users of the domain validator, which still returns the work number. `criticalPoints`, `monotonicity` and `convexity` pass them on to `createContext` and so accept them too.
+- `maximumNodes`, `maximumDepth`, `maximumMonomials` and `maximumRebuildNodes` must be positive. The public `..._LIMIT_DEFAULTS` hold no algebra key.
+- Where `identicallyZero` meets a limit, an `unsupported` becomes an expression with a condition that can never hold.
+- Built: ticket `dc04d28b` gives, with those keys, `differentiate` 105, 50 and 39 ms and `domainOf` 207 (first call, cold), 157 and 131 ms, `limit`. The `systems` budget grew to 268,000 (267,077 bytes) and `calculus` to 170,000 (169,566).

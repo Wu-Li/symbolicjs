@@ -212,9 +212,12 @@ export const REFINE_RULES: readonly Rule[] = Object.freeze([
       const kinds = [inner[1], outer[1]].map((exponent) => exponentKind(exponent, host.nodes).kind);
       if (kinds.includes('ambiguous')) return null;
       // Integers and real odd roots compose for every base.
+      // The product must still be read as a root: pow knows denominators only up to 1e7.
       const composes = integer(outer[1]) !== null ||
         kinds.includes('odd-root') && [inner[1], outer[1]].every((exponent, index) =>
-          kinds[index] === 'odd-root' || integer(exponent) !== null);
+          kinds[index] === 'odd-root' || integer(exponent) !== null) &&
+        (integer(multiplied(inner[1], outer[1], host)) !== null ||
+          exponentKind(multiplied(inner[1], outer[1], host), host.nodes).kind === 'odd-root');
       return composes
         ? {value, side: [], conditional: true}
         : {value, side: [host.predicates.positive(inner[0])], conditional: false};

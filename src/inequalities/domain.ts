@@ -1,4 +1,6 @@
 import {withHelp} from '../help/documentation.js';
+import {algebraLimitsOf, isAlgebraLimitKey} from '../algebra/types.js';
+import type {AlgebraLimits} from '../algebra/types.js';
 import {domainOfDoc} from '../help/catalog.js';
 // E4.2: `domainOf(expression, variable, options?)`: the exact set of real x at which the expression has a defined real finite value
 // (the mathematical value under MathJS principal branches,
@@ -36,7 +38,8 @@ export interface DomainOfOptions {
   readonly conditions?: ConditionsMode;
   readonly domain?: 'real' | 'complex';
   readonly diagnostics?: boolean;
-  readonly limits?: DomainOfLimits;
+  /** `domainOf` and `solveInequality` also take the algebra limits, for the views of their obligations. */
+  readonly limits?: DomainOfLimits & Partial<AlgebraLimits>;
   /** Intersects the result. */
   readonly interval?: RealSet;
 }
@@ -66,12 +69,14 @@ const OPERATOR_ARITY: Readonly<Record<string, readonly [number, number]>> = Obje
   add: [1, Infinity], multiply: [1, Infinity], subtract: [2, 2], divide: [2, 2], pow: [2, 2], unaryMinus: [1, 1], unaryPlus: [1, 1]
 });
 
-function validate(options: DomainOfOptions): number {
+function validate(options: DomainOfOptions, takesAlgebraLimits = false): number {
   if (options.conditions !== undefined && options.conditions !== 'generic' && options.conditions !== 'all') throw new TypeError('conditions must be "generic" or "all"');
   if (options.domain !== undefined && options.domain !== 'real' && options.domain !== 'complex') throw new TypeError('domain must be "real" or "complex"');
   if (options.interval !== undefined && !(options.interval instanceof RealSet)) throw new TypeError('interval must be a RealSet');
   const limits = {...DOMAIN_OF_LIMIT_DEFAULTS, ...(options.limits ?? {})};
+  if (takesAlgebraLimits) algebraLimitsOf(limits);
   for (const [name, value] of Object.entries(limits)) {
+    if (takesAlgebraLimits && isAlgebraLimitKey(name)) continue;
     if (!(name in DOMAIN_OF_LIMIT_DEFAULTS)) throw new RangeError(`Unknown limit "${name}"`);
     if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`Limit "${name}" must be a nonnegative safe integer`);
   }
@@ -193,10 +198,10 @@ function guardPolynomial(expression: MathNode, host: DomainOfHost, counter: Coun
 }
 
 /** Reads a target obligation as an integer polynomial (positive scaling only) or a target-free predicate on its constant coefficient. */
-function reduce(predicate: SymbolicPredicate, target: string, host: DomainOfHost, askOptions: object, counter: CountingWork): Reduced | {limit: true} {
+function reduce(predicate: SymbolicPredicate, target: string, host: DomainOfHost, askOptions: object, counter: CountingWork, algebraLimits?: object): Reduced | {limit: true} {
   const relation = (predicate as {property: string}).property as Relation;
   const guard = guardPolynomial(predicate.expression, host, counter);
-  const view = host.algebra.polynomial(guard, {generators: [target], domain: 'real', mode: 'conditional'});
+  const view = host.algebra.polynomial(guard, {generators: [target], domain: 'real', mode: 'conditional', ...(algebraLimits ? {algebraLimits} : {})});
   if (view.kind === 'limit') return {limit: true};
   if (view.kind !== 'view' || !view.view) return decline('unsupported-function', `the obligation ${predicate.expression.toString()} is not a polynomial in ${target}`);
   // Scalar and real-domain facts about symbols are discharged (free symbols denote real scalars); a sign obligation on the target is not.
@@ -227,7 +232,7 @@ function reduce(predicate: SymbolicPredicate, target: string, host: DomainOfHost
 }
 
 function run(expression: unknown, variable: unknown, options: DomainOfOptions, host: DomainOfHost): SetResult {
-  const maximum = validate(options);
+  const maximum = validate(options, true);
   if (typeof variable !== 'string' || variable.trim() === '') throw new TypeError('variable must be a nonempty string');
   if (!discoverFreeSymbols(host.nodes.symbol(variable), (name) => host.math.has(name)).includes(variable)) {
     throw new TypeError(`"${variable}" is a constant of this instance, not a variable`);
@@ -263,7 +268,7 @@ function run(expression: unknown, variable: unknown, options: DomainOfOptions, h
     for (const predicate of unique) {
       const symbols = discoverFreeSymbols(predicate.expression, (name) => host.math.has(name));
       if (!symbols.includes(variable)) { keepFree(predicate); continue; }
-      const reduced = reduce(predicate, variable, host, askOptions, counter);
+      const reduced = reduce(predicate, variable, host, askOptions, counter, algebraLimitsOf(options.limits));
       if ('limit' in reduced) return Object.freeze({kind: 'limit', limit: 'polynomial-work'});
       if (reduced.free) keepFree(reduced.free);
       else chartInput.push(reduced.obligation!);
@@ -286,7 +291,7 @@ function run(expression: unknown, variable: unknown, options: DomainOfOptions, h
     }
     const list = empty ? [] : [...conditions.values()];
     const generic = (options.conditions ?? 'generic') === 'generic';
-    const assumed = generic ? list.filter((c) => isGenericCondition(c, {symbolic: {algebra: host.algebra}} as never)) : [];
+    const assumed = generic ? list.filter((c) => isGenericCondition(c, {symbolic: {algebra: host.algebra}} as never, [], algebraLimitsOf(options.limits))) : [];
     const kept = list.filter((c) => !assumed.includes(c));
     if (options.diagnostics) steps.push({rule: 'domain-set', obligation: '', detail: value.toString()});
     return Object.freeze({

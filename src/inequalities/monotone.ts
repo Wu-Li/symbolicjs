@@ -1,4 +1,5 @@
 import {isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
+import {algebraLimitsOf} from '../algebra/types.js';
 import type {MathNode} from 'mathjs';
 import {exactIntegerSource, exactRationalValue, normalizeRational} from '../core/exact-rational.js';
 import type {ExactRational} from '../core/exact-rational.js';
@@ -253,7 +254,7 @@ export function solveMonotone(
     if (result.kind !== 'set') return result;
     const guardKeys = new Set(domain.conditions.map(key));
     const assumed = options.conditions === 'all' ? [] : result.conditions.filter((c) =>
-      guardKeys.has(key(c)) && isGenericCondition(c, {symbolic: {algebra: host.algebra}} as never));
+      guardKeys.has(key(c)) && isGenericCondition(c, {symbolic: {algebra: host.algebra}} as never, [], algebraLimitsOf(options.limits)));
     let value = result.value;
     if (options.interval) {
       const clipped = combine('intersect', result, fixed(options.interval));
