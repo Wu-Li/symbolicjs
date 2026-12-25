@@ -1,4 +1,5 @@
 import {withHelp} from '../help/documentation.js';
+import {algebraLimitsOf} from '../algebra/types.js';
 import {solveInequalityDoc} from '../help/catalog.js';
 import {isOperatorNode, isParenthesisNode, isRelationalNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
@@ -97,7 +98,7 @@ const conditionKey = (condition: Condition): string => `${condition.kind}|${stru
 const limit = (kind: 'polynomial-work' | 'algebra-degree'): SetResult => Object.freeze({kind: 'limit', limit: kind});
 
 function run(input: MathNode | string, target: string, options: InequalityOptions, host: DomainOfHost, shared?: CountingWork): SetResult {
-  const maximum = validateDomainOptions(options);
+  const maximum = validateDomainOptions(options, true);
   const has = (name: string) => host.math.has(name);
   if (typeof target !== 'string' || !target.trim() || !discoverFreeSymbols(host.nodes.symbol(target), has).includes(target)) {
     throw new TypeError('target must be a free symbol');
@@ -222,7 +223,7 @@ function run(input: MathNode | string, target: string, options: InequalityOption
     if (!empty) {
       for (const [key, condition] of domainConditions) {
         if (conditions.has(key)) continue;
-        if (options.conditions !== 'all' && isGenericCondition(condition, {symbolic: {algebra: host.algebra}} as never)) assumed.push(condition);
+        if (options.conditions !== 'all' && isGenericCondition(condition, {symbolic: {algebra: host.algebra}} as never, [], algebraLimitsOf(options.limits))) assumed.push(condition);
         else conditions.set(key, condition);
       }
     }
@@ -251,7 +252,7 @@ function run(input: MathNode | string, target: string, options: InequalityOption
 
 export function solveInequalityWith(host: DomainOfHost) {
   return (input: MathNode | string, target: string, options: InequalityOptions = {}, shared?: CountingWork): InequalityResult => {
-    const counter = shared ?? new CountingWork(validateDomainOptions(options));
+    const counter = shared ?? new CountingWork(validateDomainOptions(options, true));
     const node = typeof input === 'string' ? host.nodes.parse(input) : input;
     const rational = run(node, target, options, host, counter);
     if (rational.kind !== 'unsupported' || rational.reason !== 'unsupported-function') return rational;

@@ -79,4 +79,23 @@ for (const [power, maximumMilliseconds] of [[16, 2_000], [32, 2_000], [64, 5_000
   });
 }
 
+// An irrational coefficient is refused before it is multiplied out
+// (Wu-Li/spoke#1261). (x+pi)^16 took about 4 s.
+for (const constant of ['pi', 'e', 'sqrt(2)']) {
+  for (const power of [16, 24, 32]) {
+    for (const operation of ['expand', 'factor', 'cancel', 'together', 'apart']) {
+      const source = operation === 'expand' || operation === 'factor'
+        ? `(x+${constant})^${power}` : `(x+${constant})^${power}/(x+2)`;
+      measure(`${operation}-irrational-${constant}-${power}`, 1, 2_000, () => {
+        assert.equal(math[operation](source).reason, 'non-rational-coefficients');
+      });
+    }
+  }
+}
+
+// Passes the screen and is then computed as before.
+measure('expand-cancelling-constant-32', 1, 2_000, () => {
+  assert.equal(math.expand('(x + pi - pi)^32').kind, 'expression');
+});
+
 console.log(JSON.stringify({benchmarks: measurements}));

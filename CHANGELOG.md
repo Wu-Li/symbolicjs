@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.15.0 - 2026-12-25
+
+- `differentiate`, `domainOf`, `solveInequality` and the implicit and vector
+  calculus operations accept the algebra limits in `limits`.
+- On a `predictable` instance an odd root of a negative number is real in every
+  operation. `x^(1/3) =:= -2` had no solution and now gives -8;
+  `(x^(1/3))^2 =:= 4` gives -8 and 8; the domain of `x^(1/3)` is every real
+  number. `nthRoot` and `cbrt` equations are solved on every instance. The
+  budgets of `inequalities`, `analysis`, `algebra`, `solver base`,
+  `base + isolation`, `base + numeric`, `systems`, `calculus` and `all` grew by 1 to 5 KB.
+- `expand`, `factor`, `cancel`, `together` and `apart` refuse a polynomial with an
+  irrational coefficient in `pi`, `e` or `sqrt(n)` before multiplying it out.
+  `(x+pi)^16` took about 4 seconds to reach `non-rational-coefficients`. Some
+  calls that ended in a `limit` now end `unsupported`, and a value that rounding
+  produced, such as `x` for `(pi - 3141592653589793/10^15)*x + x`, is refused.
+  The screen adds 3.5 KB to every bundle that installs the algebra operations;
+  the budgets of `inequalities`, `analysis`, `systems`, `algebra` and `all` grew by 3 to 4 KB.
+
 ## 0.14.2 - 2026-12-24
 
 - Sums and products of many terms are built and canonicalized once instead of

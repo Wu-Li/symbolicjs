@@ -1,4 +1,6 @@
 import {withHelp} from '../help/documentation.js';
+import {algebraLimitsOf, isAlgebraLimitKey} from '../algebra/types.js';
+import type {AlgebraLimits} from '../algebra/types.js';
 import {differentiateDoc} from '../help/catalog.js';
 // E3.1b: the public first-order `differentiate` (symbolicjs/calculus).
 // See docs/roadmap/epic-3-differentiation.md (E3.1b). The value is the derivative at every real point where the
@@ -44,7 +46,7 @@ export interface DifferentiateOptions {
   readonly conditions?: ConditionsMode;
   readonly domain?: 'real' | 'complex';
   readonly diagnostics?: boolean;
-  readonly limits?: DifferentiateLimits;
+  readonly limits?: DifferentiateLimits & Partial<AlgebraLimits>;
 }
 
 /** Documented defaults of every limit key (see docs/api.md). */
@@ -65,7 +67,9 @@ export function validate(options: DifferentiateOptions): Required<DifferentiateL
   if (options.domain !== undefined && options.domain !== 'real' && options.domain !== 'complex') {
     throw new TypeError('domain must be "real" or "complex"');
   }
-  const limits = {...DIFFERENTIATE_LIMIT_DEFAULTS, ...(options.limits ?? {})};
+  algebraLimitsOf(options.limits);
+  const own = Object.fromEntries(Object.entries(options.limits ?? {}).filter(([name]) => !isAlgebraLimitKey(name)));
+  const limits: Required<DifferentiateLimits> = {...DIFFERENTIATE_LIMIT_DEFAULTS, ...own};
   for (const [name, value] of Object.entries(limits)) {
     if (!(name in DIFFERENTIATE_LIMIT_DEFAULTS)) throw new RangeError(`Unknown limit "${name}"`);
     if (!Number.isSafeInteger(value) || value < 0) throw new RangeError(`Limit "${name}" must be a nonnegative safe integer`);
@@ -89,14 +93,14 @@ export function variablesOf(input: unknown, host: DifferentiateHost): string[] {
 }
 
 /** Whether a `nonzero` condition's exact rational view is identically zero (it can never hold). */
-function identicallyZero(condition: Condition, host: DifferentiateHost): boolean {
+function identicallyZero(condition: Condition, host: DifferentiateHost, algebraLimits?: object): boolean {
   if (condition.kind !== 'nonzero') return false;
   let symbols: readonly string[];
   try { symbols = discoverFreeSymbols(condition.expression, (n) => host.math.has(n)); } catch { return false; }
   if (symbols.length === 0) return false;
   try {
     const rational = (host.algebra as {rational(e: MathNode, o: object): {kind: string; view?: {numerator: {terms: readonly {coefficient: MathNode}[]}}}})
-      .rational(condition.expression, {generators: symbols, domain: 'real', mode: 'conditional'});
+      .rational(condition.expression, {generators: symbols, domain: 'real', mode: 'conditional', ...(algebraLimits ? {algebraLimits} : {})});
     return rational.kind === 'view' &&
       rational.view!.numerator.terms.every((term) => exactRationalValue(term.coefficient)?.numerator === 0n);
   } catch {
@@ -272,6 +276,7 @@ export function projectResult(
   placement: 'projected' | 'conditions'
 ): DifferentiateResult {
   const {host, options, askOptions} = context;
+  const algebraLimits = algebraLimitsOf(options.limits);
   const kept = new Map<string, Condition>();
   for (const predicate of predicates.values()) {
     const truth = host.ask(predicate, askOptions).truth;
@@ -284,7 +289,7 @@ export function projectResult(
       if (domainPredicate && isSymbolNode(predicate.expression)) continue;
       return unsupported('unrepresentable-requirement');
     }
-    if (identicallyZero(condition, host)) return unsupported('rule-hypothesis-disproven');
+    if (identicallyZero(condition, host, algebraLimits)) return unsupported('rule-hypothesis-disproven');
     kept.set(predicateKey(predicate), condition);
   }
   // `positive(e)` implies `nonnegative(e)`: the weaker duplicate is dropped.
@@ -295,7 +300,7 @@ export function projectResult(
   }
   const list = [...kept.values()];
   const generic = placement === 'projected' && (options.conditions ?? 'generic') === 'generic';
-  const assumed = generic ? list.filter((condition) => isGenericCondition(condition, {symbolic: {algebra: host.algebra}} as never)) : [];
+  const assumed = generic ? list.filter((condition) => isGenericCondition(condition, {symbolic: {algebra: host.algebra}} as never, [], algebraLimits)) : [];
   const conditions = list.filter((condition) => !assumed.includes(condition));
   return Object.freeze({
     kind: 'expression',

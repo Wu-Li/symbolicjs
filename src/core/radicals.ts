@@ -290,7 +290,11 @@ function rewrite(node: MathNode, host: RadicalHost): MathNode | null {
   if (isOperatorNode(current) && !canonicalRational(current)) {
     // Exact constant folding: (5 - 1)/2 -> 2.
     const value = exactRationalValue(current);
-    if (value !== null) return host.parse(rationalSource(value));
+    // A fraction with a part beyond binary64 would evaluate as Infinity/Infinity: keep it unfolded.
+    if (value !== null && (value.denominator === 1n ||
+        [value.numerator, value.denominator].every((part) => Number.isFinite(Number(part))))) {
+      return host.parse(rationalSource(value));
+    }
   }
   return null;
 }

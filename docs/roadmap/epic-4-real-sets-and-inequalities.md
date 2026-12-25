@@ -436,7 +436,7 @@ Scope: `domainOf(expression, variable, options?)` and the shared **sign chart** 
 (`src/core/domain-facets.ts`, wired like the derivative facets), and the factory `domainOf` (`customFactory('domainOf', ['symbolic'])`).
 
 **Claim (principles 1, 4, 5, 6, 7).** `value` is exactly the set of real `x` at which `expression` has a defined real finite value, **as the
-mathematical value under MathJS principal branches** (so `x^(1/3)` has domain `[0, ∞)`, `exp(1000)` is finite, parameters are real); it is not a
+mathematical value under MathJS principal branches** (so `x^(1/2)` has domain `[0, ∞)`, an odd root on a `predictable` instance has every real number, `exp(1000)` is finite, parameters are real); it is not a
 statement about binary64 evaluation. Anything outside the allowlist below that depends on the target is **declined**, never assumed total. A hole
 stays a hole (`x/x` excludes 0). A condition without an occurrence of the target is a condition, not part of the set; the value is claimed only for
 parameter values that satisfy the conditions.
@@ -509,7 +509,7 @@ requires every E4.4 chain to intersect it).
 
 **Acceptance (independent oracles).**
 1. Fixtures with hand-derived answers: `1/(x-1)` is ℝ∖{1}; `sqrt(4 - x^2)` is `[-2, 2]`; `log(x^2 - 1)` is `(-∞, -1) ∪ (1, ∞)`; `asin(x/2)` is `[-2, 2]`; `x/x` is ℝ∖{0};
-   `1/(x - x)` and `x/0` are ∅; `1/(x^2 - 2)` excludes `±√2`; `sqrt(x^3 - 2)` is `[∛2, ∞)`; `sqrt(x) + sqrt(1 - x)` is `[0, 1]`; `x^(1/3)` is `[0, ∞)`; `x^(-1/2)` is
+   `1/(x - x)` and `x/0` are ∅; `1/(x^2 - 2)` excludes `±√2`; `sqrt(x^3 - 2)` is `[∛2, ∞)`; `sqrt(x) + sqrt(1 - x)` is `[0, 1]`; `x^(1/3)` is every real number on a `predictable` instance; `x^(-1/2)` is
    `(0, ∞)`; `x^0` is ℝ; `2^x` and `exp(x)` are ℝ; `acosh`, `atanh`, `log1p`, `asec` edges; `nthRoot(x)` is `[0, ∞)`, `nthRoot(x, 3)` is ℝ, `nthRoot(x, -2)` is `(0, ∞)`, `nthRoot(x, 2)` is `[0, ∞)`.
 2. **Known answers by construction** (independent of Sturm): products of rational linear factors and `x² − d` for non-square `d` with known roots and a hand-computed expected set for
    each relation; checks that each algebraic endpoint's polynomial divides the obligation's polynomial and that closedness matches the relation; a seeded family of random such products with the

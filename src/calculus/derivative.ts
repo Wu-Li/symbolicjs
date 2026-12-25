@@ -7,6 +7,7 @@ import {
 } from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {exactRationalValue} from '../core/exact-rational.js';
+import {exponentKind} from '../core/odd-root.js';
 import {predicateKey} from '../core/predicate.js';
 import type {PredicateFactory, SymbolicPredicate} from '../core/predicate.js';
 import type {AssumptionSet} from '../core/assumptions.js';
@@ -183,6 +184,13 @@ function differentiate(node: MathNode, variable: string, host: DerivativeHost, o
   };
 
   const classifyExponent = (base: MathNode, exponent: MathNode): void => {
+    const root = exponentKind(exponent, host.nodes);
+    if (root.kind === 'ambiguous') stop({kind: 'unsupported', reason: 'unsupported-node'});
+    if (root.kind === 'odd-root') {
+      // Differentiable at 0 only for an exponent above 1.
+      if (root.p < root.q) require(predicates.nonzero(strip(base)));
+      return;
+    }
     const exact = exactRationalValue(exponent);
     if (exact !== null) {
       if (exact.denominator === 1n) {

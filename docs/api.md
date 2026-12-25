@@ -438,6 +438,10 @@ give `unsupported` `multivariate-unsupported` for `factor` and `apart` (before a
 `sqrt(2)` or a parameter give `non-rational-coefficients`, an expression that is not a rational
 function gives `not-polynomial`, `domain: 'complex'` gives `complex-domain`. A result that fails
 its independent exact check is `verification-failed`, never a wrong value.
+With a single `pi`, `e` or `sqrt(n)` that survives, the refusal comes before the
+coefficients are multiplied out, so it is quick and it takes precedence over a
+`limit` that the multiplication would have met. Two different constants, or a
+constant in a divisor, are still refused only afterwards.
 
 `value` equals the input wherever every condition holds and the domain is never widened:
 every original denominator, including inner ones, and the combined denominator are
@@ -683,10 +687,30 @@ for comparisons, 5,000,000 for construction and revival). A comparison the budge
 `EndpointBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
 stay undecided. `complement`, `isEmpty`, `toString` and `toJSON` never compare endpoints.
 
+### Algebra limits for derivatives and domains
+
+`limits` of `differentiate`, the implicit and vector calculus operations,
+`domainOf` and `solveInequality` also take the algebra limits
+(`maximumMonomials`, `maximumRebuildNodes` and the others). They bound the
+views built for a condition or an obligation. A condition that was not decided
+within them is listed under `conditions`; an obligation gives `limit`.
+`domainOf` reads a polynomial in its variable alone, so with parameters
+`maximumMonomials` does not bound it: give `maximumRebuildNodes` too.
+
+### Real odd roots
+
+On an instance whose `pow` returns the real root of a negative number, such as
+a `predictable` one, `x^(p/q)` with an odd `q` is `sgn(x)^p * |x|^(p/q)` in
+equations, domains, limits, series, integrals and rewrites. `solveEquation`
+finds every real solution of such a power. An exponent that `pow` reads as
+another root than it is written, such as `0.333333333333333`, gives
+`unsupported` where an operation would state a domain, a set or no solution.
+`nthRoot(f, n)` and `cbrt(f)` are solved on every instance.
+
 ### Domains: `domainOf`
 
 `math.domainOf('sqrt(4 - x^2)', 'x')` is `{kind: 'set', target: 'x', value: [-2, 2], conditions: []}`. `value` is exactly the set of real
-`x` at which the expression has a defined real finite value, under MathJS principal branches (so `x^(1/3)` is `[0, Infinity)` and `x/x` is
+`x` at which the expression has a defined real finite value, under MathJS principal branches (so `x^(1/2)` is `[0, Infinity)`, on a `predictable` instance `x^(1/3)` is every real number, and `x/x` is
 `(-Infinity, 0) ∪ (0, Infinity)`); it is not a statement about binary64 evaluation. The walk accepts constants, symbols, `+ - * /`, powers
 with an exact rational exponent (or a positive constant base), and calls of functions whose registry entry has a `domain` rule; everything
 else is declined with a reason, and a function you re-register without a `domain` rule is declined. Obligations on the target must be
