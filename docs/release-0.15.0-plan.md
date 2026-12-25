@@ -77,3 +77,7 @@ Each part is its own commit, each through the full `npm run check` gate. The rel
 ## Review record
 
 2026-12-25, library Architect (claude, opus, high). Pass 1: revise, all findings adopted. Pass 2: revise with four changes and five smaller amendments, all adopted as written; the reviewer asked for no third pass in that case. Pass 3, the budget amendment: approved, with three edits, all made.
+
+Code review of c73077b (same reviewer): revise. A throw on a Fraction instance, and false refusals from BigNumber rounding and from constants outside the exact bound. Fixed: the atom check is caught, BigNumber constants other than safe integers skip the screen, constant subexpressions must be exact as a whole, and a bound on coefficient size skips it above 4,000 bits. Recommendation taken: the walk is linear.
+The review's fixes add 0.7 KB. `analysis` (427,998) and `all` (547,079) no longer fit comfortably, so those two budgets become 429,000 and 548,000.
+Second pass of the code review: revise, one change (an exponent the views round, `7+1e-20`). Adopted as written: only a literal integer exponent is judged. The reviewer asked for no third pass if the full gate passes.

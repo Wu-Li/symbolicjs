@@ -26,4 +26,31 @@ describe('an irrational coefficient', () => {
       expect(actual[name]).toMatchObject({kind: 'unsupported', reason: 'non-rational-coefficients'});
     }
   });
+
+  // Found by the code review: rounding, an instance's number type or a rebound
+  // constant must never read as a proof. Each keeps what 351126a returned.
+  const cancelling = [
+    ['BigNumber', '2*pi*x/3 - (2/3)*pi*x + x'],
+    ['number', '10^(-400)*pi*x - 10^(-200)*10^(-200)*pi*x + x'],
+    ['number', '(x/10^200)^7*(10^200)^5*pi - 10^(-200)*10^(-200)*pi*x^7 + x'],
+    ['number', '1e-200*1e-200*pi*((x/1e200)^(7+1e-20)*(1e100*x)^(7+1e-20)*(1e100*x)^(7+1e-20) - x^(7+1e-20)*x^(7+1e-20)*x^(7+1e-20)) + x']
+  ] as const;
+
+  it.each(cancelling)('keeps the value on a %s instance for %s', (number, source) => {
+    const math = importsymbolicjs(create(all!, {number})) as any;
+    const result = math.expand(source);
+    expect(result.kind).toBe('expression');
+    expect(result.value.toString()).toBe('x');
+  });
+
+  it('does not throw on a Fraction instance', () => {
+    const math = importsymbolicjs(create(all!, {number: 'Fraction'})) as any;
+    expect(math.expand('sqrt(2)*x')).toMatchObject({kind: 'unsupported', reason: 'non-rational-coefficients'});
+  });
+
+  it('judges pi only while the instance still means it', () => {
+    const math = importsymbolicjs(create(all!)) as any;
+    math.import({pi: 3}, {override: true});
+    expect(math.expand('pi*x - 3*x + x').value.toString()).toBe('x');
+  });
 });

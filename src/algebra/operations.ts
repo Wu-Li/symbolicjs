@@ -479,6 +479,7 @@ interface Atom {
   readonly name: 'pi' | 'e' | 'sqrt';
   /** The radicand of `sqrt`. */
   readonly radicand?: ExactRational;
+  /** The atom's source; equal atoms have equal sources. */
   readonly key: string;
 }
 
@@ -497,47 +498,118 @@ function atomOf(node: MathNode, free: ReadonlySet<string>): Atom | null {
   const radicand = exactRationalValue(node.args[0]!);
   if (radicand === null || radicand.numerator <= 0n) return null;
   if (isSquare(radicand.numerator) && isSquare(radicand.denominator)) return null;
-  return {name: 'sqrt', radicand, key: `sqrt ${radicand.numerator}/${radicand.denominator}`};
+  return {name: 'sqrt', radicand, key: `sqrt(${radicand.numerator}/${radicand.denominator})`};
+}
+
+/**
+ * The views fold a coefficient exactly only up to this size; above it they
+ * evaluate in floating point, where a rounded or vanished term would read as a
+ * proof.
+ */
+const MAXIMUM_COEFFICIENT_BITS = 4_000;
+
+const bitsOf = (value: ExactRational): number =>
+  value.numerator.toString(2).length + value.denominator.toString(2).length;
+
+/**
+ * A literal integer, possibly in parentheses or negated. The views evaluate any
+ * other exponent in floating point, which can read `7+1e-20` as 7.
+ */
+function literalInteger(node: MathNode): number | null {
+  if (isParenthesisNode(node)) return literalInteger(node.content);
+  if (isOperatorNode(node) && node.fn === 'unaryMinus') {
+    const value = literalInteger(node.args[0]!);
+    return value === null ? null : -value;
+  }
+  const value = isConstantNode(node) ? exactRationalValue(node) : null;
+  return value === null || value.denominator !== 1n ? null : Number(value.numerator);
+}
+
+interface Part {
+  /** An upper bound on the size of the coefficients this part expands to. */
+  readonly bits: number;
+  readonly free: boolean;
+  readonly atom: boolean;
 }
 
 /** The single atom of the input, or `null` when the screen must not judge it. */
 function soleAtom(node: MathNode, free: ReadonlySet<string>): Atom | null {
   let found: Atom | null = null;
-  const holdsFree = (part: MathNode): boolean =>
-    part.filter((child, path) => isSymbolNode(child) && path !== 'fn' && free.has(child.name)).length > 0;
+  /** A constant without the atom is exact as a whole, or the screen steps back. */
+  const exact = (part: MathNode, seen: Part): boolean => seen.free || seen.atom || exactRationalValue(part) !== null;
   /** `divides`: the node is in a divisor, or in the base of a negative power. */
-  const visit = (part: MathNode, divides: boolean): boolean => {
+  const visit = (part: MathNode, divides: boolean): Part | null => {
     const atom = atomOf(part, free);
     if (atom !== null) {
-      if (divides || (found !== null && found.key !== atom.key)) return false;
+      if (divides || (found !== null && found.key !== atom.key)) return null;
       found = atom;
-      return true;
+      return {bits: atom.radicand ? bitsOf(atom.radicand) : 1, free: false, atom: true};
     }
     if (isParenthesisNode(part)) return visit(part.content, divides);
-    if (isSymbolNode(part)) return free.has(part.name);
-    if (isConstantNode(part)) return exactRationalValue(part) !== null;
-    const constant = !holdsFree(part);
-    if (isFunctionNode(part)) return !constant && part.args.every((argument) => visit(argument, divides));
-    if (!isOperatorNode(part)) return false;
-    if (part.fn === 'pow') {
-      const [base, exponent] = part.args as [MathNode, MathNode];
-      const value = exactRationalValue(exponent);
-      if (constant && (value === null || value.denominator !== 1n)) return false;
-      return visit(base, divides || (value !== null && value.numerator < 0n)) && visit(exponent, divides);
+    if (isSymbolNode(part)) return free.has(part.name) ? {bits: 1, free: true, atom: false} : null;
+    if (isConstantNode(part)) {
+      const value = exactRationalValue(part);
+      return value === null ? null : {bits: bitsOf(value), free: false, atom: false};
     }
-    return part.args.every((argument, index) => visit(argument, divides || (part.fn === 'divide' && index === 1)));
+    const call = isFunctionNode(part);
+    if (!call && !isOperatorNode(part)) return null;
+    const args = part.args as MathNode[];
+    const negative = !call && part.fn === 'pow' && (exactRationalValue(args[1]!)?.numerator ?? 0n) < 0n;
+    const parts: Part[] = [];
+    for (let index = 0; index < args.length; index += 1) {
+      const seen = visit(args[index]!, divides || (negative && index === 0) || (!call && part.fn === 'divide' && index === 1));
+      if (seen === null) return null;
+      parts.push(seen);
+    }
+    const holdsFree = parts.some((seen) => seen.free);
+    const holdsAtom = parts.some((seen) => seen.atom);
+    // A call without a free symbol is an atom (handled above) or unknown.
+    if (call && !holdsFree) return null;
+    let bits = parts.reduce((total, seen) => total + seen.bits, 1);
+    if (!call && part.fn === 'pow') {
+      const exponent = literalInteger(args[1]!);
+      if (exponent === null) return null;
+      bits = parts[0]!.bits * Math.abs(exponent);
+    }
+    if (bits > MAXIMUM_COEFFICIENT_BITS) return null;
+    const seen = {bits, free: holdsFree, atom: holdsAtom};
+    if ((holdsFree || holdsAtom) && !args.every((argument, index) => exact(argument, parts[index]!))) return null;
+    return seen;
   };
-  return visit(node, false) ? found : null;
+  const whole = visit(node, false);
+  return whole !== null && exact(node, whole) ? found : null;
+}
+
+/**
+ * A BigNumber is rounded where a number constant is kept exact, so a difference
+ * of two equal terms can survive. Safe integers become numbers; any other
+ * BigNumber makes the screen step back.
+ */
+function withExactConstants(node: MathNode, context: Context): MathNode | null {
+  let judged = true;
+  const result = node.transform((part) => {
+    const value = isConstantNode(part) ? part.value as {isBigNumber?: boolean; isInteger?(): boolean} : null;
+    if (!value?.isBigNumber) return part;
+    const integer = Number(value);
+    if (value.isInteger!() && Number.isSafeInteger(integer)) return context.host.nodes.constant(integer);
+    judged = false;
+    return part;
+  });
+  return judged ? result : null;
 }
 
 /** Whether the instance still evaluates the atom to the number it names. */
 function standardValue(atom: Atom, context: Context): boolean {
-  const expected = atom.name === 'pi' ? Math.PI
-    : atom.name === 'e' ? Math.E
-    : Math.sqrt(Number(atom.radicand!.numerator) / Number(atom.radicand!.denominator));
-  const source = atom.name === 'sqrt' ? `sqrt(${atom.radicand!.numerator}/${atom.radicand!.denominator})` : atom.name;
-  const value = Number(context.host.nodes.parse(source).compile().evaluate());
-  return Math.abs(value - expected) <= 1e-9 * expected;
+  const {radicand} = atom;
+  const expected = radicand ? Math.sqrt(Number(radicand.numerator) / Number(radicand.denominator))
+    : atom.name === 'pi' ? Math.PI : Math.E;
+  // An instance may lack the constant, or evaluate `sqrt` of its number type by throwing.
+  try {
+    const value = Number(context.host.nodes.parse(atom.key).compile().evaluate());
+    return Math.abs(value - expected) <= 1e-9 * expected;
+  } catch {
+    return false;
+  }
 }
 
 const assumptionMentions = (context: Context, name: string): boolean =>
@@ -580,19 +652,20 @@ function irrationalScreen(
     assumptionMentions(context, atom.name)) return null;
   const taken = new Set([...generators, ...node.filter((child) => isSymbolNode(child))
     .map((child) => (child as MathNode & {name: string}).name)]);
-  let fresh = 'irrational';
+  let fresh = '_t';
   while (taken.has(fresh) || assumptionMentions(context, fresh)) fresh += '_';
-  const replaced = node.transform((part) => atomOf(part, new Set(free))?.key === atom.key
-    ? context.host.nodes.parse(fresh) : part);
+  const exact = withExactConstants(node.transform((part) => atomOf(part, new Set(free))?.key === atom.key
+    ? context.host.nodes.parse(fresh) : part), context);
+  if (exact === null) return null;
   const options = algebraOptions(context, [...generators, fresh]) as never;
   let terms: Terms;
   if (operation === 'expand') {
-    const result = context.host.algebra.polynomial(replaced, options);
+    const result = context.host.algebra.polynomial(exact, options);
     if (result.kind !== 'view') return null;
     terms = result.view.terms;
   } else {
     // The atom is in no divisor, so the denominator is free of it.
-    const result = context.host.algebra.rational(replaced, options);
+    const result = context.host.algebra.rational(exact, options);
     if (result.kind !== 'view' || result.view.denominator.terms.some((term) => exactRationalValue(term.coefficient) === null)) return null;
     terms = result.view.numerator.terms;
   }
