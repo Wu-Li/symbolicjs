@@ -121,6 +121,11 @@ explicitly, with the reason. Re-baselines so far:
   `base + polynomial` 246.8 → 250.9 (248 → 252),
   `base + compound-trigonometric` 267.5 → 271.6 (269 → 273),
   `all` 539.6 → 543.6 (540 → 544).
+- The screen for irrational coefficients (0.15.0, Wu-Li/spoke#1261) grew every
+  group that installs the algebra operations by 2.8 KB. Five budgets grew by
+  3 KB. Measured before → after, and budget old → new: `inequalities` 255.0 → 257.8 KB
+  (256 → 259), `analysis` 424.5 → 427.3 (425 → 428), `systems` 262.6 → 265.4
+  (264 → 267), `algebra` 195.3 → 198.1 (196 → 199), `all` 543.6 → 546.4 (544 → 547).
 
 ## When the suites run
 

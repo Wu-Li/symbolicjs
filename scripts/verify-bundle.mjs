@@ -73,7 +73,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, inequalitiesDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
-    budget: 256_000
+    budget: 259_000
   },
   {
     name: 'analysis',
@@ -81,7 +81,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, analysisDependencies);`,
     excludes: ['solve.js', 'solve-all.js', ...except('trigonometric')],
-    budget: 425_000
+    budget: 428_000
   },
   {
     name: 'systems',
@@ -89,7 +89,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, systemsDependencies);`,
     excludes: [...allSolvers, ...CALCULUS_MODULES, ...ANALYSIS_MODULES, 'inequalities/solve-inequality.js'],
-    budget: 264_000
+    budget: 267_000
   },
   {
     name: 'algebra',
@@ -98,7 +98,7 @@ const CASES = [
       export default (math) => importDependencies(math, algebraDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
     excludedHelp: [QUADRATURE_HELP, POLYNOMIAL_HELP],
-    budget: 196_000
+    budget: 199_000
   },
   {
     name: 'calculus',
@@ -135,7 +135,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 544_000
+    budget: 547_000
   },
   {
     name: 'main entry, one helper',

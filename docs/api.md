@@ -438,6 +438,10 @@ give `unsupported` `multivariate-unsupported` for `factor` and `apart` (before a
 `sqrt(2)` or a parameter give `non-rational-coefficients`, an expression that is not a rational
 function gives `not-polynomial`, `domain: 'complex'` gives `complex-domain`. A result that fails
 its independent exact check is `verification-failed`, never a wrong value.
+With a single `pi`, `e` or `sqrt(n)` that survives, the refusal comes before the
+coefficients are multiplied out, so it is quick and it takes precedence over a
+`limit` that the multiplication would have met. Two different constants, or a
+constant in a divisor, are still refused only afterwards.
 
 `value` equals the input wherever every condition holds and the domain is never widened:
 every original denominator, including inner ones, and the combined denominator are

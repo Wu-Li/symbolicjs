@@ -3,7 +3,7 @@ import {expandDoc, factorDoc, cancelDoc, togetherDoc, apartDoc} from '../help/ca
 import {partialFractionTerms} from './partial-fractions.js';
 // E2.5: public expand, factor, cancel, together and apart over exact rationals.
 // See docs/roadmap/epic-2-polynomial-algebra.md (E2.5).
-import {isSymbolNode} from 'mathjs';
+import {isConstantNode, isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {customFactory} from '../custom-factory.js';
 import {exactRationalValue} from '../core/exact-rational.js';
@@ -467,6 +467,138 @@ function multivariateFraction(operation: Operation, node: MathNode, context: Con
   return finish(value, node, view.requirements, removed, context, operation);
 }
 
+/**
+ * The screen for irrational coefficients (Wu-Li/spoke#1261). The views multiply
+ * such a coefficient out as a growing tree. Here the one constant is a generator
+ * instead, so every coefficient is rational and the view is cheap. It only
+ * refuses, and only with a proof: `pi` and `e` are transcendental, and
+ * `t^2 = n` reduces `sqrt(n)`. Anything it cannot settle returns `null` and is
+ * computed as before.
+ */
+interface Atom {
+  readonly name: 'pi' | 'e' | 'sqrt';
+  /** The radicand of `sqrt`. */
+  readonly radicand?: ExactRational;
+  readonly key: string;
+}
+
+const isSquare = (value: bigint): boolean => {
+  if (value < 2n) return true;
+  let root = value;
+  for (let next = (root + 1n) / 2n; next < root; next = (root + value / root) / 2n) root = next;
+  return root * root === value;
+};
+
+function atomOf(node: MathNode, free: ReadonlySet<string>): Atom | null {
+  if (isSymbolNode(node)) {
+    return (node.name === 'pi' || node.name === 'e') && !free.has(node.name) ? {name: node.name, key: node.name} : null;
+  }
+  if (!isFunctionNode(node) || node.fn.name !== 'sqrt' || node.args.length !== 1) return null;
+  const radicand = exactRationalValue(node.args[0]!);
+  if (radicand === null || radicand.numerator <= 0n) return null;
+  if (isSquare(radicand.numerator) && isSquare(radicand.denominator)) return null;
+  return {name: 'sqrt', radicand, key: `sqrt ${radicand.numerator}/${radicand.denominator}`};
+}
+
+/** The single atom of the input, or `null` when the screen must not judge it. */
+function soleAtom(node: MathNode, free: ReadonlySet<string>): Atom | null {
+  let found: Atom | null = null;
+  const holdsFree = (part: MathNode): boolean =>
+    part.filter((child, path) => isSymbolNode(child) && path !== 'fn' && free.has(child.name)).length > 0;
+  /** `divides`: the node is in a divisor, or in the base of a negative power. */
+  const visit = (part: MathNode, divides: boolean): boolean => {
+    const atom = atomOf(part, free);
+    if (atom !== null) {
+      if (divides || (found !== null && found.key !== atom.key)) return false;
+      found = atom;
+      return true;
+    }
+    if (isParenthesisNode(part)) return visit(part.content, divides);
+    if (isSymbolNode(part)) return free.has(part.name);
+    if (isConstantNode(part)) return exactRationalValue(part) !== null;
+    const constant = !holdsFree(part);
+    if (isFunctionNode(part)) return !constant && part.args.every((argument) => visit(argument, divides));
+    if (!isOperatorNode(part)) return false;
+    if (part.fn === 'pow') {
+      const [base, exponent] = part.args as [MathNode, MathNode];
+      const value = exactRationalValue(exponent);
+      if (constant && (value === null || value.denominator !== 1n)) return false;
+      return visit(base, divides || (value !== null && value.numerator < 0n)) && visit(exponent, divides);
+    }
+    return part.args.every((argument, index) => visit(argument, divides || (part.fn === 'divide' && index === 1)));
+  };
+  return visit(node, false) ? found : null;
+}
+
+/** Whether the instance still evaluates the atom to the number it names. */
+function standardValue(atom: Atom, context: Context): boolean {
+  const expected = atom.name === 'pi' ? Math.PI
+    : atom.name === 'e' ? Math.E
+    : Math.sqrt(Number(atom.radicand!.numerator) / Number(atom.radicand!.denominator));
+  const source = atom.name === 'sqrt' ? `sqrt(${atom.radicand!.numerator}/${atom.radicand!.denominator})` : atom.name;
+  const value = Number(context.host.nodes.parse(source).compile().evaluate());
+  return Math.abs(value - expected) <= 1e-9 * expected;
+}
+
+const assumptionMentions = (context: Context, name: string): boolean =>
+  (context.assumptions?.entries() ?? []).some(({predicate}) => Object.values(predicate).flat().some((part) =>
+    (part as MathNode | null)?.isNode === true &&
+    (part as MathNode).filter((child) => isSymbolNode(child) && child.name === name).length > 0));
+
+type Terms = readonly {readonly exponents: readonly number[]; readonly coefficient: MathNode}[];
+
+/** Some coefficient of the free monomials is provably irrational. The atom is the last generator. */
+function provenIrrational(terms: Terms, atom: Atom): boolean {
+  const irrationalPart = new Map<string, ExactRational>();
+  for (const term of terms) {
+    const value = exactRationalValue(term.coefficient);
+    if (value === null) return false;
+    const degreeInAtom = term.exponents[term.exponents.length - 1] ?? 0;
+    if (atom.name !== 'sqrt') {
+      if (degreeInAtom > 0 && value.numerator !== 0n) return true;
+    } else if (degreeInAtom % 2 === 1) {
+      const half = BigInt((degreeInAtom - 1) / 2);
+      const numerator = value.numerator * atom.radicand!.numerator ** half;
+      const denominator = value.denominator * atom.radicand!.denominator ** half;
+      const key = term.exponents.slice(0, -1).join(',');
+      const sum = irrationalPart.get(key) ?? {numerator: 0n, denominator: 1n};
+      irrationalPart.set(key, {
+        numerator: sum.numerator * denominator + numerator * sum.denominator,
+        denominator: sum.denominator * denominator
+      });
+    }
+  }
+  return [...irrationalPart.values()].some((sum) => sum.numerator !== 0n);
+}
+
+function irrationalScreen(
+  operation: Operation, node: MathNode, free: readonly string[], generators: readonly string[], context: Context
+): AlgebraOperationResult | null {
+  if (free.some((name) => !generators.includes(name))) return null;
+  const atom = soleAtom(node, new Set(free));
+  if (atom === null || generators.includes(atom.name) || !standardValue(atom, context) ||
+    assumptionMentions(context, atom.name)) return null;
+  const taken = new Set([...generators, ...node.filter((child) => isSymbolNode(child))
+    .map((child) => (child as MathNode & {name: string}).name)]);
+  let fresh = 'irrational';
+  while (taken.has(fresh) || assumptionMentions(context, fresh)) fresh += '_';
+  const replaced = node.transform((part) => atomOf(part, new Set(free))?.key === atom.key
+    ? context.host.nodes.parse(fresh) : part);
+  const options = algebraOptions(context, [...generators, fresh]) as never;
+  let terms: Terms;
+  if (operation === 'expand') {
+    const result = context.host.algebra.polynomial(replaced, options);
+    if (result.kind !== 'view') return null;
+    terms = result.view.terms;
+  } else {
+    // The atom is in no divisor, so the denominator is free of it.
+    const result = context.host.algebra.rational(replaced, options);
+    if (result.kind !== 'view' || result.view.denominator.terms.some((term) => exactRationalValue(term.coefficient) === null)) return null;
+    terms = result.view.numerator.terms;
+  }
+  return provenIrrational(terms, atom) ? unsupported('non-rational-coefficients') : null;
+}
+
 const totalDegreeOf = (p: MultivariatePolynomial): number =>
   [...p.values()].reduce((largest, t) => Math.max(largest, t.exponents.reduce((sum, e) => sum + e, 0)), 0);
 
@@ -490,17 +622,24 @@ function run(operation: Operation, expression: MathNode | string, options: Algeb
     host, options, limits, assumptions, work: new PolynomialWork(limits.polynomialWork), usage: {combinations: 0, hensel: 0}
   };
   try {
-    if (operation === 'expand') return expand(node, free, {...base, variable: free[0] ?? '_v'});
+    const screen = (generators: readonly string[]): AlgebraOperationResult | null =>
+      irrationalScreen(operation, node, free, generators, {...base, variable: generators[0] ?? '_v'});
+    if (operation === 'expand') {
+      return screen(free.length > 0 ? free : ['_v']) ?? expand(node, free, {...base, variable: free[0] ?? '_v'});
+    }
     if (operation === 'cancel' || operation === 'together') {
       if (free.length > limits.maximumVariables) return limitResult('algebra-variables');
       if (free.length > 1) {
-        return multivariateFraction(operation, node, {...base, variable: free[0]!, generators: [...free].sort()});
+        const generators = [...free].sort();
+        return screen(generators) ?? multivariateFraction(operation, node, {...base, variable: free[0]!, generators});
       }
     }
     if (operation === 'factor' ? options.variable === undefined && free.length > 1 : free.length > 1) {
       return unsupported('multivariate-unsupported');
     }
     const variable = options.variable ?? free[0] ?? '_v';
+    const refused = screen([variable]);
+    if (refused !== null) return refused;
     const context: Context = {...base, variable};
     const reader = readRational(node, context);
     const reduced = reduce(reader, context);

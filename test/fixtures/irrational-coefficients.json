@@ -1,0 +1,9410 @@
+{
+ "expand (x+pi)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+pi)^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+pi)^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+pi)^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+pi)^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+pi)^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - pi^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - pi^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - pi^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - pi^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - pi^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^2 - 2*pi*x - pi^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^2 - 2*pi*x - pi^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^2 - 2*pi*x - pi^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^2 - 2*pi*x - pi^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^2 - 2*pi*x - pi^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)*(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)*(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)*(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)*(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)*(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi*x - pi*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi*x - pi*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi*x - pi*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi*x - pi*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi*x - pi*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi - pi": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi - pi": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi - pi": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi - pi": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi - pi": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + pi - pi)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + pi - pi)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + pi - pi)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + pi - pi)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + pi - pi)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*pi + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*pi + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*pi + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*pi + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*pi + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (pi*x)/(pi*x + pi)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (pi*x)/(pi*x + pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (pi*x)/(pi*x + pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (pi*x)/(pi*x + pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (pi*x)/(pi*x + pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^3/(x+pi)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^3/(x+pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^3/(x+pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^3/(x+pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^3/(x+pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+pi) + 1/(x-pi)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+pi) + 1/(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+pi) + 1/(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+pi) + 1/(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+pi) + 1/(x-pi)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi/pi*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi/pi*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi/pi*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi/pi*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi/pi*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+e)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+e)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+e)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+e)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+e)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+e)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+e)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+e)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+e)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+e)^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+e)^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+e)^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+e)^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+e)^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+e)^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand e*x + e": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor e*x + e": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel e*x + e": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together e*x + e": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart e*x + e": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - e^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - e^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - e^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - e^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - e^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+e)^2 - 2*e*x - e^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+e)^2 - 2*e*x - e^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+e)^2 - 2*e*x - e^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+e)^2 - 2*e*x - e^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+e)^2 - 2*e*x - e^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+e)*(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+e)*(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+e)*(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+e)*(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+e)*(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand e*x - e*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor e*x - e*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel e*x - e*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together e*x - e*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart e*x - e*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand e - e": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor e - e": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel e - e": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together e - e": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart e - e": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + e - e)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + e - e)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + e - e)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + e - e)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + e - e)^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*e + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*e + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*e + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*e + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*e + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand e^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor e^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel e^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together e^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart e^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/e + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/e + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/e + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/e + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/e + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (e*x)/(e*x + e)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (e*x)/(e*x + e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (e*x)/(e*x + e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (e*x)/(e*x + e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (e*x)/(e*x + e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+e)^3/(x+e)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+e)^3/(x+e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+e)^3/(x+e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+e)^3/(x+e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+e)^3/(x+e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+e) + 1/(x-e)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+e) + 1/(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+e) + 1/(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+e) + 1/(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+e) + 1/(x-e)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand e/e*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor e/e*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel e/e*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together e/e*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart e/e*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+sqrt(2))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+sqrt(2))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+sqrt(2))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+sqrt(2))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+sqrt(2))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2)*x + sqrt(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2)*x + sqrt(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2)*x + sqrt(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2)*x + sqrt(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2)*x + sqrt(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - sqrt(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - sqrt(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - sqrt(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - sqrt(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - sqrt(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(2))^2 - 2*sqrt(2)*x - sqrt(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(2))^2 - 2*sqrt(2)*x - sqrt(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(2))^2 - 2*sqrt(2)*x - sqrt(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(2))^2 - 2*sqrt(2)*x - sqrt(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(2))^2 - 2*sqrt(2)*x - sqrt(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(2))*(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(2))*(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(2))*(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(2))*(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(2))*(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2)*x - sqrt(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2)*x - sqrt(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2)*x - sqrt(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2)*x - sqrt(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2)*x - sqrt(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2) - sqrt(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2) - sqrt(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2) - sqrt(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2) - sqrt(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2) - sqrt(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + sqrt(2) - sqrt(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + sqrt(2) - sqrt(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + sqrt(2) - sqrt(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + sqrt(2) - sqrt(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + sqrt(2) - sqrt(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*sqrt(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*sqrt(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*sqrt(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*sqrt(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*sqrt(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/sqrt(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/sqrt(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/sqrt(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/sqrt(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/sqrt(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (sqrt(2)*x)/(sqrt(2)*x + sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (sqrt(2)*x)/(sqrt(2)*x + sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (sqrt(2)*x)/(sqrt(2)*x + sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (sqrt(2)*x)/(sqrt(2)*x + sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (sqrt(2)*x)/(sqrt(2)*x + sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(2))^3/(x+sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(2))^3/(x+sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(2))^3/(x+sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(2))^3/(x+sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(2))^3/(x+sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+sqrt(2)) + 1/(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+sqrt(2)) + 1/(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+sqrt(2)) + 1/(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+sqrt(2)) + 1/(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+sqrt(2)) + 1/(x-sqrt(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2)/sqrt(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2)/sqrt(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2)/sqrt(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2)/sqrt(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2)/sqrt(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(8))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(8))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(8))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(8))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(8))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(8))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(8))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(8))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(8))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(8))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+sqrt(8))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+sqrt(8))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+sqrt(8))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+sqrt(8))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+sqrt(8))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(8)*x + sqrt(8)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(8)*x + sqrt(8)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(8)*x + sqrt(8)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(8)*x + sqrt(8)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(8)*x + sqrt(8)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - sqrt(8)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - sqrt(8)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - sqrt(8)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - sqrt(8)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - sqrt(8)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(8))^2 - 2*sqrt(8)*x - sqrt(8)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(8))^2 - 2*sqrt(8)*x - sqrt(8)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(8))^2 - 2*sqrt(8)*x - sqrt(8)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(8))^2 - 2*sqrt(8)*x - sqrt(8)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(8))^2 - 2*sqrt(8)*x - sqrt(8)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(8))*(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(8))*(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(8))*(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(8))*(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(8))*(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(8)*x - sqrt(8)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(8)*x - sqrt(8)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(8)*x - sqrt(8)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(8)*x - sqrt(8)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(8)*x - sqrt(8)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(8) - sqrt(8)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(8) - sqrt(8)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(8) - sqrt(8)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(8) - sqrt(8)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(8) - sqrt(8)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + sqrt(8) - sqrt(8))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + sqrt(8) - sqrt(8))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + sqrt(8) - sqrt(8))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + sqrt(8) - sqrt(8))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + sqrt(8) - sqrt(8))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*sqrt(8) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*sqrt(8) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*sqrt(8) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*sqrt(8) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*sqrt(8) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(8)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(8)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(8)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(8)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(8)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/sqrt(8) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/sqrt(8) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/sqrt(8) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/sqrt(8) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/sqrt(8) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (sqrt(8)*x)/(sqrt(8)*x + sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (sqrt(8)*x)/(sqrt(8)*x + sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (sqrt(8)*x)/(sqrt(8)*x + sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (sqrt(8)*x)/(sqrt(8)*x + sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (sqrt(8)*x)/(sqrt(8)*x + sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(8))^3/(x+sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(8))^3/(x+sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(8))^3/(x+sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(8))^3/(x+sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(8))^3/(x+sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+sqrt(8)) + 1/(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+sqrt(8)) + 1/(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+sqrt(8)) + 1/(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+sqrt(8)) + 1/(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+sqrt(8)) + 1/(x-sqrt(8))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(8)/sqrt(8)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(8)/sqrt(8)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(8)/sqrt(8)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(8)/sqrt(8)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(8)/sqrt(8)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(x^2))^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(x^2))^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(x^2))^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(x^2))^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(x^2))^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(x^2))^5": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(x^2))^5": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(x^2))^5": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(x^2))^5": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(x^2))^5": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+sqrt(x^2))^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+sqrt(x^2))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+sqrt(x^2))^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+sqrt(x^2))^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+sqrt(x^2))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(x^2)*x + sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(x^2)*x + sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(x^2)*x + sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(x^2)*x + sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(x^2)*x + sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(x^2))^2 - 2*sqrt(x^2)*x - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(x^2))^2 - 2*sqrt(x^2)*x - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(x^2))^2 - 2*sqrt(x^2)*x - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(x^2))^2 - 2*sqrt(x^2)*x - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(x^2))^2 - 2*sqrt(x^2)*x - sqrt(x^2)^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(x^2))*(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(x^2))*(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(x^2))*(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(x^2))*(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(x^2))*(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(x^2)*x - sqrt(x^2)*x + x^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(x^2)*x - sqrt(x^2)*x + x^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(x^2)*x - sqrt(x^2)*x + x^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(x^2)*x - sqrt(x^2)*x + x^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(x^2)*x - sqrt(x^2)*x + x^2": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(x^2) - sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(x^2) - sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(x^2) - sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(x^2) - sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(x^2) - sqrt(x^2)": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + sqrt(x^2) - sqrt(x^2))^4": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + sqrt(x^2) - sqrt(x^2))^4": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + sqrt(x^2) - sqrt(x^2))^4": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + sqrt(x^2) - sqrt(x^2))^4": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + sqrt(x^2) - sqrt(x^2))^4": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*sqrt(x^2) + (x+1)^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*sqrt(x^2) + (x+1)^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*sqrt(x^2) + (x+1)^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*sqrt(x^2) + (x+1)^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*sqrt(x^2) + (x+1)^3": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(x^2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(x^2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(x^2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(x^2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(x^2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/sqrt(x^2) + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/sqrt(x^2) + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/sqrt(x^2) + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/sqrt(x^2) + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/sqrt(x^2) + x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (sqrt(x^2)*x)/(sqrt(x^2)*x + sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (sqrt(x^2)*x)/(sqrt(x^2)*x + sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (sqrt(x^2)*x)/(sqrt(x^2)*x + sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (sqrt(x^2)*x)/(sqrt(x^2)*x + sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (sqrt(x^2)*x)/(sqrt(x^2)*x + sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(x^2))^3/(x+sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(x^2))^3/(x+sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(x^2))^3/(x+sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(x^2))^3/(x+sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(x^2))^3/(x+sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+sqrt(x^2)) + 1/(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+sqrt(x^2)) + 1/(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+sqrt(x^2)) + 1/(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+sqrt(x^2)) + 1/(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+sqrt(x^2)) + 1/(x-sqrt(x^2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(x^2)/sqrt(x^2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(x^2)/sqrt(x^2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(x^2)/sqrt(x^2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(x^2)/sqrt(x^2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(x^2)/sqrt(x^2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+log(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+log(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+log(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+log(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+log(2))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+log(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+log(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+log(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+log(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+log(2))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+log(2))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+log(2))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+log(2))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+log(2))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+log(2))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand log(2)*x + log(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor log(2)*x + log(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel log(2)*x + log(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together log(2)*x + log(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart log(2)*x + log(2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - log(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - log(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - log(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - log(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - log(2)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+log(2))^2 - 2*log(2)*x - log(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+log(2))^2 - 2*log(2)*x - log(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+log(2))^2 - 2*log(2)*x - log(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+log(2))^2 - 2*log(2)*x - log(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+log(2))^2 - 2*log(2)*x - log(2)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+log(2))*(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+log(2))*(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+log(2))*(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+log(2))*(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+log(2))*(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand log(2)*x - log(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor log(2)*x - log(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel log(2)*x - log(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together log(2)*x - log(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart log(2)*x - log(2)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand log(2) - log(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor log(2) - log(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel log(2) - log(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together log(2) - log(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart log(2) - log(2)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + log(2) - log(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + log(2) - log(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + log(2) - log(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + log(2) - log(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + log(2) - log(2))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*log(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*log(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*log(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*log(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*log(2) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand log(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor log(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel log(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together log(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart log(2)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/log(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/log(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/log(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/log(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/log(2) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (log(2)*x)/(log(2)*x + log(2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (log(2)*x)/(log(2)*x + log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (log(2)*x)/(log(2)*x + log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (log(2)*x)/(log(2)*x + log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (log(2)*x)/(log(2)*x + log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+log(2))^3/(x+log(2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+log(2))^3/(x+log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+log(2))^3/(x+log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+log(2))^3/(x+log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+log(2))^3/(x+log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+log(2)) + 1/(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+log(2)) + 1/(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+log(2)) + 1/(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+log(2)) + 1/(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+log(2)) + 1/(x-log(2))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand log(2)/log(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor log(2)/log(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel log(2)/log(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together log(2)/log(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart log(2)/log(2)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sin(1))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sin(1))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sin(1))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sin(1))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sin(1))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sin(1))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sin(1))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sin(1))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sin(1))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sin(1))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+sin(1))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+sin(1))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+sin(1))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+sin(1))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+sin(1))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sin(1)*x + sin(1)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sin(1)*x + sin(1)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sin(1)*x + sin(1)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sin(1)*x + sin(1)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sin(1)*x + sin(1)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - sin(1)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - sin(1)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - sin(1)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - sin(1)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - sin(1)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sin(1))^2 - 2*sin(1)*x - sin(1)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sin(1))^2 - 2*sin(1)*x - sin(1)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sin(1))^2 - 2*sin(1)*x - sin(1)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sin(1))^2 - 2*sin(1)*x - sin(1)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sin(1))^2 - 2*sin(1)*x - sin(1)^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sin(1))*(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sin(1))*(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sin(1))*(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sin(1))*(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sin(1))*(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sin(1)*x - sin(1)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sin(1)*x - sin(1)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sin(1)*x - sin(1)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sin(1)*x - sin(1)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sin(1)*x - sin(1)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sin(1) - sin(1)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sin(1) - sin(1)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sin(1) - sin(1)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sin(1) - sin(1)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sin(1) - sin(1)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + sin(1) - sin(1))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + sin(1) - sin(1))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + sin(1) - sin(1))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + sin(1) - sin(1))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + sin(1) - sin(1))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*sin(1) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*sin(1) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*sin(1) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*sin(1) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*sin(1) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sin(1)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sin(1)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sin(1)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sin(1)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sin(1)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/sin(1) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/sin(1) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/sin(1) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/sin(1) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/sin(1) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (sin(1)*x)/(sin(1)*x + sin(1))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (sin(1)*x)/(sin(1)*x + sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (sin(1)*x)/(sin(1)*x + sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (sin(1)*x)/(sin(1)*x + sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (sin(1)*x)/(sin(1)*x + sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sin(1))^3/(x+sin(1))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sin(1))^3/(x+sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sin(1))^3/(x+sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sin(1))^3/(x+sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sin(1))^3/(x+sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+sin(1)) + 1/(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+sin(1)) + 1/(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+sin(1)) + 1/(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+sin(1)) + 1/(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+sin(1)) + 1/(x-sin(1))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sin(1)/sin(1)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sin(1)/sin(1)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sin(1)/sin(1)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sin(1)/sin(1)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sin(1)/sin(1)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+2^(1/3))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+2^(1/3))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+2^(1/3))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+2^(1/3))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+2^(1/3))^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+2^(1/3))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+2^(1/3))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+2^(1/3))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+2^(1/3))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+2^(1/3))^5": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+2^(1/3))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+2^(1/3))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+2^(1/3))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+2^(1/3))^3": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+2^(1/3))^3": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 2^(1/3)*x + 2^(1/3)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 2^(1/3)*x + 2^(1/3)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 2^(1/3)*x + 2^(1/3)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 2^(1/3)*x + 2^(1/3)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 2^(1/3)*x + 2^(1/3)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^2 - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^2 - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^2 - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^2 - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^2 - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+2^(1/3))^2 - 2*2^(1/3)*x - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+2^(1/3))^2 - 2*2^(1/3)*x - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+2^(1/3))^2 - 2*2^(1/3)*x - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+2^(1/3))^2 - 2*2^(1/3)*x - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+2^(1/3))^2 - 2*2^(1/3)*x - 2^(1/3)^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+2^(1/3))*(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+2^(1/3))*(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+2^(1/3))*(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+2^(1/3))*(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+2^(1/3))*(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 2^(1/3)*x - 2^(1/3)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 2^(1/3)*x - 2^(1/3)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 2^(1/3)*x - 2^(1/3)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 2^(1/3)*x - 2^(1/3)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 2^(1/3)*x - 2^(1/3)*x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 2^(1/3) - 2^(1/3)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 2^(1/3) - 2^(1/3)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 2^(1/3) - 2^(1/3)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 2^(1/3) - 2^(1/3)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 2^(1/3) - 2^(1/3)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "0",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x + 2^(1/3) - 2^(1/3))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x + 2^(1/3) - 2^(1/3))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x + 2^(1/3) - 2^(1/3))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x + 2^(1/3) - 2^(1/3))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x + 2^(1/3) - 2^(1/3))^4": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 4",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*2^(1/3) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "((1 + (3 * (x ^ 2))) + (3 * x)) + (x ^ 3)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*2^(1/3) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(x + 1) ^ 3",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*2^(1/3) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*2^(1/3) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*2^(1/3) + (x+1)^3": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(((x ^ 3) + (3 * (x ^ 2))) + (3 * x)) + 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 2^(1/3)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 2^(1/3)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 2^(1/3)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 2^(1/3)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 2^(1/3)^2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x/2^(1/3) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x/2^(1/3) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x/2^(1/3) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x/2^(1/3) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x/2^(1/3) + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (2^(1/3)*x)/(2^(1/3)*x + 2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (2^(1/3)*x)/(2^(1/3)*x + 2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (2^(1/3)*x)/(2^(1/3)*x + 2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (2^(1/3)*x)/(2^(1/3)*x + 2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (2^(1/3)*x)/(2^(1/3)*x + 2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+2^(1/3))^3/(x+2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+2^(1/3))^3/(x+2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+2^(1/3))^3/(x+2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+2^(1/3))^3/(x+2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+2^(1/3))^3/(x+2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/(x+2^(1/3)) + 1/(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/(x+2^(1/3)) + 1/(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/(x+2^(1/3)) + 1/(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/(x+2^(1/3)) + 1/(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/(x+2^(1/3)) + 1/(x-2^(1/3))": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 2^(1/3)/2^(1/3)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 2^(1/3)/2^(1/3)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 2^(1/3)/2^(1/3)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 2^(1/3)/2^(1/3)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 2^(1/3)/2^(1/3)*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+sqrt(2))*(x-sqrt(2))*(x^2+2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+sqrt(2))*(x-sqrt(2))*(x^2+2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+sqrt(2))*(x-sqrt(2))*(x^2+2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+sqrt(2))*(x-sqrt(2))*(x^2+2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+sqrt(2))*(x-sqrt(2))*(x^2+2)": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (sqrt(2)*sqrt(3) - sqrt(6))*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (sqrt(2)*sqrt(3) - sqrt(6))*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (sqrt(2)*sqrt(3) - sqrt(6))*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (sqrt(2)*sqrt(3) - sqrt(6))*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (sqrt(2)*sqrt(3) - sqrt(6))*x + 1": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (pi+e)*x - pi*x - e*x + x^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (pi+e)*x - pi*x - e*x + x^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (pi+e)*x - pi*x - e*x + x^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (pi+e)*x - pi*x - e*x + x^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (pi+e)*x - pi*x - e*x + x^2": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)*(x+e) - x^2 - (pi+e)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)*(x+e) - x^2 - (pi+e)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)*(x+e) - x^2 - (pi+e)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)*(x+e) - x^2 - (pi+e)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)*(x+e) - x^2 - (pi+e)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (1+sqrt(2))*(1-sqrt(2))*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (1+sqrt(2))*(1-sqrt(2))*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (1+sqrt(2))*(1-sqrt(2))*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (1+sqrt(2))*(1-sqrt(2))*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (1+sqrt(2))*(1-sqrt(2))*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2)*sqrt(2)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2)*sqrt(2)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2)*sqrt(2)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2)*sqrt(2)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2)*sqrt(2)*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(12)*x - 2*sqrt(3)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(12)*x - 2*sqrt(3)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(12)*x - 2*sqrt(3)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(12)*x - 2*sqrt(3)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(12)*x - 2*sqrt(3)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand exp(1)*x - e*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor exp(1)*x - e*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel exp(1)*x - e*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together exp(1)*x - e*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart exp(1)*x - e*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand tau*x - 2*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor tau*x - 2*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel tau*x - 2*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together tau*x - 2*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart tau*x - 2*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sin(0)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sin(0)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sin(0)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sin(0)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sin(0)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi/pi*x - x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi/pi*x - x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi/pi*x - x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi/pi*x - x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi/pi*x - x + x^2": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 0*(1/x) + pi*x": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 0*(1/x) + pi*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 0*(1/x) + pi*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 0*(1/x) + pi*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 0*(1/x) + pi*x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (pi - 3141592653589793/10^15)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (pi - 3141592653589793/10^15)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (pi - 3141592653589793/10^15)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (pi - 3141592653589793/10^15)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (pi - 3141592653589793/10^15)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand log(4)*x - 2*log(2)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor log(4)*x - 2*log(2)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel log(4)*x - 2*log(2)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together log(4)*x - 2*log(2)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart log(4)*x - 2*log(2)*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x^(pi/pi)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x^(pi/pi)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x^(pi/pi)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x^(pi/pi)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x^(pi/pi)": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(11)/(x*(sqrt(11)*sqrt(11) - 11))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(11)/(x*(sqrt(11)*sqrt(11) - 11))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(11)/(x*(sqrt(11)*sqrt(11) - 11))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(11)/(x*(sqrt(11)*sqrt(11) - 11))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(11)/(x*(sqrt(11)*sqrt(11) - 11))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(11) + 1/(1/(x*(sqrt(11)*sqrt(11)-11)))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(11) + 1/(1/(x*(sqrt(11)*sqrt(11)-11)))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(11) + 1/(1/(x*(sqrt(11)*sqrt(11)-11)))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(11) + 1/(1/(x*(sqrt(11)*sqrt(11)-11)))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(11) + 1/(1/(x*(sqrt(11)*sqrt(11)-11)))": {
+  "kind": "unsupported",
+  "reason": "not-polynomial",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand 1/10^400*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor 1/10^400*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel 1/10^400*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together 1/10^400*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart 1/10^400*pi*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand i*x - i*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor i*x - i*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel i*x - i*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together i*x - i*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart i*x - i*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand _c0*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor _c0*x + pi": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel _c0*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together _c0*x + pi": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart _c0*x + pi": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi^0*x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi^0*x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi^0*x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi^0*x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi^0*x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x/pi+1)^4": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x/pi+1)^4": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x/pi+1)^4": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x/pi+1)^4": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x/pi+1)^4": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x*pi^-1 - x/pi + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x*pi^-1 - x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x*pi^-1 - x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x*pi^-1 - x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x*pi^-1 - x/pi + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(1/2)*x - sqrt(2)*x/2 + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(1/2)*x - sqrt(2)*x/2 + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(1/2)*x - sqrt(2)*x/2 + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(1/2)*x - sqrt(2)*x/2 + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(1/2)*x - sqrt(2)*x/2 + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(2)*sqrt(2)*x - 2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(2)*sqrt(2)*x - 2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(2)*sqrt(2)*x - 2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(2)*sqrt(2)*x - 2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(2)*sqrt(2)*x - 2*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(3)*sqrt(3)*x - 3*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(3)*sqrt(3)*x - 3*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(3)*sqrt(3)*x - 3*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(3)*sqrt(3)*x - 3*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(3)*sqrt(3)*x - 3*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(5)*sqrt(5)*x - 5*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(5)*sqrt(5)*x - 5*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(5)*sqrt(5)*x - 5*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(5)*sqrt(5)*x - 5*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(5)*sqrt(5)*x - 5*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(6)*sqrt(6)*x - 6*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(6)*sqrt(6)*x - 6*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(6)*sqrt(6)*x - 6*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(6)*sqrt(6)*x - 6*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(6)*sqrt(6)*x - 6*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(7)*sqrt(7)*x - 7*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(7)*sqrt(7)*x - 7*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(7)*sqrt(7)*x - 7*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(7)*sqrt(7)*x - 7*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(7)*sqrt(7)*x - 7*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(8)*sqrt(8)*x - 8*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(8)*sqrt(8)*x - 8*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(8)*sqrt(8)*x - 8*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(8)*sqrt(8)*x - 8*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(8)*sqrt(8)*x - 8*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(10)*sqrt(10)*x - 10*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(10)*sqrt(10)*x - 10*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(10)*sqrt(10)*x - 10*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(10)*sqrt(10)*x - 10*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(10)*sqrt(10)*x - 10*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(11)*sqrt(11)*x - 11*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(11)*sqrt(11)*x - 11*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(11)*sqrt(11)*x - 11*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(11)*sqrt(11)*x - 11*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(11)*sqrt(11)*x - 11*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(12)*sqrt(12)*x - 12*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(12)*sqrt(12)*x - 12*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(12)*sqrt(12)*x - 12*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(12)*sqrt(12)*x - 12*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(12)*sqrt(12)*x - 12*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(13)*sqrt(13)*x - 13*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(13)*sqrt(13)*x - 13*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(13)*sqrt(13)*x - 13*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(13)*sqrt(13)*x - 13*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(13)*sqrt(13)*x - 13*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(14)*sqrt(14)*x - 14*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(14)*sqrt(14)*x - 14*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(14)*sqrt(14)*x - 14*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(14)*sqrt(14)*x - 14*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(14)*sqrt(14)*x - 14*x + x": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand sqrt(15)*sqrt(15)*x - 15*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor sqrt(15)*sqrt(15)*x - 15*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel sqrt(15)*sqrt(15)*x - 15*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together sqrt(15)*sqrt(15)*x - 15*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart sqrt(15)*sqrt(15)*x - 15*x + x": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^4 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^4 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^4 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^4 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^4 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+y+pi)^2 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+y+pi)^2 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+y+pi)^2 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+y+pi)^2 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+y+pi)^2 {\"variable\":\"x\"}": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi*x - pi*x + x {\"assumptions\":[\"pi > 0\"]}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi*x - pi*x + x {\"assumptions\":[\"pi > 0\"]}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi*x - pi*x + x {\"assumptions\":[\"pi > 0\"]}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi*x - pi*x + x {\"assumptions\":[\"pi > 0\"]}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi*x - pi*x + x {\"assumptions\":[\"pi > 0\"]}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^2 {\"assumptions\":[\"x > 0\"]}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^2 {\"assumptions\":[\"x > 0\"]}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^2 {\"assumptions\":[\"x > 0\"]}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^2 {\"assumptions\":[\"x > 0\"]}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^2 {\"assumptions\":[\"x > 0\"]}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^2 - 2*pi*x - pi^2 {\"conditions\":\"all\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^2 - 2*pi*x - pi^2 {\"conditions\":\"all\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^2 - 2*pi*x - pi^2 {\"conditions\":\"all\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^2 - 2*pi*x - pi^2 {\"conditions\":\"all\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^2 - 2*pi*x - pi^2 {\"conditions\":\"all\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "x ^ 2",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^4 {\"conditions\":\"all\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^4 {\"conditions\":\"all\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^4 {\"conditions\":\"all\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^4 {\"conditions\":\"all\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^4 {\"conditions\":\"all\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^6 {\"limits\":{\"maximumMonomials\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-monomials",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^6 {\"limits\":{\"maximumMonomials\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-monomials",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^6 {\"limits\":{\"maximumMonomials\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-monomials",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^6 {\"limits\":{\"maximumMonomials\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-monomials",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^6 {\"limits\":{\"maximumMonomials\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-monomials",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^6 {\"limits\":{\"maximumDegree\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-degree",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^6 {\"limits\":{\"maximumDegree\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-degree",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^6 {\"limits\":{\"maximumDegree\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-degree",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^6 {\"limits\":{\"maximumDegree\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-degree",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^6 {\"limits\":{\"maximumDegree\":3}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-degree",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":8}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":8}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":8}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":8}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":8}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":40}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":40}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":40}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":40}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":40}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":200}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":200}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":200}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":200}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^6 {\"limits\":{\"maximumRebuildNodes\":200}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-rebuild-nodes",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (x+pi)^6 {\"limits\":{\"maximumConvolutions\":5}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-convolutions",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (x+pi)^6 {\"limits\":{\"maximumConvolutions\":5}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-convolutions",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel (x+pi)^6 {\"limits\":{\"maximumConvolutions\":5}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-convolutions",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together (x+pi)^6 {\"limits\":{\"maximumConvolutions\":5}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-convolutions",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart (x+pi)^6 {\"limits\":{\"maximumConvolutions\":5}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-convolutions",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand x+y+pi {\"limits\":{\"maximumVariables\":1}}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor x+y+pi {\"limits\":{\"maximumVariables\":1}}": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel x+y+pi {\"limits\":{\"maximumVariables\":1}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-variables",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together x+y+pi {\"limits\":{\"maximumVariables\":1}}": {
+  "kind": "limit",
+  "reason": null,
+  "limit": "algebra-variables",
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart x+y+pi {\"limits\":{\"maximumVariables\":1}}": {
+  "kind": "unsupported",
+  "reason": "multivariate-unsupported",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand e^2 - 1 {\"variable\":\"e\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor e^2 - 1 {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(e - 1) * (e + 1)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel e^2 - 1 {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(e ^ 2) - 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together e^2 - 1 {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(e ^ 2) - 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart e^2 - 1 {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(e ^ 2) - 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand pi^2 - 1 {\"variable\":\"pi\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor pi^2 - 1 {\"variable\":\"pi\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(pi - 1) * (pi + 1)",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "cancel pi^2 - 1 {\"variable\":\"pi\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(pi ^ 2) - 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "together pi^2 - 1 {\"variable\":\"pi\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(pi ^ 2) - 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "apart pi^2 - 1 {\"variable\":\"pi\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "(pi ^ 2) - 1",
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "expand (e^2-1)/(e-1) {\"variable\":\"e\"}": {
+  "kind": "unsupported",
+  "reason": "non-rational-coefficients",
+  "limit": null,
+  "value": null,
+  "conditions": [
+   [],
+   []
+  ]
+ },
+ "factor (e^2-1)/(e-1) {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "e + 1",
+  "conditions": [
+   [
+    "nonzero:-1 + e"
+   ],
+   []
+  ]
+ },
+ "cancel (e^2-1)/(e-1) {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "e + 1",
+  "conditions": [
+   [
+    "nonzero:-1 + e"
+   ],
+   []
+  ]
+ },
+ "together (e^2-1)/(e-1) {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "e + 1",
+  "conditions": [
+   [
+    "nonzero:-1 + e"
+   ],
+   []
+  ]
+ },
+ "apart (e^2-1)/(e-1) {\"variable\":\"e\"}": {
+  "kind": "expression",
+  "reason": null,
+  "limit": null,
+  "value": "e + 1",
+  "conditions": [
+   [
+    "nonzero:-1 + e"
+   ],
+   []
+  ]
+ }
+}

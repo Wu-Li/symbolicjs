@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `expand`, `factor`, `cancel`, `together` and `apart` refuse a polynomial with an
+  irrational coefficient in `pi`, `e` or `sqrt(n)` before multiplying it out.
+  `(x+pi)^16` took about 4 seconds to reach `non-rational-coefficients`. Some
+  calls that ended in a `limit` now end `unsupported`, and a value that rounding
+  produced, such as `x` for `(pi - 3141592653589793/10^15)*x + x`, is refused.
+  The screen adds 2.8 KB to every bundle that installs the algebra operations;
+  the budgets of `inequalities`, `analysis`, `systems`, `algebra` and `all` grew by 3 KB.
+
 ## 0.14.2 - 2026-12-24
 
 - Sums and products of many terms are built and canonicalized once instead of
