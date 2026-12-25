@@ -687,10 +687,20 @@ for comparisons, 5,000,000 for construction and revival). A comparison the budge
 `EndpointBudgetError` (`code: 'budget'`). Raise `maxWork` and retry. Equal values of different kinds that cannot be proven equal
 stay undecided. `complement`, `isEmpty`, `toString` and `toJSON` never compare endpoints.
 
+### Real odd roots
+
+On an instance whose `pow` returns the real root of a negative number, such as
+a `predictable` one, `x^(p/q)` with an odd `q` is `sgn(x)^p * |x|^(p/q)` in
+equations, domains, limits, series, integrals and rewrites. `solveEquation`
+finds every real solution of such a power. An exponent that `pow` reads as
+another root than it is written, such as `0.333333333333333`, gives
+`unsupported` where an operation would state a domain, a set or no solution.
+`nthRoot(f, n)` and `cbrt(f)` are solved on every instance.
+
 ### Domains: `domainOf`
 
 `math.domainOf('sqrt(4 - x^2)', 'x')` is `{kind: 'set', target: 'x', value: [-2, 2], conditions: []}`. `value` is exactly the set of real
-`x` at which the expression has a defined real finite value, under MathJS principal branches (so `x^(1/3)` is `[0, Infinity)` and `x/x` is
+`x` at which the expression has a defined real finite value, under MathJS principal branches (so `x^(1/2)` is `[0, Infinity)`, on a `predictable` instance `x^(1/3)` is every real number, and `x/x` is
 `(-Infinity, 0) ∪ (0, Infinity)`); it is not a statement about binary64 evaluation. The walk accepts constants, symbols, `+ - * /`, powers
 with an exact rational exponent (or a positive constant base), and calls of functions whose registry entry has a `domain` rule; everything
 else is declined with a reason, and a function you re-register without a `domain` rule is declined. Obligations on the target must be

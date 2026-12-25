@@ -1,12 +1,14 @@
 import {withHelp} from '../help/documentation.js';
 import {domainOfDoc} from '../help/catalog.js';
 // E4.2: `domainOf(expression, variable, options?)`: the exact set of real x at which the expression has a defined real finite value
-// (the mathematical value under MathJS principal branches). The walk is an allowlist that this module owns; per-function meaning is the
+// (the mathematical value under MathJS principal branches,
+// and the real value of an odd root where the instance's `pow` returns it). The walk is an allowlist that this module owns; per-function meaning is the
 // registry `domain` facet; target obligations become one sign chart (one work counter). See docs/roadmap/epic-4-real-sets-and-inequalities.md.
 import {isConstantNode, isFunctionNode, isOperatorNode, isParenthesisNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {customFactory} from '../custom-factory.js';
 import {exactRationalValue} from '../core/exact-rational.js';
+import {exponentKind} from '../core/odd-root.js';
 import {discoverFreeSymbols} from '../core/free-symbols.js';
 import {predicateToCondition} from '../core/legacy-condition.js';
 import type {PredicateFactory, SymbolicPredicate} from '../core/predicate.js';
@@ -126,6 +128,12 @@ function walk(node: MathNode, target: string, host: DomainOfHost, askOptions: ob
   const power = (base: MathNode, exponent: MathNode): void => {
     visit(base);
     visit(exponent);
+    const root = exponentKind(exponent, host.nodes);
+    if (root.kind === 'ambiguous') decline('unsupported-function', 'a power that pow reads as another root than it is written');
+    if (root.kind === 'odd-root') {
+      if (root.p < 0n) obligations.push(predicates.nonzero(base));
+      return;
+    }
     const exact = exactRationalValue(exponent);
     if (exact !== null) {
       if (exact.denominator === 1n) {

@@ -7,6 +7,7 @@ import {sortedTerms} from '../algebra/multivariate.js';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {DEFAULT_ANTIDERIVATIVE_FACETS} from '../core/antiderivative-facets.js';
 import {exactIntegerSource, exactRationalValue, normalizeRational} from '../core/exact-rational.js';
+import {exponentKind} from '../core/odd-root.js';
 import type {ExactRational} from '../core/exact-rational.js';
 import type {ExpressionResult} from '../core/expression-result.js';
 import {discoverFreeSymbols} from '../core/free-symbols.js';
@@ -196,8 +197,12 @@ export class IntegrationContext {
       for (const arg of args) this.domain(arg, depth + 1);
       if (n.fn === 'divide') this.require({kind: 'nonzero', expression: args[1]!});
       if (n.fn === 'pow') {
+        const root = exponentKind(args[1]!, this.host.nodes);
+        if (root.kind === 'ambiguous') throw new Decline('unsupported-domain');
         const q = exactRationalValue(this.reduce(args[1]!));
-        if (!q || q.denominator !== 1n) this.require({kind: 'positive', expression: args[0]!});
+        if (root.kind === 'odd-root') {
+          if (root.p < 0n) this.require({kind: 'nonzero', expression: args[0]!});
+        } else if (!q || q.denominator !== 1n) this.require({kind: 'positive', expression: args[0]!});
         else if (q.numerator < 0n) this.require({kind: 'nonzero', expression: args[0]!});
       }
       return;
@@ -261,7 +266,10 @@ export class IntegrationContext {
   power(exponent: MathNode): MathNode {
     const plusOne = this.reduce(this.add(this.specialize(exponent), this.one));
     const q = exactRationalValue(exponent);
-    if (!q || q.denominator !== 1n) this.require({kind: 'positive', expression: this.x});
+    const root = exponentKind(exponent, this.host.nodes);
+    if (root.kind === 'ambiguous') throw new Decline('unsupported-domain');
+    if (root.kind !== 'odd-root' && (!q || q.denominator !== 1n)) this.require({kind: 'positive', expression: this.x});
+    else if (root.kind === 'odd-root' && root.p < 0n) this.require({kind: 'nonzero', expression: this.x});
     const minusOne = this.truth(this.host.predicates.zero(plusOne));
     const log = () => {
       if (!this.trusted('log', 'abs')) throw new Decline('no-rule');

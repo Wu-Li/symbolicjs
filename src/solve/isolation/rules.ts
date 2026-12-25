@@ -3,6 +3,7 @@ import type {MathNode} from 'mathjs';
 import {nodeSymbols} from '../../analysis.js';
 import {inverseExp, inverseLog, inverseSqrt} from '../../core/isolation-inverses.js';
 import {exactRationalValue} from '../../core/exact-rational.js';
+import {exponentKind} from '../../core/odd-root.js';
 import {pattern} from '../../core/pattern.js';
 import type {Pattern} from '../../core/pattern.js';
 import type {PredicateFactory} from '../../core/predicate.js';
@@ -121,6 +122,21 @@ export function createIsolationRules(
       ...(even ? [predicates.nonnegative(evenRoot(context).source)] : [])
     ];
   };
+  const oddRoot = (context: RewriteBuildContext) => {
+    const kind = exponentKind(capture(context, 'n'), context.nodes);
+    return kind.kind === 'odd-root' ? kind : null;
+  };
+  const plainExponent = (context: RewriteBuildContext) => exponentKind(capture(context, 'n'), context.nodes).kind === 'other';
+  const power = (context: RewriteBuildContext, base: MathNode, exponent: bigint) =>
+    op(context, '^', 'pow', [base, context.nodes.constant(Number(exponent))]);
+  /** The instance takes the real cube root of a negative number. */
+  const realOddRoots = (context: RewriteBuildContext) => exponentKind(op(context, '/', 'divide',
+    [context.nodes.constant(1), context.nodes.constant(3)]), context.nodes).kind === 'odd-root';
+  const rootIndex = (context: RewriteBuildContext) => {
+    const value = exactRationalValue(capture(context, 'n'));
+    return value !== null && value.denominator === 1n && value.numerator > 0n ? value.numerator : null;
+  };
+
   const logBase = (context: RewriteBuildContext, base: MathNode) => [
     predicates.positive(base),
     predicates.nonzero(op(context, '-', 'subtract', [base, one(context)]))
@@ -197,7 +213,7 @@ export function createIsolationRules(
       id: 'isolate.reciprocal-root-power',
       description: 'f ^ (1/n) = o  =>  f = o ^ n  (o >= 0 for even n)',
       pattern: state(pattern.operator('^', [dependent('f'), free('n')])),
-      condition: (context) => powerInverse(capture(context, 'n'))?.kind === 'reciprocal-root',
+      condition: (context) => plainExponent(context) && powerInverse(capture(context, 'n'))?.kind === 'reciprocal-root',
       replace: (context) => {
         const inverse = powerInverse(capture(context, 'n')) as {kind: 'reciprocal-root'; degree: number};
         return next(context, capture(context, 'f'),
@@ -207,6 +223,35 @@ export function createIsolationRules(
         const inverse = powerInverse(capture(context, 'n')) as {kind: 'reciprocal-root'; degree: number};
         return inverse.degree % 2 === 0 ? [predicates.nonnegative(capture(context, 'o'))] : [];
       })
+    }),
+    rewriteRule({
+      // t -> t^q is one to one on the reals for an odd q, so this is an equivalence.
+      id: 'isolate.odd-root-power',
+      description: 'f ^ (p/q) = o  =>  f ^ p = o ^ q  (q odd)',
+      pattern: state(pattern.operator('^', [dependent('f'), free('n')])),
+      condition: (context) => oddRoot(context) !== null,
+      replace: (context) => {
+        const {p, q} = oddRoot(context)!;
+        const value = power(context, capture(context, 'o'), q);
+        if (p === 1n) return next(context, capture(context, 'f'), value);
+        if (p === -1n) return next(context, capture(context, 'f'), op(context, '/', 'divide', [one(context), value]));
+        return next(context, power(context, capture(context, 'f'), p), value);
+      },
+      requirements: ((context) => oddRoot(context)!.p < 0n ? [predicates.nonzero(capture(context, 'o'))] : [])
+    }),
+    rewriteRule({
+      id: 'isolate.nth-root',
+      description: 'nthRoot(f, n) = o  =>  f = o ^ n  (o >= 0 for even n)',
+      pattern: state(pattern.function('nthRoot', [dependent('f'), free('n')])),
+      condition: (context) => rootIndex(context) !== null,
+      replace: (context) => next(context, capture(context, 'f'), power(context, capture(context, 'o'), rootIndex(context)!)),
+      requirements: ((context) => rootIndex(context)! % 2n === 0n ? [predicates.nonnegative(capture(context, 'o'))] : [])
+    }),
+    rewriteRule({
+      id: 'isolate.cube-root',
+      description: 'cbrt(f) = o  =>  f = o ^ 3',
+      pattern: state(pattern.function('cbrt', [dependent('f')])),
+      replace: (context) => next(context, capture(context, 'f'), power(context, capture(context, 'o'), 3n))
     }),
     rewriteRule({
       id: 'isolate.odd-power',
@@ -236,6 +281,11 @@ export function createIsolationRules(
       id: 'isolate.exponential',
       description: 'a ^ f = o  =>  f = log(o) / log(a)  (a > 0, a != 1, o > 0)',
       pattern: state(pattern.operator('^', [free('a'), dependent('f')])),
+      // (-8)^(1/3) is -2: a base of zero or less is no exponential to invert.
+      condition: (context) => {
+        const base = exactRationalValue(capture(context, 'a'));
+        return base === null || base.numerator > 0n || !realOddRoots(context);
+      },
       replace: (context) => next(context, capture(context, 'f'), op(context, '/', 'divide', [
         context.nodes.call('log', [capture(context, 'o')]),
         context.nodes.call('log', [capture(context, 'a')])

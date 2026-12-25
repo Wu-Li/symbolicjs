@@ -62,9 +62,72 @@ Trimming cannot recover the 2,419 bytes `all` is over without removing guards or
 - Mutations that must be caught: refusing whenever the atom occurs (`pi - pi`); dropping the divisor rule (`sqrt(11)/(x*(sqrt(11)*sqrt(11) - 11))`); dropping the generator rule (`e^2 - 1` with `variable: 'e'`); admitting any call (`sin(0)*x + x`); dropping the `t^2 = n` reduction (`sqrt(11)*sqrt(11)*x - 11*x + x`).
 - `scripts/benchmark.mjs`: the five operations on `(x+pi)^p`, `(x+e)^p` and `(x+sqrt(2))^p` for p = 16, 24 and 32, the fraction operations over `(x+2)`, each bounded at 2 s in the commit gate, and one input that passes both the screen and today's code, `expand("(x + pi - pi)^32")`, bounded at 2 s. The 200 ms line of R1 is measured in a ticket of its own with its environment, for every row. A row that misses is profiled before anything else changes.
 
-## E2: real odd roots (to be designed)
+## E2: real odd roots
 
-Meaning: for an exponent `p/q` in lowest terms with `q` odd and above 1, on an instance whose `pow` returns the real root (`predictable: true`), `x^(p/q)` is `sgn(x)^p * |x|^(p/q)`, and `x != 0` when `p < 0`. Sites found so far: `core/definedness.ts` (binary64 exponent, asks `nonnegative(base)`), `inequalities/domain.ts` (`power`), `solve/isolation/rules.ts` (no rule for `f^(p/q)`, `nthRoot`, `cbrt`), `core/verify.ts`, `real-analysis/limits.ts` and `taylor.ts`, `calculus/integrate.ts` (asks a positive base), `core/canonicalize/engine.ts` (power laws).
+Meaning (P1, P5): for a literal or exactly evaluated exponent `p/q` in lowest terms with `q` odd and above 1, on an instance whose `pow(-1, exponent)` is the real `(-1)^p`, `x^(p/q)` is `sgn(x)^p * |x|^(p/q)` for every real `x`, and `x != 0` when `p < 0`.
+
+### What 1ce632c does today (predictable instance, receipt `d803baf5`)
+
+- Wrong: `domainOf` of `x^(1/3)`, `x^(2/3)`, `(x-1)^(2/3)`, `x^(-1/3)` excludes negative bases. `solveEquation` gives `contradiction` for `x^(1/3) =:= -2`, `2*x^(1/3) =:= -4`, `x^0.2 =:= -2`, `y =:= (-8)^(2/3)`, and only `8` for `(x^(1/3))^2 =:= 4`. `limit` of `x^(1/3)` at -8 and of `x^(-1/3)` from the left is `not-defined-near-point`, and two-sided `x^(-1/3)` at 0 is `+infinity`. `quadrature` and `definiteIntegral` answer `outside-domain`. `refine((x^(1/3))^3)` asks `x >= 0`.
+- No rule or unsupported, which is honest: `solveInequality`, `series`, `solveSystem`, `solveRecurrence`; `x^(2/3) =:= 4`, `x^(-1/3) =:= 2`, `nthRoot(x, 3)` and `cbrt(x)` equations.
+- A value: `integrate`, `differentiate`.
+
+The specification of Wu-Li/spoke#1203 accepts its table's value or the engine's `unsupported` in every operation. So E2 repairs every wrong statement, adds the equation rules, and adds no other method.
+
+### One classifier
+
+`core/odd-root.ts`: `exponentKind(node, math)` returns
+- `odd-root` (with `p`, `q`): `exactRationalValue` gives `p/q`, `q` odd above 1, and the instance's `pow(-1, evaluate(node))` is the real `(-1)^p`;
+- `ambiguous`: `pow(-1, evaluate(node))` is a real number and the exact reading is not that odd root (as for `0.333333333333333`, or an exponent beyond the exact bound);
+- `other`: everything else, including integers, even denominators, names, and every instance whose `pow` is not real there. **`other` behaves exactly as today (R8).**
+
+### Sites
+
+| Site | `odd-root` | `ambiguous` |
+| --- | --- | --- |
+| `core/definedness.ts` | no `nonnegative(base)`; `nonzero(base)` when `p < 0` as now | no change: it only adds conditions, and a condition never states an empty set by itself |
+| `inequalities/domain.ts` (`power`) | only `nonzero` when `p < 0` | `decline('unsupported-function', ...)` |
+| `solve/isolation/rules.ts` | one rule, first: `f^(p/q) = o  =>  f^p = o^q` (equivalent since `t -> t^q` is injective on the reals for odd `q`), requirement `nonzero(f)` when `p < 0`; the existing integer-power rules finish it, so an even `p` asks `o^q >= 0` and gives both signs | no rule matches: `no-rule` |
+| `solve/isolation/rules.ts` | `nthRoot(f, n) = o` and `cbrt(f) = o`, `n` a positive integer literal: `f = o^n`, `o >= 0` for even `n` | - |
+| `core/verify.ts` | already evaluates with the instance; a candidate of the right sign passes once definedness no longer asks `nonnegative` | a candidate is not `proven` |
+| `real-analysis/limits.ts`, `taylor.ts` | guard `nonzero` (or none for `p/q > 1` where the derivative order allows), not `positive`; `realPower` already takes the odd root of a proved negative value | `unsupported` |
+| `calculus/integrate.ts` | the power rule asks `nonzero` only when the result's exponent is negative, not `positive` | unchanged (asks `positive`) |
+| `calculus/differentiate.ts` | `nonzero` when `p/q < 1`, not `positive`/`nonnegative` | unchanged |
+| `core/canonicalize/engine.ts` power laws, `core/refine.ts` | a law applies to a base not proved nonnegative only when every exponent in it is an odd root or an integer; never through `exp`/`log` for a base not proved positive (R7) | unchanged |
+| `definiteIntegral`, `quadrature` | through the domain walk; an exponent at or below -1 across a zero of the base stays divergent or `unsupported`, never a value | `unsupported` |
+
+A site the observation or the code shows to behave otherwise than this table is brought back as an amendment.
+
+### Impact
+
+`solveEquation`, `solveSystem`, `domainOf`, `solveInequality`, `limit`, `series`, `integrate`, `differentiate`, `definiteIntegral`, `quadrature`, `refine` and the rewrite operations, all only for inputs with an odd root on a predictable instance. No public type changes. Bundles of every group with `core` grow; budgets are measured with E2 and re-baselined by their growth.
+
+### Acceptance
+
+- `test/odd-roots.spec.ts` on a `predictable: true` instance holds both tables of the Spoke specification: each row gives the listed value or `unsupported`, never `contradiction`, `does-not-exist`, `outside-domain` or a set that excludes a negative base where `pow` is real; equation rows give exactly the listed solutions. A row's set or value is compared with `pow` at sample points on both sides of 0. For `n` = 3 and 5, `x^(1/n)` never contradicts `nthRoot(x, n)`.
+- `definiteIntegral("x^(-5/3)", "x", -1, 1)` is not a value.
+- A record at `1ce632c` of the same operations over inputs without an odd root (integer, even-denominator and symbolic exponents), on a default and on a predictable instance, is unchanged; and on a default instance also over the odd-root inputs (R8).
+- Mutations that must be caught: classifying by `exponent !== Math.floor(exponent)` alone (the even-denominator record); dropping the instance check (the non-predictable record); the isolation rule without `nonzero` for `p < 0`.
+
+### Amendments from the E2 review (2026-12-25, library Architect: revise; all adopted as written, so no second pass)
+
+These override the text and the table above.
+
+1. **Classifier order.** Integer exact or evaluated exponent: `other`. `pow(-1, e)` missing, throwing or not a finite real: `other`. Exact reading `p/q`, odd `q > 1`, sign agrees: `odd-root`. Anything else: `ambiguous`. The configuration is read live.
+2. **Definedness, `ambiguous`:** drop `nonnegative`, keep `nonzero` for a negative exponent (a disproven condition would state a contradiction). **Verify (R5):** a closed candidate that the instance evaluates to a finite real is accepted; that never proves a complete set.
+3. **Isolation:** `isolate.reciprocal-root-power` excludes `odd-root` and `ambiguous` explicitly. The new rule asks `nonzero(o)` when `p < 0`, and for `p = ±1` emits `f = o^q` or `f = 1/o^q` directly. Mutation "without nonzero" is aimed at `p = -1`.
+4. **`isolate.exponential`:** on an instance with real odd roots, no rule when the base is exactly zero or negative. `(-8)^x =:= -8` on default instances is a separate issue.
+5. **`nthRoot(f, n)` and `cbrt(f)` rules** act on default instances too: a named exception to R8. `test/isolation-rules.spec.ts` changes its no-rule row for `nthRoot(x, 3)`.
+6. **Calculus:** `calculus/derivative.ts` (185-200) asks `nonzero` for `p/q < 1`, nothing above 1. `calculus/integrate.ts` `domain()` (198-202) as well as `power()`. `calculus/integration-evaluator.ts` (52) uses the signed root. `ambiguous` in `integrate` and `differentiate`: `unsupported`.
+7. **Taylor and limits:** guard `nonzero` for every odd root. A classified power with a nonzero value that is not proved of one sign is `value^(p/q)`, outside the `realPower` path that `nthRoot` shares.
+8. **`core/refine.ts`:** `refine.power-power` needs only definedness when every exponent is an integer or odd root, and declines for `ambiguous`. The canonicalizer row is definedness only.
+9. **Acceptance:** two-sided `x^(-1/3)` at 0 may be `does-not-exist`, never `not-defined-near-point`. Rows added: `y =:= x^a` with `a` as `1/3` and `0.3333333333333333` at `x = -8`; `y =:= (-8)^0.333333333333333`; `x^0.333333333333333` in each operation; `(-8)^x =:= -2`; `x^sqrt(4) =:= 9` on a default instance; the series of `a^(1/3)*x`; `integrate("x^(1/3)")` without `x > 0`; `quadrature` across 0; `singularities` and `criticalPoints` of `x^(1/3)`; predictable BigNumber and Fraction instances unchanged.
+10. **Also affected:** `singularities`, `criticalPoints`, `monotonicity`, `convexity`, `numericSolve`, `solveAll`, `isolateEquation`, `implicitDerivative`, `definedness`. Documents: `docs/api.md` (the domain of `x^(1/3)`), `docs/roadmap/epic-4-real-sets-and-inequalities.md`, the header of `inequalities/domain.ts`, `CHANGELOG.md`. Unread by the reviewer and to be searched while building: `solve-all.ts`, `parametric.ts`, `trigonometric.ts`, `calculus/implicit.ts`, `calculus/vector.ts`, `polynomial.ts`; and whether `pow` exists in the lean installs.
+
+### Found while building E2
+
+- An exponent with no exact reading (`pi`, `sqrt(2)`) is `other`, not `ambiguous` as amendment 1 reads: a predictable `pow` gives such a base a real number through a fraction approximation, and the engine's answers for `x^pi` must stay as they are (R8).
+- Budgets, E2 adding about 2 KB where `core` or isolation is bundled: inequalities 261,000, analysis 432,000, algebra 201,000, solver base 181,000, base + isolation 196,000, base + numeric 188,000, all 553,000.
 
 ## E3: algebra limits for `differentiate` and the inequality domain
 

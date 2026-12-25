@@ -7,6 +7,7 @@ import {
 import type {MathNode} from 'mathjs';
 import type {OperationDomain} from './domains.js';
 import {MathAdapter} from './math-adapter.js';
+import {exponentKind} from './odd-root.js';
 import {NodeBuilder} from './node-builder.js';
 import {
   predicateKey,
@@ -123,10 +124,14 @@ export class DefinednessAnalyzer {
         if (exponent !== null && exponent < 0) {
           requirements.push(this.#predicates.nonzero(node.args[0]));
         }
+        // A real odd root is defined at a negative base. An exponent that is
+        // only nearly one adds no condition either: a disproven condition would
+        // state a contradiction.
         if (
           domain === 'real' &&
           exponent !== null &&
-          !Number.isInteger(exponent)
+          !Number.isInteger(exponent) &&
+          exponentKind(node.args[1], this.#nodes).kind === 'other'
         ) {
           requirements.push(this.#predicates.nonnegative(node.args[0]));
         }

@@ -1,6 +1,7 @@
 import {isFunctionNode, isOperatorNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {exactRationalValue} from '../core/exact-rational.js';
+import {exponentKind} from '../core/odd-root.js';
 import type {IntegrationContext} from './integrate.js';
 import {unwrapIntegralNode} from './integrate.js';
 
@@ -49,7 +50,11 @@ export function realScalar(expression: MathNode, c: IntegrationContext, bindings
     case 'multiply': return values.reduce((product, v) => product * v, 1);
     case 'subtract': return a! - b!;
     case 'divide': return a! / b!;
-    case 'pow': return a! ** b!;
+    case 'pow': {
+      const root = a! < 0 ? exponentKind(n.args[1]!, c.host.nodes) : undefined;
+      if (root?.kind !== 'odd-root') return a! ** b!;
+      return (root.p % 2n === 0n ? 1 : -1) * (-a!) ** b!;
+    }
     default: return NaN;
   }
 }

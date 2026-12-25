@@ -6,6 +6,7 @@ import {ExactField, MatrixDecline, MatrixLimit} from '../algebra/exact-field.js'
 import {sortedTerms} from '../algebra/multivariate.js';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {compareRationals, exactRationalValue} from '../core/exact-rational.js';
+import {exponentKind} from '../core/odd-root.js';
 import {discoverFreeSymbols} from '../core/free-symbols.js';
 import type {ExpressionLimitKind} from '../core/expression-result.js';
 import {DEFAULT_FUNCTION_FACETS} from '../core/function-facets.js';
@@ -440,6 +441,23 @@ export class LimitContext {
       const powered = this.host.nodes.operator('^', 'pow', [a.value, this.coefficients.q(exponent)]);
       const exact = this.coefficients.exact(powered);
       return valueOf(exact ? this.coefficients.q(exact) : powered, scope);
+    }
+    const root = exponentKind(node.args[1]!, this.host.nodes);
+    if (root.kind === 'ambiguous') return base;
+    if (root.kind === 'odd-root') {
+      const even = root.p % 2n === 0n;
+      if (a.kind === 'infinite') {
+        if (root.p < 0n) return valueOf(this.coefficients.zero, scope);
+        return outcome({kind: 'infinite', sign: even ? 1 : a.sign}, scope);
+      }
+      if (root.p < 0n && this.truth('nonzero', a.value, scope) !== 'proven') return base;
+      const fraction = this.coefficients.q(this.coefficients.numeric.rational(root.p, root.q));
+      const known = this.coefficients.exact(a.value);
+      const exact = known && this.coefficients.numeric.realPower(known, root.p, root.q);
+      if (exact) return valueOf(this.coefficients.q(exact), scope);
+      const negative = this.truth('negative', a.value, scope) === 'proven';
+      const powered = this.host.nodes.operator('^', 'pow', [negative ? this.coefficients.neg(a.value) : a.value, fraction]);
+      return valueOf(negative && !even ? this.coefficients.neg(powered) : powered, scope);
     }
     const positive = a.kind === 'infinite' ? a.sign === 1 : this.truth('positive', a.value, scope) === 'proven';
     if (!positive) return base;

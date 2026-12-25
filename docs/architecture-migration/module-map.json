@@ -97,6 +97,7 @@
     {"path":"src/core/matcher.ts","currentRole":"typed deterministic structural and semantic matcher with bounded associative/commutative backtracking","targetLayer":"core.matcher","migrationChapter":6,"action":"new"},
     {"path":"src/core/math-adapter.ts","currentRole":"instance-local supported MathJS API boundary","targetLayer":"integration.mathjs","migrationChapter":1,"action":"new"},
     {"path":"src/core/node-builder.ts","currentRole":"configured-instance MathNode construction","targetLayer":"integration.mathjs","migrationChapter":1,"action":"new"},
+    {"path":"src/core/odd-root.ts","currentRole":"classification of an exponent as a real odd root of the configured instance","targetLayer":"core.numeric-exactness","migrationChapter":9,"action":"new"},
     {"path":"src/core/operation-context.ts","currentRole":"operation-neutral limits, assumptions, scope, memoization, and diagnostics","targetLayer":"core.operation-context","migrationChapter":1,"action":"new"},
     {"path":"src/core/pattern.ts","currentRole":"typed pattern combinators and immutable matcher contracts","targetLayer":"core.matcher","migrationChapter":6,"action":"new"},
     {"path":"src/core/predicate.ts","currentRole":"typed symbolic predicates and three-valued judgments","targetLayer":"core.predicates","migrationChapter":2,"action":"new"},

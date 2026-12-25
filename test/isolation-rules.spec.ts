@@ -85,9 +85,11 @@ describe('isolation rule pack', () => {
     expect(step('x * c').successors.map((entry) => entry.other)).toEqual(['o / c']);
     expect(step('c + x').successors.map((entry) => entry.other)).toEqual(['o - c']);
     expect(step('(x) * c').successors[0]?.expression).toBe('x');
-    for (const unsupported of ['x ^ 0', 'x ^ y', 'x ^ 0.3', 'sin(x)', 'log(2, x)', 'nthRoot(x, 3)']) {
+    for (const unsupported of ['x ^ 0', 'x ^ y', 'x ^ 0.3', 'sin(x)', 'log(2, x)']) {
       expect(step(unsupported), unsupported).toEqual({stuck: 1, successors: []});
     }
+    expect(step('nthRoot(x, 3)').successors.map((entry) => entry.other)).toEqual(['o ^ 3']);
+    expect(step('cbrt(x)').successors.map((entry) => entry.other)).toEqual(['o ^ 3']);
   });
 });
 

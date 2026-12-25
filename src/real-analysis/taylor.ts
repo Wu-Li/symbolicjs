@@ -7,6 +7,7 @@ import {PolynomialWork, PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {SeriesArithmetic, SeriesBound, SeriesDecline, rationalCoefficients} from '../calculus/series.js';
 import type {CoefficientAlgebra, SeriesTerm, TruncatedSeries} from '../calculus/series.js';
 import {exactIntegerSource, exactRationalValue, normalizeRational} from '../core/exact-rational.js';
+import {exponentKind} from '../core/odd-root.js';
 import type {ExactRational} from '../core/exact-rational.js';
 import type {ExpressionResult} from '../core/expression-result.js';
 import {discoverFreeSymbols} from '../core/free-symbols.js';
@@ -62,6 +63,7 @@ export class TaylorContext {
   readonly facts = new Map<string, Set<Property>>();
   #assumptions: ReturnType<typeof resolveAssumptions>;
   readonly #isConfiguredName: (name: string) => boolean;
+  #oddRoot = false;
   center: MathNode;
   punctured = false;
 
@@ -96,6 +98,10 @@ export class TaylorContext {
         if (denominator % 2n !== 0n && this.truth('negative', value) === 'proven') {
           const power = this.host.nodes.operator('^', 'pow', [this.neg(value), exponent]);
           return numerator % 2n === 0n ? power : this.neg(power);
+        }
+        // Under a real odd root a value that is only known not to vanish keeps its power.
+        if (this.#oddRoot && this.truth('nonzero', value) === 'proven') {
+          return this.host.nodes.operator('^', 'pow', [value, exponent]);
         }
       }
     }, work);
@@ -421,14 +427,22 @@ export class TaylorContext {
       const exponent = this.exact(node.args[1]!);
       if (!exponent) throw new TaylorFailure('unsupported-node');
       let base = a!;
-      const guard = exponent.denominator !== 1n ? 'positive' : exponent.numerator < 0n ? 'nonzero' : undefined;
+      const root = exponentKind(node.args[1]!, this.host.nodes);
+      if (root.kind === 'ambiguous') throw new TaylorFailure('unsupported-node');
+      const guard = root.kind === 'odd-root' ? 'nonzero' :
+        exponent.denominator !== 1n ? 'positive' : exponent.numerator < 0n ? 'nonzero' : undefined;
       if (guard) {
         if (this.punctured) base = this.acceptLeading(base, guard).series;
         else this.require(guard, this.constant(base));
       }
-      const value = exponent.numerator === 0n ? this.scalar(this.one) :
-        this.kernel.rationalPower(base, exponent.numerator, exponent.denominator);
-      return this.clip(value);
+      this.#oddRoot = root.kind === 'odd-root';
+      try {
+        const value = exponent.numerator === 0n ? this.scalar(this.one) :
+          this.kernel.rationalPower(base, exponent.numerator, exponent.denominator);
+        return this.clip(value);
+      } finally {
+        this.#oddRoot = false;
+      }
     }
     throw new TaylorFailure('unsupported-node');
   }

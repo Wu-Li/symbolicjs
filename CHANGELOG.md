@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- On a `predictable` instance an odd root of a negative number is real in every
+  operation. `x^(1/3) =:= -2` had no solution and now gives -8;
+  `(x^(1/3))^2 =:= 4` gives -8 and 8; the domain of `x^(1/3)` is every real
+  number. `nthRoot` and `cbrt` equations are solved on every instance. The
+  budgets of `inequalities`, `analysis`, `algebra`, `solver base`,
+  `base + isolation`, `base + numeric` and `all` grew by 2 to 5 KB.
 - `expand`, `factor`, `cancel`, `together` and `apart` refuse a polynomial with an
   irrational coefficient in `pi`, `e` or `sqrt(n)` before multiplying it out.
   `(x+pi)^16` took about 4 seconds to reach `non-rational-coefficients`. Some
