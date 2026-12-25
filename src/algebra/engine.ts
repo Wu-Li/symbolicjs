@@ -515,16 +515,20 @@ export class AlgebraEngine {
     return null;
   }
 
-  #canonical(
-    node: MathNode,
-    state: WorkingState
-  ): InternalResult<MathNode> {
-    const result = this.#canonicalization.canonicalize(node, state.context, {
+  #canonicalize(node: MathNode, state: WorkingState) {
+    return this.#canonicalization.canonicalize(node, state.context, {
       profile: 'scalar',
       maximumNodes: state.limits.maximumRebuildNodes,
       maximumPasses: 8,
       maximumSteps: Math.max(1, state.limits.maximumConvolutions)
     });
+  }
+
+  #canonical(
+    node: MathNode,
+    state: WorkingState
+  ): InternalResult<MathNode> {
+    const result = this.#canonicalize(node, state);
     this.#addRequirements(state, result.requirements);
     if (result.limit) {
       return result.limit;
@@ -607,6 +611,27 @@ export class AlgebraEngine {
       return valueResult(this.#nodes.constant(identity));
     }
     let result = values[0]!;
+    // Join first and canonicalize once: canonicalizing each prefix in turn
+    // normalizes the whole chain again for every value.
+    if (values.length > 2) {
+      let joined = result;
+      for (const value of values.slice(1)) {
+        joined = this.#nodes.operator(op, fn, [joined, value]);
+      }
+      // The raw chain can hold more nodes than any prefix that has already
+      // folded. It, and a chain that needs more passes, is built term by term.
+      let nodes = 0;
+      joined.traverse(() => {
+        nodes += 1;
+      });
+      if (nodes <= state.limits.maximumRebuildNodes) {
+        const single = this.#canonicalize(joined, state);
+        if (single.limit?.limit !== 'canonicalPasses') {
+          this.#addRequirements(state, single.requirements);
+          return single.limit ?? valueResult(single.expression);
+        }
+      }
+    }
     for (const value of values.slice(1)) {
       const combined = this.#operator(op, fn, [result, value], state);
       if (isInternalFailure(combined)) {

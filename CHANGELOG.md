@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.14.2 - 2026-12-24
+
+- Sums and products of many terms are built and canonicalized once instead of
+  prefix by prefix, so large expansions such as `(x+1)^64` take about 1.5
+  seconds instead of twenty. The walk adds 4.0 KB to every bundle that installs
+  `core`; the budgets of `inequalities`, `systems`, `algebra`, `calculus`,
+  `base + polynomial`, `base + compound-trigonometric` and `all` grew by 4 KB.
+
 ## 0.14.1 - 2026-11-30
 
 - Native MathJS help covers all 49 installed SymbolicJS operations and services, with runnable examples and related functions.

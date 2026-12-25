@@ -73,7 +73,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, inequalitiesDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
-    budget: 252_000
+    budget: 256_000
   },
   {
     name: 'analysis',
@@ -89,7 +89,7 @@ const CASES = [
       import {importDependencies} from ${entry('entries/core.js')};
       export default (math) => importDependencies(math, systemsDependencies);`,
     excludes: [...allSolvers, ...CALCULUS_MODULES, ...ANALYSIS_MODULES, 'inequalities/solve-inequality.js'],
-    budget: 260_000
+    budget: 264_000
   },
   {
     name: 'algebra',
@@ -98,7 +98,7 @@ const CASES = [
       export default (math) => importDependencies(math, algebraDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...CALCULUS_MODULES],
     excludedHelp: [QUADRATURE_HELP, POLYNOMIAL_HELP],
-    budget: 192_000
+    budget: 196_000
   },
   {
     name: 'calculus',
@@ -107,7 +107,7 @@ const CASES = [
       export default (math) => importDependencies(math, calculusDependencies);`,
     excludes: [...BASE_MODULES, ...allSolvers, ...ALGEBRA_OPERATION_MODULES, ...ANALYSIS_MODULES],
     excludedHelp: [POLYNOMIAL_HELP],
-    budget: 165_000
+    budget: 169_000
   },
   {
     name: 'solver base',
@@ -118,9 +118,9 @@ const CASES = [
   },
   ...[
     ['isolation', 'isolateEquationDependencies', [], 193_000],
-    ['polynomial', 'polynomialSolveDependencies', [], 248_000],
+    ['polynomial', 'polynomialSolveDependencies', [], 252_000],
     ['trigonometric', 'trigonometricSolveDependencies', [], 190_000],
-    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 269_000],
+    ['compound-trigonometric', 'compoundTrigonometricSolveDependencies', ['polynomial', 'trigonometric', 'compound'], 273_000],
     ['numeric', 'numericSolveDependencies', [], 186_000]
   ].map(([name, collection, keep, budget]) => ({
     name: `base + ${name}`,
@@ -135,7 +135,7 @@ const CASES = [
     source: `import {importsymbolicjs} from ${entry('index.js')};
       export default importsymbolicjs;`,
     excludes: [],
-    budget: 540_000
+    budget: 544_000
   },
   {
     name: 'main entry, one helper',
