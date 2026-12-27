@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.1 - 2026-12-26
+
 - `integrate`, `definiteIntegral`, `quadrature` and `series` answer for `nthRoot(x, n)`
   as for `x^(1/n)`, for an odd integer `n` other than 1 and -1, on an instance
   whose `pow` takes the real root of a negative base (`predictable`). They ended
