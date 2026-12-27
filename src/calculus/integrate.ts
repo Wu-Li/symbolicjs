@@ -7,7 +7,7 @@ import {sortedTerms} from '../algebra/multivariate.js';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {DEFAULT_ANTIDERIVATIVE_FACETS} from '../core/antiderivative-facets.js';
 import {exactIntegerSource, exactRationalValue, normalizeRational} from '../core/exact-rational.js';
-import {exponentKind} from '../core/odd-root.js';
+import {exponentKind, oddRootsAsPowers} from '../core/odd-root.js';
 import type {ExactRational} from '../core/exact-rational.js';
 import type {ExpressionResult} from '../core/expression-result.js';
 import {discoverFreeSymbols} from '../core/free-symbols.js';
@@ -412,8 +412,9 @@ export function integrateWith(host: IntegrationHost) {
     const context = new IntegrationContext(variable, options, host, shared ?? new CountingWork(maximum));
     try {
       if (typeof input === 'string') context.work.charge(input.length);
-      const expression = typeof input === 'string' ? host.nodes.parse(input) : input;
-      if (!expression?.isNode) throw new TypeError('Expected a MathJS expression');
+      const given = typeof input === 'string' ? host.nodes.parse(input) : input;
+      if (!given?.isNode) throw new TypeError('Expected a MathJS expression');
+      const expression = oddRootsAsPowers(given, host.nodes);
       context.normalizeAssumptions();
       context.domain(expression);
       const initial = context.snapshot();

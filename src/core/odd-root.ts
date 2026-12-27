@@ -1,6 +1,7 @@
 // Real odd roots (Wu-Li/spoke#1203). An instance whose `pow` returns the real
 // root of a negative base, as a `predictable` one does, means
 // sgn(x)^p * |x|^(p/q) by x^(p/q) with q odd.
+import {isFunctionNode, isSymbolNode} from 'mathjs';
 import type {MathNode} from 'mathjs';
 import {exactRationalValue} from './exact-rational.js';
 
@@ -42,4 +43,24 @@ export function exponentKind(exponent: MathNode, nodes: OddRootNodes): ExponentK
     return {kind: 'odd-root', p: exact.numerator, q: exact.denominator};
   }
   return AMBIGUOUS;
+}
+
+/** The nodes `oddRootsAsPowers` builds with: a reciprocal exponent and a power. */
+export interface OddRootRewriteNodes extends OddRootNodes {
+  operator(op: string, fn: string, args: MathNode[]): MathNode;
+}
+
+/**
+ * Reads `nthRoot(a, n)` as `a^(1/n)` where `n` is an odd integer literal other than 1 and -1 and the instance's own `pow` takes the real root
+ * (Wu-Li/spoke#1362). The calculus operations answer for the power, so they answer for the root written this way too. On an instance whose
+ * `pow` does not take the real root of a negative base the two differ, and nothing is rewritten.
+ */
+export function oddRootsAsPowers(node: MathNode, nodes: OddRootRewriteNodes): MathNode {
+  return node.transform((child) => {
+    if (!isFunctionNode(child) || !isSymbolNode(child.fn) || child.fn.name !== 'nthRoot' || child.args.length !== 2) return child;
+    const index = exactRationalValue(child.args[1]!);
+    if (index === null || index.denominator !== 1n || index.numerator % 2n === 0n || index.numerator === 1n || index.numerator === -1n) return child;
+    const reciprocal = nodes.operator('/', 'divide', [nodes.constant(1), nodes.constant(Number(index.numerator))]);
+    return exponentKind(reciprocal, nodes).kind === 'odd-root' ? nodes.operator('^', 'pow', [child.args[0]!, reciprocal]) : child;
+  });
 }

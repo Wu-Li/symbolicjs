@@ -6,6 +6,7 @@ import {MatrixLimit} from '../algebra/exact-field.js';
 import {PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {exactRationalValue} from '../core/exact-rational.js';
 import type {ExpressionResult} from '../core/expression-result.js';
+import {oddRootsAsPowers} from '../core/odd-root.js';
 import {structuralKey} from '../core/structural-key.js';
 import {substituteSymbol} from '../core/substitution.js';
 import {customFactory} from '../custom-factory.js';
@@ -217,8 +218,9 @@ export function exactDefiniteWith(host: IntegrationHost) {
     try {
       context.normalizeAssumptions();
       if (typeof input === 'string') context.work.charge(input.length);
-      const expression = typeof input === 'string' ? host.nodes.parse(input) : input;
-      if (!expression?.isNode) throw new TypeError('Expected a MathJS expression');
+      const given = typeof input === 'string' ? host.nodes.parse(input) : input;
+      if (!given?.isNode) throw new TypeError('Expected a MathJS expression');
+      const expression = oddRootsAsPowers(given, host.nodes);
       const beforeChart = context.snapshot();
       try {
         const chart = halfAngleIntegral(expression, lower, upper, context);

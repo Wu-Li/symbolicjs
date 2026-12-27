@@ -201,3 +201,58 @@ describe('inputs without a real odd root', () => {
     expect(contains(plain.domainOf('x^(1/3)', 'x'), -8)).toBe(false);
   });
 });
+
+// Wu-Li/spoke#1362: the calculus operations answer for nthRoot(x, n) as for x^(1/n).
+describe('nthRoot in the integrals and in series', () => {
+  const text = (result: any) => result.value === undefined ? undefined : String(result.value);
+  const summary = (result: any) => [result.kind, result.reason, text(result), result.method, result.verification?.status];
+
+  it.each([3, 5, 7])('integrate and definiteIntegral of nthRoot(x, %i) are those of x^(1/%i)', (n) => {
+    const root = `nthRoot(x, ${n})`, power = `x^(1/${n})`;
+    expect(math.integrate(root, 'x').kind).toBe('expression');
+    expect(summary(math.integrate(root, 'x'))).toEqual(summary(math.integrate(power, 'x')));
+    for (const [lower, upper] of [[0, 8], [-1, 2], [-8, -1]]) {
+      const result = math.definiteIntegral(root, 'x', lower, upper);
+      expect(result.kind, `${root} on ${lower}..${upper}`).toBe('expression');
+      expect(summary(result)).toEqual(summary(math.definiteIntegral(power, 'x', lower, upper)));
+    }
+  });
+
+  it('definiteIntegral of nthRoot(x, 3) on 0..8 is 12', () => {
+    expect(text(math.definiteIntegral('nthRoot(x, 3)', 'x', 0, 8))).toBe('12');
+  });
+
+  it.each([3, 5, 7])('quadrature of nthRoot(x, %i) is that of x^(1/%i)', (n) => {
+    for (const [lower, upper] of [[0, 8], [-1, 2]]) {
+      const result = math.quadrature(`nthRoot(x, ${n})`, 'x', lower, upper);
+      expect(result.kind, `${n} on ${lower}..${upper}`).toBe('approximate');
+      expect(summary(result)).toEqual(summary(math.quadrature(`x^(1/${n})`, 'x', lower, upper)));
+    }
+  });
+
+  it.each([3, 5, 7])('series of nthRoot(x, %i) is that of x^(1/%i)', (n) => {
+    for (const point of [1, -8, 0]) {
+      const result = math.series(`nthRoot(x, ${n})`, 'x', point, 3);
+      expect(result.kind, `${n} at ${point}`).not.toBe('limit');
+      expect(summary(result)).toEqual(summary(math.series(`x^(1/${n})`, 'x', point, 3)));
+    }
+    if (n < 7) expect(math.series(`nthRoot(x, ${n})`, 'x', -8, 3).kind).toBe('expression');
+  });
+
+  it('reads a root inside a larger expression', () => {
+    for (const [root, power] of [['2*nthRoot(x, 3) + x', '2*x^(1/3) + x'], ['nthRoot(x + 1, 3)', '(x + 1)^(1/3)']]) {
+      const result = math.integrate(root, 'x');
+      expect(result.kind, root).toBe('expression');
+      expect(summary(result)).toEqual(summary(math.integrate(power, 'x')));
+    }
+  });
+
+  it('keeps answering as before on an instance whose pow does not take the real root', () => {
+    const plain = instance({});
+    for (const operation of ['integrate', 'quadrature'] as const) {
+      const result = operation === 'integrate' ? plain.integrate('nthRoot(x, 3)', 'x') : plain.quadrature('nthRoot(x, 3)', 'x', -1, 2);
+      expect(result.kind, operation).toBe('unsupported');
+    }
+    expect(plain.definiteIntegral('nthRoot(x, 3)', 'x', 0, 8).kind).toBe('unsupported');
+  });
+});

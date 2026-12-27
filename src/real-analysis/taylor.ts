@@ -7,6 +7,7 @@ import {PolynomialWork, PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {SeriesArithmetic, SeriesBound, SeriesDecline, rationalCoefficients} from '../calculus/series.js';
 import type {CoefficientAlgebra, SeriesTerm, TruncatedSeries} from '../calculus/series.js';
 import {exactIntegerSource, exactRationalValue, normalizeRational} from '../core/exact-rational.js';
+import {oddRootsAsPowers} from '../core/odd-root.js';
 import {exponentKind} from '../core/odd-root.js';
 import type {ExactRational} from '../core/exact-rational.js';
 import type {ExpressionResult} from '../core/expression-result.js';
@@ -482,7 +483,8 @@ export function seriesWith(host: DomainOfHost) {
     try {
       if (typeof input === 'string') work.charge(input.length);
       if (typeof point === 'string') work.charge(point.length);
-      const expression = typeof input === 'string' ? nodes.parse(input) : input;
+      const given = typeof input === 'string' ? nodes.parse(input) : input;
+      const expression = given?.isNode ? oddRootsAsPowers(given, nodes) : given;
       const pointNode = typeof point === 'string' ? nodes.parse(point) : typeof point === 'number' ? nodes.constant(point) : point;
       if (!expression?.isNode || !pointNode?.isNode) throw new TypeError('Expected a MathJS expression and point');
       const end = infiniteEnd(pointNode, host, work);

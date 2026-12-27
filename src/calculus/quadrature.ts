@@ -6,6 +6,7 @@ import {PolynomialWorkExceeded} from '../algebra/univariate.js';
 import {exactRationalValue} from '../core/exact-rational.js';
 import type {ExpressionLimitKind} from '../core/expression-result.js';
 import {conditionToPredicate} from '../core/legacy-condition.js';
+import {oddRootsAsPowers} from '../core/odd-root.js';
 import {customFactory} from '../custom-factory.js';
 import {EndpointBudgetError} from '../inequalities/algebraic-endpoint.js';
 import {validateDomainOptions} from '../inequalities/domain.js';
@@ -80,8 +81,9 @@ export function runQuadrature(host: IntegrationHost, input: MathNode | string, v
   try {
     c.normalizeAssumptions();
     if (typeof input === 'string') c.work.charge(input.length);
-    const original = typeof input === 'string' ? host.nodes.parse(input) : input;
-    if (!original?.isNode) throw new TypeError('Expected a MathJS expression');
+    const given = typeof input === 'string' ? host.nodes.parse(input) : input;
+    if (!given?.isNode) throw new TypeError('Expected a MathJS expression');
+    const original = oddRootsAsPowers(given, host.nodes);
     const start = c.readBound(lower);
     const end = c.readBound(upper);
     const order = c.boundOrder(start, end);

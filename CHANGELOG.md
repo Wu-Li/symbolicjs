@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `integrate`, `definiteIntegral`, `quadrature` and `series` answer for `nthRoot(x, n)`
+  as for `x^(1/n)`, for an odd integer `n` other than 1 and -1, on an instance
+  whose `pow` takes the real root of a negative base (`predictable`). They ended
+  `unsupported` for the root written this way, and `series` for `n = 5` at a
+  negative point ([Wu-Li/spoke#1362](https://github.com/Wu-Li/spoke/issues/1362)).
+
 ## 0.15.0 - 2026-12-25
 
 - `differentiate`, `domainOf`, `solveInequality` and the implicit and vector
